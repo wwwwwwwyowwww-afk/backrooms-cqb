@@ -89,6 +89,18 @@
       transition: opacity 0.1s ease-out;
     }
 
+    #horror-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      background:
+        repeating-linear-gradient(to bottom, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 1px, transparent 1px, transparent 3px),
+        radial-gradient(circle at center, rgba(0,0,0,0) 42%, rgba(4,4,2,0.72) 100%);
+      opacity: 0.72;
+      transition: opacity 0.35s ease;
+    }
+
     #sniper-scope {
       position: fixed;
       inset: 0;
@@ -813,6 +825,7 @@
 <body>
   <canvas id="game-canvas"></canvas>
   <div id="world-ui-layer"></div>
+  <div id="horror-vignette"></div>
   <div id="slowmo-vignette"></div>
   <div id="damage-vignette"></div>
   <div id="scare-flash"></div>
@@ -1354,6 +1367,54 @@
         g.gain.setValueAtTime(this.v(0.36), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
         osc.connect(g).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.18);
       }
+      playWaterSplash(vol = 0.22) {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.28);
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass';
+        f.frequency.setValueAtTime(1350, now); f.frequency.exponentialRampToValueAtTime(420, now + 0.26);
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(this.v(vol), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        n.connect(f).connect(g).connect(this.ctx.destination); n.start(now);
+      }
+      playPoolDrip() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        const base = 980 + Math.random() * 520;
+        osc.type = 'sine'; osc.frequency.setValueAtTime(base, now); osc.frequency.exponentialRampToValueAtTime(base * 1.65, now + 0.08);
+        g.gain.setValueAtTime(this.v(0.06), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(g).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.24);
+      }
+      playEerieCreak() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(72 + Math.random() * 24, now);
+        osc.frequency.exponentialRampToValueAtTime(46, now + 1.4);
+        g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(this.v(0.09), now + 0.3);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+        osc.connect(g).connect(this.ctx.destination); osc.start(now); osc.stop(now + 1.5);
+      }
+      playHeartbeat() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        [0, 0.19].forEach((off, idx) => {
+          const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(idx === 0 ? 64 : 52, now + off);
+          osc.frequency.exponentialRampToValueAtTime(28, now + off + 0.14);
+          g.gain.setValueAtTime(this.v(idx === 0 ? 0.20 : 0.14), now + off);
+          g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.15);
+          osc.connect(g).connect(this.ctx.destination); osc.start(now + off); osc.stop(now + off + 0.16);
+        });
+      }
+      playPropImpact() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = 'square'; osc.frequency.setValueAtTime(185, now); osc.frequency.exponentialRampToValueAtTime(55, now + 0.09);
+        g.gain.setValueAtTime(this.v(0.11), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.connect(g).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.11);
+      }
     }
 
     // =========================================================================
@@ -1514,6 +1575,24 @@
       return { buf, count: 36 };
     }
 
+    function pushWaterGrid(arr, x0, z0, x1, z1, nx, nz, y, tile = 3.0) {
+      const dx = (x1 - x0) / nx, dz = (z1 - z0) / nz, t = 1 / tile;
+      for (let iz = 0; iz < nz; iz++) {
+        for (let ix = 0; ix < nx; ix++) {
+          const ax = x0 + ix * dx, bx = ax + dx;
+          const az = z0 + iz * dz, bz = az + dz;
+          arr.push(
+            ax, y, bz, 0, 1, 0, ax * t, bz * t,
+            bx, y, bz, 0, 1, 0, bx * t, bz * t,
+            bx, y, az, 0, 1, 0, bx * t, az * t,
+            ax, y, bz, 0, 1, 0, ax * t, bz * t,
+            bx, y, az, 0, 1, 0, bx * t, az * t,
+            ax, y, az, 0, 1, 0, ax * t, az * t
+          );
+        }
+      }
+    }
+
     function createBatchBuffer(gl, arr) {
       const buf = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -1527,17 +1606,32 @@
       if (!gl) return null;
 
       const vsSrc = `
+        precision mediump float;
         attribute vec3 aPos;
         attribute vec3 aNorm;
         attribute vec2 aUv;
         uniform mat4 uProj;
         uniform mat4 uView;
         uniform mat4 uModel;
+        uniform float uIsWater;
+        uniform float uTime;
+        uniform vec4 uRipple;
         varying vec3 vWorldPos;
         varying vec3 vNormal;
         varying vec2 vUv;
+        varying float vWaterH;
         void main() {
           vec4 wp = uModel * vec4(aPos, 1.0);
+          vWaterH = 0.0;
+          if (uIsWater > 0.5) {
+            float w1 = sin(wp.x * 1.65 + uTime * 2.3) * 0.032;
+            float w2 = cos(wp.z * 1.45 - uTime * 1.9) * 0.028;
+            float w3 = sin((wp.x + wp.z) * 2.4 + uTime * 3.1) * 0.014;
+            float rd = length(wp.xz - uRipple.xy);
+            float rip = sin(rd * 5.2 - uRipple.z * 10.5) * exp(-rd * 0.36 - uRipple.z * 1.5) * uRipple.w * 0.085;
+            vWaterH = w1 + w2 + w3 + rip;
+            wp.y += vWaterH;
+          }
           vWorldPos = wp.xyz;
           vNormal = mat3(uModel) * aNorm;
           vUv = aUv;
@@ -1549,69 +1643,159 @@
         varying vec3 vWorldPos;
         varying vec3 vNormal;
         varying vec2 vUv;
+        varying float vWaterH;
         uniform sampler2D uTex;
         uniform vec3 uTint;
         uniform float uAlpha;
         uniform float uEmissive;
         uniform float uIsWater;
         uniform float uIsViewmodel;
+        uniform float uIsPoolArea;
         uniform float uTime;
+        uniform vec4 uRipple;
         uniform vec3 uAmbient;
         uniform vec3 uFogColor;
         uniform float uFogDensity;
         uniform vec3 uCamPos;
         uniform vec3 uCamDir;
         uniform float uFlashOn;
+        uniform float uFlashFlicker;
         uniform vec3 uLightPos[12];
         uniform vec3 uLightCol[12];
+
+        float caustics(vec2 p, float t) {
+          float v1 = sin(p.x * 2.15 + t * 1.7 + cos(p.y * 1.85 - t * 1.3));
+          float v2 = cos(p.y * 2.35 - t * 1.9 + sin(p.x * 1.95 + t * 1.4));
+          float v3 = sin((p.x - p.y) * 2.65 + t * 2.2);
+          float c = 1.0 - abs(v1 + v2 + v3) * 0.42;
+          return pow(clamp(c, 0.0, 1.0), 3.8);
+        }
+
         void main() {
-          vec2 uv = vUv;
+          vec3 n = normalize(vNormal);
           if (uIsWater > 0.5) {
-            uv += vec2(sin(vWorldPos.z * 0.9 + uTime * 2.1) * 0.06, cos(vWorldPos.x * 0.9 + uTime * 1.7) * 0.06);
+            float dx = 0.055 * cos(vWorldPos.x * 1.65 + uTime * 2.3) + 0.035 * cos((vWorldPos.x + vWorldPos.z) * 2.4 + uTime * 3.1);
+            float dz = -0.042 * sin(vWorldPos.z * 1.45 - uTime * 1.9) + 0.035 * cos((vWorldPos.x + vWorldPos.z) * 2.4 + uTime * 3.1);
+            vec2 rDir = vWorldPos.xz - uRipple.xy;
+            float rD = max(0.05, length(rDir));
+            float rGrad = cos(rD * 5.2 - uRipple.z * 10.5) * exp(-rD * 0.36 - uRipple.z * 1.5) * uRipple.w * 0.40;
+            vec3 wn = normalize(vec3(-(dx + (rDir.x / rD) * rGrad), 1.0, -(dz + (rDir.y / rD) * rGrad)));
+
+            // 折射紫外線色散與水底焦散紋路
+            vec2 refrOff = wn.xz * 0.16;
+            float cr = texture2D(uTex, vUv + refrOff * 1.12).r;
+            float cg = texture2D(uTex, vUv + refrOff).g;
+            float cb = texture2D(uTex, vUv + refrOff * 0.88).b;
+            vec3 refrCol = vec3(cr, cg, cb) * uTint;
+            float caus = caustics(vWorldPos.xz * 0.95 + wn.xz * 1.45, uTime);
+            vec3 underWater = refrCol * 0.72 + vec3(0.28, 0.92, 1.0) * caus * 0.75;
+
+            vec3 viewDir = normalize(uCamPos - vWorldPos);
+            float fresnel = pow(1.0 - max(dot(wn, viewDir), 0.0), 3.0);
+
+            vec3 waterLit = underWater * (uAmbient + vec3(0.10, 0.20, 0.24));
+            vec3 specAccum = vec3(0.0);
+            for (int i = 0; i < 12; i++) {
+              vec3 toL = uLightPos[i] - vWorldPos;
+              float d2 = dot(toL, toL) + 0.8;
+              vec3 L = normalize(toL);
+              float atten = 1.0 / (1.0 + 0.038 * d2);
+              float diff = max(dot(wn, L), 0.22);
+              waterLit += underWater * uLightCol[i] * diff * atten * 0.75;
+              vec3 H = normalize(L + viewDir);
+              float sp = pow(max(dot(wn, H), 0.0), 42.0);
+              specAccum += uLightCol[i] * sp * atten * 1.4;
+            }
+            if (uFlashOn > 0.5) {
+              vec3 fromCam = vWorldPos - uCamPos;
+              float dist = length(fromCam);
+              vec3 dir = fromCam / max(dist, 0.001);
+              float spot = smoothstep(0.83, 0.975, dot(dir, uCamDir));
+              float sAtt = (spot * uFlashFlicker) / (1.0 + 0.012 * dist * dist);
+              waterLit += underWater * vec3(0.95, 1.0, 0.96) * sAtt * 1.35;
+              vec3 Hf = normalize(-dir + viewDir);
+              specAccum += vec3(0.92, 0.99, 1.0) * pow(max(dot(wn, Hf), 0.0), 48.0) * sAtt * 1.85;
+            }
+            vec3 reflCol = vec3(0.12, 0.34, 0.40) + specAccum;
+            float crestFoam = smoothstep(0.042, 0.092, vWaterH) * 0.24;
+            vec3 finalWater = mix(waterLit, reflCol, clamp(fresnel * 0.72 + 0.08, 0.0, 0.82)) + vec3(0.75, 0.96, 1.0) * crestFoam;
+            float dist = length(vWorldPos - uCamPos);
+            float fog = 1.0 - exp(-uFogDensity * dist * dist);
+            float wAlpha = clamp(uAlpha + fresnel * 0.26, 0.52, 0.92);
+            gl_FragColor = vec4(mix(finalWater, uFogColor, clamp(fog, 0.0, 0.96)), wAlpha);
+            return;
           }
-          vec3 texCol = texture2D(uTex, uv).rgb * uTint;
+
+          vec3 texCol = texture2D(uTex, vUv).rgb * uTint;
           if (uEmissive > 0.9) {
             gl_FragColor = vec4(texCol, uAlpha);
             return;
           }
-          vec3 n = normalize(vNormal);
           if (uIsViewmodel > 0.5) {
             float vmDiff = max(dot(n, normalize(vec3(0.35, 0.85, 0.45))), 0.35);
             gl_FragColor = vec4(texCol * (0.45 + 0.65 * vmDiff), uAlpha);
             return;
           }
-          vec3 lit = texCol * uAmbient;
+
+          // 牆角/地面陰森壓迫暗影梯度
+          float heightShade = 0.76 + 0.24 * clamp(vWorldPos.y / 2.8, 0.0, 1.0);
+          vec3 lit = texCol * uAmbient * heightShade;
+          vec3 viewDir = normalize(uCamPos - vWorldPos);
+          vec3 wetSpec = vec3(0.0);
+
           for (int i = 0; i < 12; i++) {
             vec3 toL = uLightPos[i] - vWorldPos;
-            float d2 = dot(toL, toL) + 0.6;
-            float atten = 1.0 / (1.0 + 0.042 * d2);
-            float diff = max(dot(n, normalize(toL)), 0.18);
+            float d2 = dot(toL, toL) + 0.65;
+            float atten = 1.0 / (1.0 + 0.048 * d2);
+            vec3 L = normalize(toL);
+            float diff = max(dot(n, L), 0.14);
             lit += texCol * uLightCol[i] * diff * atten;
+            if (uIsPoolArea > 0.5) {
+              vec3 H = normalize(L + viewDir);
+              wetSpec += uLightCol[i] * pow(max(dot(n, H), 0.0), 26.0) * atten * 0.22;
+            }
           }
+
+          // Poolrooms 水底與池畔水光折射焦散投影
+          if (uIsPoolArea > 0.5 && vWorldPos.y < 2.3) {
+            float caus = caustics(vWorldPos.xz + vec2(vWorldPos.y * 0.42), uTime);
+            float submerged = vWorldPos.y < -0.05 ? 1.0 : clamp(1.0 - vWorldPos.y / 2.3, 0.0, 1.0) * 0.55;
+            lit += texCol * vec3(0.24, 0.86, 0.96) * caus * submerged * 0.82;
+          }
+
           if (uFlashOn > 0.5) {
             vec3 fromCam = vWorldPos - uCamPos;
             float dist = length(fromCam);
             vec3 dir = fromCam / max(dist, 0.001);
-            float spot = smoothstep(0.84, 0.968, dot(dir, uCamDir));
-            float spotAtten = spot / (1.0 + 0.014 * dist * dist);
-            lit += texCol * vec3(1.0, 0.97, 0.86) * spotAtten * 1.45;
+            float dDot = dot(dir, uCamDir);
+            float coreSpot = smoothstep(0.925, 0.985, dDot);
+            float wideSpot = smoothstep(0.815, 0.935, dDot) * 0.46;
+            float spotAtten = (coreSpot + wideSpot) * uFlashFlicker / (1.0 + 0.013 * dist * dist);
+            lit += texCol * vec3(1.0, 0.96, 0.84) * spotAtten * 1.65;
+            if (uIsPoolArea > 0.5) {
+              vec3 Hf = normalize(-dir + viewDir);
+              wetSpec += vec3(0.88, 0.98, 1.0) * pow(max(dot(n, Hf), 0.0), 32.0) * spotAtten * 0.35;
+            }
           }
-          lit = mix(lit, texCol, uEmissive);
+
+          lit = mix(lit + wetSpec, texCol, uEmissive);
           float dist = length(vWorldPos - uCamPos);
           float fog = 1.0 - exp(-uFogDensity * dist * dist);
-          gl_FragColor = vec4(mix(lit, uFogColor, clamp(fog, 0.0, 0.96)), uAlpha);
+          gl_FragColor = vec4(mix(lit, uFogColor, clamp(fog, 0.0, 0.98)), uAlpha);
         }
       `;
 
       const compile = (type, src) => {
         const s = gl.createShader(type);
         gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error('Shader error:', gl.getShaderInfoLog(s));
         return s;
       };
       const prog = gl.createProgram();
       gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
       gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
       gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) console.error('Link error:', gl.getProgramInfoLog(prog));
       gl.useProgram(prog);
 
       const loc = {
@@ -1627,13 +1811,16 @@
         uEmissive: gl.getUniformLocation(prog, 'uEmissive'),
         uIsWater: gl.getUniformLocation(prog, 'uIsWater'),
         uIsViewmodel: gl.getUniformLocation(prog, 'uIsViewmodel'),
+        uIsPoolArea: gl.getUniformLocation(prog, 'uIsPoolArea'),
         uTime: gl.getUniformLocation(prog, 'uTime'),
+        uRipple: gl.getUniformLocation(prog, 'uRipple'),
         uAmbient: gl.getUniformLocation(prog, 'uAmbient'),
         uFogColor: gl.getUniformLocation(prog, 'uFogColor'),
         uFogDensity: gl.getUniformLocation(prog, 'uFogDensity'),
         uCamPos: gl.getUniformLocation(prog, 'uCamPos'),
         uCamDir: gl.getUniformLocation(prog, 'uCamDir'),
         uFlashOn: gl.getUniformLocation(prog, 'uFlashOn'),
+        uFlashFlicker: gl.getUniformLocation(prog, 'uFlashFlicker'),
         uLightPos: gl.getUniformLocation(prog, 'uLightPos'),
         uLightCol: gl.getUniformLocation(prog, 'uLightCol')
       };
@@ -1833,6 +2020,25 @@
         px(ctx,2,6,4,1,'#ffffff');
       }, true);
 
+      // 物理木箱 & 危險燃料桶貼圖
+      tex.crate = makeTex(gl, 128, (ctx, s) => {
+        ctx.fillStyle = '#8d6438'; ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = '#52381c'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, s - 10, s - 10);
+        ctx.beginPath(); ctx.moveTo(10, 10); ctx.lineTo(s - 10, s - 10);
+        ctx.moveTo(s - 10, 10); ctx.lineTo(10, s - 10); ctx.lineWidth = 7; ctx.stroke();
+        for (let y = 18; y < s - 18; y += 20) {
+          ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(10, y, s - 20, 2);
+        }
+      });
+
+      tex.barrel = makeTex(gl, 128, (ctx, s) => {
+        ctx.fillStyle = '#991b1b'; ctx.fillRect(0, 0, s, s);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(0, 48, s, 20);
+        ctx.fillStyle = '#18181b';
+        for (let x = 0; x < s; x += 24) ctx.fillRect(x, 48, 12, 20);
+        ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(0, 0, s, 10); ctx.fillRect(0, s - 10, s, 10);
+      });
+
       return tex;
     }
 
@@ -1864,7 +2070,7 @@
 
     const colliders = [];     // { minX, maxX, minY, maxY, minZ, maxZ, active, radarColor }
     const doors = [];
-    const lights = [];        // { x, y, z, r, g, b, flicker, dead }
+    const lights = [];        // { x, y, z, r, g, b, flicker, tubeY, tubeW, tubeD }
     const pools = [];         // { minX, maxX, minZ, maxZ }
     const enemies = [];
     const rockets = [];
@@ -1876,16 +2082,21 @@
     const debrisCubes = [];
     const flameParticles = [];
     const scorchMarks = [];
+    const physProps = [];
+    const waterDroplets = [];
+    const waterRipple = { x: 25, z: 15, age: 8.0, amp: 0.0 };
 
     const run = {
       wave: 1, active: false, kills: 0, streak: 0, lastKillTime: 0,
-      credits: 350, dmgLv: 0, relLv: 0, armLv: 0, breachSlowMo: 0, scareCD: 0
+      credits: 350, dmgLv: 0, relLv: 0, armLv: 0, breachSlowMo: 0, scareCD: 0,
+      blackoutTimer: 0, nextBlackout: 18, ambientCD: 4.5, heartCD: 0
     };
 
     const player = {
       pos: new Vec3(0, 0, 2), vel: new Vec3(),
       yaw: 0, pitch: 0, roll: 0, hp: 100, armor: 50, maxArmor: 100,
-      alive: true, onGround: true, eyeHeight: 1.66, inPool: false,
+      alive: true, onGround: true, eyeHeight: 1.66, inPool: false, wasInPool: false,
+      landDip: 0, landVel: 0,
       focus: 100, slowMo: false, flashlight: true,
       sliding: false, slideTimer: 0, slideDir: new Vec3(), slideCD: 0,
       kickTimer: 0, breachAnim: null, shieldEnemy: null, shieldHp: 0, shieldMaxHp: 150,
@@ -1913,7 +2124,7 @@
       pools.length = 0;
 
       const batches = {
-        yellowWall: [], carpet: [], ceiling: [], fluo: [],
+        yellowWall: [], carpet: [], ceiling: [],
         poolTile: [], tunnel: [], pipe: []
       };
       const waterVerts = [];
@@ -1925,8 +2136,7 @@
       };
 
       const addFluo = (x, y, z, w, d, col, flicker = 0) => {
-        pushBoxWorldUV(batches.fluo, x - w / 2, y, z - d / 2, x + w / 2, y + 0.08, z + d / 2, 1);
-        lights.push({ x, y: y - 0.3, z, r: col[0], g: col[1], b: col[2], flicker });
+        lights.push({ x, y: y - 0.3, z, tubeY: y, tubeW: w, tubeD: d, r: col[0], g: col[1], b: col[2], flicker });
       };
 
       const addDoor = (x, z, rotY, label) => {
@@ -1957,10 +2167,10 @@
       pushBoxWorldUV(batches.poolTile, 18, -0.5, -6,  32, 0, 6, 1.6);
       pushBoxWorldUV(batches.poolTile, 18, -0.5, 24,  32, 0, 36, 1.6);
 
-      // 兩座下沉水池池底 (y = -0.55) 與動態水面 (y = -0.06)
+      // 兩座下沉水池池底 (y = -0.55) 與高密度 3D 波浪水面網格 (y = -0.08)
       [[-24, -6], [6, 24]].forEach(([pz0, pz1]) => {
         pushBoxWorldUV(batches.poolTile, 18, -0.75, pz0, 32, -0.45, pz1, 1.4);
-        pushBoxWorldUV(waterVerts, 18, -0.14, pz0, 32, -0.05, pz1, 3.0);
+        pushWaterGrid(waterVerts, 18, pz0, 32, pz1, 24, 30, -0.08, 3.0);
         pools.push({ minX: 18, maxX: 32, minZ: pz0, maxZ: pz1 });
         // 池畔階梯方塊
         addStatic('poolTile', 18.6, -0.45, (pz0 + pz1) / 2, 1.2, 0.35, 3.0, false);
@@ -2025,28 +2235,27 @@
       addStatic('yellowWall', -18, 0, 26, 9, H, 0.8, true, '#475569');
       addStatic('yellowWall', -18, 0, -24, 9, H, 0.8, true, '#475569');
 
-      // --- 後室燈光與故障閃爍燈管 ---
-      // Level 0 黃色日光燈（部分閃爍）
-      addFluo(0, 4.1, 0, 1.8, 0.45, [0.95, 0.90, 0.62], 0.08);
-      addFluo(0, 4.1, -18, 1.8, 0.45, [0.92, 0.86, 0.54], 0.65); // 嚴重閃爍！
-      addFluo(-6, 4.1, -28, 1.8, 0.45, [0.75, 0.70, 0.42], 0.9);
-      addFluo(0, 4.1, 22, 1.8, 0.45, [0.85, 0.80, 0.50], 0.55);
-      // Level 37 泳池區冷青色水光
-      addFluo(25, 4.1, -15, 2.2, 1.0, [0.45, 0.90, 0.96], 0.0);
-      addFluo(25, 4.1,  15, 2.2, 1.0, [0.45, 0.90, 0.96], 0.12);
-      // Level 2 暗道暗紅/琥珀警戒燈
-      addFluo(-24, 3.2, -13, 1.4, 0.35, [0.88, 0.32, 0.18], 0.45);
-      addFluo(-24, 3.2,  13, 1.4, 0.35, [0.88, 0.48, 0.18], 0.25);
+      // --- 後室燈光與故障閃爍燈管（陰暗對比更強烈） ---
+      // Level 0 昏黃日光燈
+      addFluo(0, 4.1, 0, 1.8, 0.45, [0.78, 0.72, 0.44], 0.25);
+      addFluo(0, 4.1, -18, 1.8, 0.45, [0.76, 0.68, 0.40], 0.82); // 嚴重故障閃爍
+      addFluo(-6, 4.1, -28, 1.8, 0.45, [0.58, 0.52, 0.30], 0.95);
+      addFluo(0, 4.1, 22, 1.8, 0.45, [0.64, 0.58, 0.34], 0.72);
+      // Level 37 泳池區冷青幽光
+      addFluo(25, 4.1, -15, 2.2, 1.0, [0.38, 0.84, 0.94], 0.08);
+      addFluo(25, 4.1,  15, 2.2, 1.0, [0.38, 0.84, 0.94], 0.20);
+      // Level 2 暗道暗紅緊急燈
+      addFluo(-24, 3.2, -13, 1.4, 0.35, [0.85, 0.24, 0.14], 0.62);
+      addFluo(-24, 3.2,  13, 1.4, 0.35, [0.85, 0.38, 0.14], 0.38);
 
       const gl = gfx.gl;
       mapBatches = [
-        { tex: tex.yellowWall, tint: [1, 1, 1], em: 0, buf: createBatchBuffer(gl, batches.yellowWall) },
-        { tex: tex.carpet,     tint: [1, 1, 1], em: 0, buf: createBatchBuffer(gl, batches.carpet) },
-        { tex: tex.ceiling,    tint: [1, 1, 1], em: 0, buf: createBatchBuffer(gl, batches.ceiling) },
-        { tex: tex.poolTile,   tint: [1, 1, 1], em: 0, buf: createBatchBuffer(gl, batches.poolTile) },
-        { tex: tex.tunnel,     tint: [1, 1, 1], em: 0, buf: createBatchBuffer(gl, batches.tunnel) },
-        { tex: tex.white,      tint: [0.46, 0.50, 0.55], em: 0, buf: createBatchBuffer(gl, batches.pipe) },
-        { tex: tex.white,      tint: [0.98, 0.96, 0.80], em: 1, buf: createBatchBuffer(gl, batches.fluo) }
+        { tex: tex.yellowWall, tint: [1, 1, 1], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.yellowWall) },
+        { tex: tex.carpet,     tint: [1, 1, 1], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.carpet) },
+        { tex: tex.ceiling,    tint: [1, 1, 1], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.ceiling) },
+        { tex: tex.poolTile,   tint: [1, 1, 1], em: 0, isPool: 1, buf: createBatchBuffer(gl, batches.poolTile) },
+        { tex: tex.tunnel,     tint: [1, 1, 1], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.tunnel) },
+        { tex: tex.white,      tint: [0.46, 0.50, 0.55], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.pipe) }
       ];
       waterBatch = createBatchBuffer(gl, waterVerts);
     }
@@ -2080,12 +2289,61 @@
       { x:  0, z:  31, kind: 'smiler', ambush: true }
     ];
 
+    function triggerWaterRipple(x, z, amp = 1.0, drops = 8) {
+      if (!pools.some(p => x > p.minX && x < p.maxX && z > p.minZ && z < p.maxZ)) return;
+      waterRipple.x = x; waterRipple.z = z; waterRipple.age = 0;
+      waterRipple.amp = Math.max(waterRipple.amp, amp);
+      for (let i = 0; i < drops; i++) {
+        if (waterDroplets.length > 90) waterDroplets.shift();
+        const a = Math.random() * Math.PI * 2, sp = 1.4 + Math.random() * 2.8 * amp;
+        waterDroplets.push({
+          pos: new Vec3(x + (Math.random() - 0.5) * 0.4, -0.02, z + (Math.random() - 0.5) * 0.4),
+          vel: new Vec3(Math.cos(a) * sp, 2.2 + Math.random() * 2.6 * amp, Math.sin(a) * sp),
+          scale: 0.045 + Math.random() * 0.045, life: 0.55 + Math.random() * 0.3
+        });
+      }
+    }
+
+    function spawnPhysicsProps() {
+      physProps.length = 0;
+      const layout = [
+        // Level 0 黃牆大廳與迷宮可推動/踢飛木箱
+        { kind: 'wood', x: -3.2, z: -2.5 }, { kind: 'wood', x: 3.4, z: -2.8 },
+        { kind: 'wood', x: -2.0, z: 3.8 },  { kind: 'wood', x: 2.5, z: 4.5 },
+        { kind: 'wood', x: -2.5, z: -15.5 },{ kind: 'wood', x: 2.2, z: -19.5 },
+        { kind: 'wood', x: -3.0, z: 15.5 }, { kind: 'wood', x: 3.5, z: 22.0 },
+        // 可射爆/引爆的危險紅黃燃料桶
+        { kind: 'barrel', x: -7.5, z: -8.5 }, { kind: 'barrel', x: 7.5, z: -8.5 },
+        { kind: 'barrel', x: -23.5, z: -6.5 },{ kind: 'barrel', x: -24.5, z: 9.5 },
+        { kind: 'barrel', x: 1.5, z: -24.5 }, { kind: 'barrel', x: 4.5, z: 15.0 },
+        // Level 37 泳池漂浮物（隨真實水波起伏與浮力漂流）
+        { kind: 'float', x: 23.5, z: -14.0 }, { kind: 'float', x: 27.5, z: -18.5 },
+        { kind: 'float', x: 22.5, z: 13.0 },  { kind: 'float', x: 28.0, z: 17.5 }
+      ];
+      layout.forEach((p, i) => {
+        const isBarrel = p.kind === 'barrel', isFloat = p.kind === 'float';
+        physProps.push({
+          id: i, kind: p.kind,
+          pos: new Vec3(p.x, isFloat ? 0.12 : (isBarrel ? 0.56 : 0.42), p.z),
+          vel: new Vec3(), rotX: 0, rotY: Math.random() * 6, rotZ: 0, rotVel: new Vec3(),
+          sx: isFloat ? 0.92 : (isBarrel ? 0.68 : 0.84),
+          sy: isFloat ? 0.26 : (isBarrel ? 1.12 : 0.84),
+          sz: isFloat ? 0.92 : (isBarrel ? 0.68 : 0.84),
+          radius: isFloat ? 0.48 : (isBarrel ? 0.40 : 0.46),
+          mass: isFloat ? 0.45 : (isBarrel ? 2.1 : 1.3),
+          hp: isBarrel ? 50 : 9999, alive: true, inWater: false
+        });
+      });
+    }
+
     function spawnWave(waveNum) {
       run.wave = waveNum; run.active = true;
+      run.blackoutTimer = 0; run.nextBlackout = 16;
       player.breachAnim = null; debrisCubes.length = 0;
-      flameParticles.length = 0; scorchMarks.length = 0;
+      flameParticles.length = 0; scorchMarks.length = 0; waterDroplets.length = 0;
       enemies.forEach(e => { if (e.hpEl) e.hpEl.remove(); });
       enemies.length = 0; pickups.length = 0; bloodSplats.length = 0;
+      spawnPhysicsProps();
 
       doors.forEach(d => {
         d.breached = false; d.collider.active = true; d.scorch = 0;
@@ -2139,6 +2397,9 @@
         tryPos.y = 0;
         resolveCollision(tryPos, 0.5);
         if (tryPos.distanceTo(player.pos) > 3.2) e.pos.copy(tryPos);
+      }
+      if (e.kind === 'smiler' || e.kind === 'enderman') {
+        run.blackoutTimer = Math.max(run.blackoutTimer, 1.35);
       }
 
       if (run.scareCD <= 0) {
@@ -2288,13 +2549,26 @@
       return best;
     }
 
+    function raycastProps(orig, dir, maxDist) {
+      let best = null;
+      for (const p of physProps) {
+        if (!p.alive) continue;
+        const hx = p.sx * 0.52, hy = p.sy * 0.52, hz = p.sz * 0.52;
+        const t = rayAABB(orig, dir, p.pos.x - hx, p.pos.y - hy, p.pos.z - hz, p.pos.x + hx, p.pos.y + hy, p.pos.z + hz, best ? best.dist : maxDist);
+        if (t !== null) {
+          best = { prop: p, dist: t, point: orig.clone().addScaledVector(dir, t) };
+        }
+      }
+      return best;
+    }
+
     // =========================================================================
     // 10. COMBAT, CREEPER CHAIN BLASTS, RPG & CQB MECHANICS
     // =========================================================================
     function getCamPos() {
       const sx = (Math.random() - 0.5) * player.shakeAmt;
       const sy = (Math.random() - 0.5) * player.shakeAmt;
-      return new Vec3(player.pos.x + sx, player.pos.y + player.eyeHeight + sy, player.pos.z);
+      return new Vec3(player.pos.x + sx, player.pos.y + player.eyeHeight + player.landDip + sy, player.pos.z);
     }
 
     function switchWeapon(slot) {
@@ -2368,8 +2642,37 @@
           breachDoor(wHit.hitDoor, player.pos);
         }
 
+        // 子彈射中水池水面產生真實波紋同水花
+        if (dir.y < -0.02 && origin.y > -0.05) {
+          const wt = (-0.08 - origin.y) / dir.y;
+          if (wt > 0 && wt < wHit.dist) {
+            const wx = origin.x + dir.x * wt, wz = origin.z + dir.z * wt;
+            if (pools.some(pl => wx > pl.minX && wx < pl.maxX && wz > pl.minZ && wz < pl.maxZ)) {
+              triggerWaterRipple(wx, wz, 0.72, 4);
+              if (p === 0) sfx.playWaterSplash(0.09);
+            }
+          }
+        }
+
         const eHit = raycastEnemies(origin, dir, wHit.dist);
-        if (eHit) {
+        const pHit = raycastProps(origin, dir, eHit ? eHit.dist : wHit.dist);
+        if (pHit && (!eHit || pHit.dist < eHit.dist)) {
+          endPt = pHit.point;
+          const prop = pHit.prop;
+          const push = (w.id === 3 ? 6.5 : (w.id === 4 ? 14 : 4.2)) / prop.mass;
+          prop.vel.addScaledVector(dir, push);
+          prop.vel.y = Math.max(prop.vel.y, 1.4 / prop.mass);
+          prop.rotVel.set((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 7, (Math.random() - 0.5) * 6);
+          sfx.playPropImpact();
+          if (prop.kind === 'barrel') {
+            prop.hp -= Math.round(w.dmg * 0.45);
+            spawnFlameParticle(pHit.point, new Vec3((Math.random()-0.5)*3, 2, (Math.random()-0.5)*3), 'ember', 0.05, 0.35);
+            if (prop.hp <= 0) {
+              prop.alive = false;
+              detonateBlast(prop.pos.clone(), 7.2, 220, '燃料桶爆炸', true);
+            }
+          }
+        } else if (eHit) {
           endPt = eHit.point;
           const isHead = eHit.zone === 'head';
           const dmg = Math.round(w.dmg * dmgMult * (isHead ? w.headMult : 1));
@@ -2451,6 +2754,24 @@
         const hitPt = origin.clone().addScaledVector(aimDir, Math.max(0.5, worldHit.dist - 0.2));
         if (hitPt.y <= 0.3 && pools.some(p => hitPt.x > p.minX && hitPt.x < p.maxX && hitPt.z > p.minZ && hitPt.z < p.maxZ)) {
           spawnFlameParticle(hitPt, new Vec3((Math.random() - 0.5) * 2, 2.2 + Math.random() * 2.2, (Math.random() - 0.5) * 2), 'steam', 0.24, 0.70);
+          triggerWaterRipple(hitPt.x, hitPt.z, 0.45, 2);
+        }
+      }
+
+      // 火焰氣流推動雜物並引爆油桶
+      for (const prop of physProps) {
+        if (!prop.alive) continue;
+        const toP = new Vec3().subVectors(prop.pos, origin);
+        const d = toP.length();
+        if (d < w.range && aimDir.dot(toP.clone().multiplyScalar(1 / Math.max(0.01, d))) > 0.85) {
+          prop.vel.addScaledVector(aimDir, 1.6 / prop.mass);
+          if (prop.kind === 'barrel') {
+            prop.hp -= 12;
+            if (prop.hp <= 0) {
+              prop.alive = false;
+              detonateBlast(prop.pos.clone(), 7.2, 220, '燃料桶爆炸', true);
+            }
+          }
         }
       }
 
@@ -2515,7 +2836,23 @@
       explosions.push({ pos: pos.clone(), life: 0.36, maxLife: 0.36, col: [1.0, 0.45, 0.05] });
       spawnFlameBurst(pos, 16);
       spawnScorchMark(pos.x, pos.z);
+      triggerWaterRipple(pos.x, pos.z, 1.85, 16);
       doors.forEach(d => { if (!d.breached && d.originPos.distanceTo(pos) < radius) breachDoor(d, pos); });
+
+      physProps.forEach(p => {
+        if (!p.alive) return;
+        const d = p.pos.distanceTo(pos);
+        if (d < radius * 1.25) {
+          const dir = new Vec3().subVectors(p.pos, pos).setY(0).normalize();
+          const force = (16 * (1 - d / (radius * 1.35))) / p.mass;
+          p.vel.addScaledVector(dir, force); p.vel.y += 6.5 / p.mass;
+          p.rotVel.set((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
+          if (p.kind === 'barrel' && d < radius * 0.85) {
+            p.alive = false;
+            setTimeout(() => detonateBlast(p.pos.clone(), 7.2, 220, '連鎖燃料桶爆炸', true), 90);
+          }
+        }
+      });
 
       if (hurtPlayer && player.alive) {
         const dp = player.pos.distanceTo(pos);
@@ -2756,6 +3093,17 @@
         best.stunTimer = 2.4; best.vel.copy(fwd).multiplyScalar(9.5);
         applyDamageToEnemy(best, 28, best.pos.clone().add(new Vec3(0, 1.2, 0)), false, '飛踢');
       }
+      // 飛踢附近物理雜物（木箱、燃料桶、泳圈）撞飛砸向敵人！
+      physProps.forEach(p => {
+        if (!p.alive) return;
+        const d = player.pos.distanceTo(p.pos);
+        if (d < 3.4 && new Vec3().subVectors(p.pos, player.pos).setY(0).normalize().dot(fwd) > 0.25) {
+          const imp = 17 / p.mass;
+          p.vel.addScaledVector(fwd, imp); p.vel.y += 4.2 / p.mass;
+          p.rotVel.set((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+          sfx.playPropImpact();
+        }
+      });
     }
 
     function startSlide() {
@@ -2763,6 +3111,10 @@
       if (Math.hypot(player.vel.x, player.vel.z) < 1.2) player.slideDir.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)).normalize();
       else player.slideDir.set(player.vel.x, 0, player.vel.z).normalize();
       player.sliding = true; player.slideTimer = 0.62; player.slideCD = 1.0; sfx.playKnife();
+      if (player.inPool) {
+        triggerWaterRipple(player.pos.x, player.pos.z, 1.35, 10);
+        sfx.playWaterSplash(0.24);
+      }
     }
 
     // =========================================================================
@@ -2771,6 +3123,35 @@
     function updatePlayer(dt, rawDt) {
       if (!player.alive) return;
       if (run.scareCD > 0) run.scareCD = Math.max(0, run.scareCD - rawDt);
+
+      // 停電閃爍 & 後室陰森環境音效計時器
+      run.nextBlackout -= rawDt;
+      if (run.nextBlackout <= 0) {
+        run.blackoutTimer = 2.0 + Math.random() * 1.8;
+        run.nextBlackout = 18 + Math.random() * 14;
+        sfx.playEerieCreak();
+      }
+      if (run.blackoutTimer > 0) run.blackoutTimer = Math.max(0, run.blackoutTimer - rawDt);
+
+      run.ambientCD -= rawDt;
+      if (run.ambientCD <= 0) {
+        run.ambientCD = player.pos.x > 14 ? (1.8 + Math.random() * 2.5) : (5.5 + Math.random() * 6.0);
+        if (player.pos.x > 14) sfx.playPoolDrip();
+        else sfx.playEerieCreak();
+      }
+
+      const nearestAmbush = enemies.some(e => e.alive && e.ambushDormant && e.pos.distanceTo(player.pos) < 10.5);
+      run.heartCD -= rawDt;
+      if ((player.hp < 45 || run.blackoutTimer > 0 || nearestAmbush) && run.heartCD <= 0) {
+        run.heartCD = player.hp < 45 ? 0.85 : 1.35;
+        sfx.playHeartbeat();
+      }
+
+      const hv = document.getElementById('horror-vignette');
+      if (hv) {
+        const darkScore = (!player.flashlight ? 0.20 : 0) + (run.blackoutTimer > 0 ? 0.18 : 0) + (player.hp < 45 ? 0.15 : 0);
+        hv.style.opacity = String(Math.min(0.96, 0.68 + darkScore));
+      }
 
       // 第三人稱踢門過場動畫進度
       if (player.breachAnim) {
@@ -2819,33 +3200,73 @@
 
       if (player.firing && WEAPONS[player.weapon].auto) fireWeapon();
 
-      // 檢測是否踏入 Level 37 水池
+      // 檢測是否踏入 Level 37 水池與水面進出水花
       player.inPool = pools.some(p => player.pos.x > p.minX && player.pos.x < p.maxX && player.pos.z > p.minZ && player.pos.z < p.maxZ);
+      if (player.inPool !== player.wasInPool) {
+        triggerWaterRipple(player.pos.x, player.pos.z, 1.35, 10);
+        sfx.playWaterSplash(0.24);
+        player.wasInPool = player.inPool;
+      }
       sfx.updateHum(player.inPool, isPaused);
       const groundLevel = player.inPool ? -0.35 : 0;
 
       const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
       if (player.sliding) {
         player.slideTimer -= dt;
-        const sp = 12.5 * (0.45 + 0.55 * (player.slideTimer / 0.62));
+        const wetSlide = player.pos.x > 14 ? 14.2 : 12.5;
+        const sp = wetSlide * (0.45 + 0.55 * (player.slideTimer / 0.62));
         player.vel.x = player.slideDir.x * sp; player.vel.z = player.slideDir.z * sp;
         if (player.slideTimer <= 0) player.sliding = false;
       } else {
         let fwd = -touchState.joyY, right = touchState.joyX;
         if (keys['KeyW']) fwd += 1; if (keys['KeyS']) fwd -= 1;
         if (keys['KeyD']) right += 1; if (keys['KeyA']) right -= 1;
-        const waterMul = player.inPool ? 0.82 : 1.0;
+        const waterMul = player.inPool ? 0.80 : 1.0;
         const baseSp = (WEAPONS[player.weapon].isMelee ? 9.6 : (player.shieldEnemy ? 5.2 : (player.ads ? 4.8 : 7.8))) * waterMul;
         let mx = -sinY * fwd + cosY * right, mz = -cosY * fwd - sinY * right;
         const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
-        player.vel.x = mx * baseSp; player.vel.z = mz * baseSp;
+        const targetVx = mx * baseSp, targetVz = mz * baseSp;
+        const accel = player.inPool ? 6.2 : (player.pos.x > 14 ? 8.2 : 15.0);
+        const kA = Math.min(1, dt * accel);
+        player.vel.x += (targetVx - player.vel.x) * kA;
+        player.vel.z += (targetVz - player.vel.z) * kA;
       }
 
-      if (keys['Space'] && player.onGround && !player.sliding) { player.vel.y = 6.6; player.onGround = false; }
-      player.vel.y -= 19.5 * dt;
+      if (keys['Space'] && player.onGround && !player.sliding) {
+        player.vel.y = player.inPool ? 5.8 : 6.6;
+        player.onGround = false;
+        if (player.inPool) { triggerWaterRipple(player.pos.x, player.pos.z, 1.25, 8); sfx.playWaterSplash(0.2); }
+      }
+      const prevVy = player.vel.y;
+      player.vel.y -= (player.inPool && player.pos.y < -0.05 ? 14.5 : 19.5) * dt;
       player.pos.x += player.vel.x * dt; player.pos.z += player.vel.z * dt; player.pos.y += player.vel.y * dt;
-      if (player.pos.y <= groundLevel) { player.pos.y = groundLevel; player.vel.y = 0; player.onGround = true; }
+      if (player.pos.y <= groundLevel) {
+        if (!player.onGround && prevVy < -3.0) {
+          player.landVel -= Math.min(0.42, Math.abs(prevVy) * 0.035);
+          if (player.inPool) { triggerWaterRipple(player.pos.x, player.pos.z, 1.5, 12); sfx.playWaterSplash(0.28); }
+        }
+        player.pos.y = groundLevel; player.vel.y = 0; player.onGround = true;
+      }
       resolveCollision(player.pos, 0.48);
+
+      // 物理阻尼彈簧回復 (落地感)
+      player.landVel += (-player.landDip * 85 - player.landVel * 14) * rawDt;
+      player.landDip += player.landVel * rawDt;
+
+      // 玩家碰觸並推動物理木箱 / 油桶 / 泳圈
+      physProps.forEach(p => {
+        if (!p.alive) return;
+        const dx = p.pos.x - player.pos.x, dz = p.pos.z - player.pos.z;
+        const d = Math.hypot(dx, dz), minR = p.radius + 0.48;
+        if (d > 0.001 && d < minR && Math.abs(player.pos.y + 0.5 - p.pos.y) < 1.35) {
+          const nx = dx / d, nz = dz / d, ov = minR - d;
+          p.pos.x += nx * ov * 0.7; p.pos.z += nz * ov * 0.7;
+          player.pos.x -= nx * ov * 0.3; player.pos.z -= nz * ov * 0.3;
+          const pushSp = Math.max(2.5, Math.hypot(player.vel.x, player.vel.z) * 1.15) / p.mass;
+          p.vel.x += nx * pushSp * dt * 14; p.vel.z += nz * pushSp * dt * 14;
+          p.rotVel.y += (Math.random() - 0.5) * 4 * dt * 10;
+        }
+      });
 
       player.eyeHeight += ((player.sliding ? 0.74 : 1.66) - player.eyeHeight) * Math.min(1, rawDt * 14);
       player.roll += ((player.sliding ? -0.1 : 0) - player.roll) * Math.min(1, rawDt * 12);
@@ -2864,7 +3285,11 @@
         player.bobTime += dt * 10;
         if (player.inPool) {
           player.footstepCD -= rawDt;
-          if (player.footstepCD <= 0) { player.footstepCD = 0.34; sfx.playSplash(); }
+          if (player.footstepCD <= 0) {
+            player.footstepCD = 0.34;
+            sfx.playSplash();
+            triggerWaterRipple(player.pos.x, player.pos.z, 0.56, 3);
+          }
         }
       }
       player.recoilKick += (0 - player.recoilKick) * Math.min(1, rawDt * 16);
@@ -3363,7 +3788,8 @@
       if (!gfx) return;
       const { gl, prog, loc, unitBox } = gfx;
       gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
-      gl.clearColor(0.06, 0.055, 0.035, 1);
+      const inPoolZone = player.pos.x > 14;
+      gl.clearColor(inPoolZone ? 0.025 : 0.032, inPoolZone ? 0.065 : 0.028, inPoolZone ? 0.082 : 0.016, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       const cam = getRenderCameraPose();
@@ -3373,26 +3799,38 @@
       const mView = Mat4.view(camPos, cam.yaw, cam.pitch, cam.roll);
       const mId = Mat4.identity();
 
+      // 陰森環境光 + 停電驟暗壓迫感
+      const surge = run.blackoutTimer > 0 ? (0.14 + Math.max(0, Math.sin(elapsedTime * 42)) * 0.28) : 1.0;
+      const nearHorror = enemies.some(e => e.alive && (e.kind === 'smiler' || e.kind === 'enderman') && e.pos.distanceTo(camPos) < 9.5);
+      let flashFlicker = 1.0;
+      if (nearHorror || run.blackoutTimer > 0) {
+        if (Math.sin(elapsedTime * 37) * Math.cos(elapsedTime * 53) > 0.72) flashFlicker = 0.28;
+      }
+
       gl.useProgram(prog);
       gl.activeTexture(gl.TEXTURE0);
       gl.uniform1i(loc.uTex, 0);
       gl.uniform1f(loc.uTime, elapsedTime);
-      gl.uniform3fv(loc.uAmbient, player.inPool ? [0.24, 0.31, 0.34] : [0.22, 0.20, 0.14]);
-      gl.uniform3fv(loc.uFogColor, player.inPool ? [0.06, 0.14, 0.17] : [0.11, 0.10, 0.06]);
-      gl.uniform1f(loc.uFogDensity, player.inPool ? 0.0022 : 0.0032);
+      gl.uniform4f(loc.uRipple, waterRipple.x, waterRipple.z, waterRipple.age, waterRipple.amp);
+      gl.uniform3fv(loc.uAmbient, inPoolZone ? [0.095 * surge, 0.148 * surge, 0.168 * surge] : [0.078 * surge, 0.072 * surge, 0.048 * surge]);
+      gl.uniform3fv(loc.uFogColor, inPoolZone ? [0.025, 0.072, 0.090] : [0.042, 0.038, 0.020]);
+      gl.uniform1f(loc.uFogDensity, inPoolZone ? 0.0038 : (run.blackoutTimer > 0 ? 0.0068 : 0.0052));
       gl.uniform3fv(loc.uCamPos, [camPos.x, camPos.y, camPos.z]);
       gl.uniform3fv(loc.uCamDir, [camDir.x, camDir.y, camDir.z]);
       gl.uniform1f(loc.uFlashOn, player.flashlight ? 1.0 : 0.0);
+      gl.uniform1f(loc.uFlashFlicker, flashFlicker);
 
       const lPosArr = new Float32Array(36), lColArr = new Float32Array(36);
+      const tubeBright = [];
       for (let i = 0; i < 8 && i < lights.length; i++) {
         const L = lights[i];
         lPosArr[i * 3] = L.x; lPosArr[i * 3 + 1] = L.y; lPosArr[i * 3 + 2] = L.z;
-        let f = 1.0;
+        let f = (i >= 6) ? Math.max(0.45, surge) : surge;
         if (L.flicker > 0) {
           const n = Math.sin(elapsedTime * 19 + i * 3) * Math.cos(elapsedTime * 31 + i);
-          if (n > 1 - L.flicker * 0.55) f = 0.22;
+          if (n > 1 - L.flicker * 0.55) f *= 0.15;
         }
+        tubeBright[i] = f;
         lColArr[i * 3] = L.r * f; lColArr[i * 3 + 1] = L.g * f; lColArr[i * 3 + 2] = L.b * f;
       }
       // 動態火光點光源 (Slot 8..11): 噴火槍焰流 + 著火中的敵人 / 爆炸火光
@@ -3436,16 +3874,36 @@
         gl.bindTexture(gl.TEXTURE_2D, b.tex);
         gl.uniform3fv(loc.uTint, b.tint);
         gl.uniform1f(loc.uEmissive, b.em);
+        gl.uniform1f(loc.uIsPoolArea, b.isPool || 0);
         gl.drawArrays(gl.TRIANGLES, 0, b.buf.count);
       }
 
       bindBox(gl, unitBox);
+      gl.uniform1f(loc.uIsPoolArea, 0);
+
+      // 動態閃爍/熄滅嘅天花板光管實體
+      lights.forEach((L, i) => {
+        const fb = tubeBright[i] !== undefined ? tubeBright[i] : 1;
+        const m = Mat4.fromYXZ(L.x, L.tubeY + 0.04, L.z, 0, 0, 0, L.tubeW, 0.08, L.tubeD);
+        drawBox(mProj, mView, tex.white, m, [L.r * (0.2 + 0.9 * fb), L.g * (0.2 + 0.9 * fb), L.b * (0.2 + 0.9 * fb)], 1, fb > 0.25 ? 0.95 : 0.15);
+      });
+
       doors.forEach(d => {
         const sc = d.scorch || 0;
         const dtint = [1 - sc * 0.55, 1 - sc * 0.68, 1 - sc * 0.72];
         const m = Mat4.multiply(Mat4.fromYXZ(d.pos.x, d.pos.y, d.pos.z, d.rotX, d.rotY, d.rotZ), Mat4.fromYXZ(0, 1.5, 0, 0, 0, 0, 2.8, 3.0, 0.2));
         drawBox(mProj, mView, tex.door, m, dtint, 1, 0);
       });
+
+      // 物理剛體雜物（木箱、燃料桶、泳池浮具）
+      physProps.forEach(p => {
+        if (!p.alive) return;
+        const m = Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, p.rotX, p.rotY, p.rotZ, p.sx, p.sy, p.sz);
+        if (p.kind === 'wood') drawBox(mProj, mView, tex.crate, m, [1, 1, 1], 1, 0);
+        else if (p.kind === 'barrel') drawBox(mProj, mView, tex.barrel, m, [1, 1, 1], 1, 0);
+        else drawBox(mProj, mView, tex.white, m, [0.98, 0.45, 0.14], 1, 0.18);
+      });
+
       if (cam.blend > 0.14) drawPlayerCharacter(mProj, mView);
       bloodSplats.forEach(s => {
         drawBox(mProj, mView, tex.white, Mat4.fromYXZ(s.x, 0.015, s.z, 0, s.ry, 0, s.sx, 0.02, s.sz), [0.55, 0.07, 0.07], 0.9, 0);
@@ -3472,14 +3930,20 @@
         gl.uniformMatrix4fv(loc.uModel, false, mId);
         bindBox(gl, waterBatch);
         gl.bindTexture(gl.TEXTURE_2D, tex.poolWater);
-        gl.uniform3fv(loc.uTint, [0.95, 1.0, 1.0]);
-        gl.uniform1f(loc.uAlpha, 0.68);
-        gl.uniform1f(loc.uEmissive, 0.35);
+        gl.uniform3fv(loc.uTint, [0.92, 1.0, 1.0]);
+        gl.uniform1f(loc.uAlpha, 0.62);
+        gl.uniform1f(loc.uEmissive, 0.25);
+        gl.uniform1f(loc.uIsPoolArea, 1);
         gl.uniform1f(loc.uIsWater, 1);
         gl.drawArrays(gl.TRIANGLES, 0, waterBatch.count);
+        gl.uniform1f(loc.uIsWater, 0);
+        gl.uniform1f(loc.uIsPoolArea, 0);
       }
 
       bindBox(gl, unitBox);
+      waterDroplets.forEach(d => {
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(d.pos.x, d.pos.y, d.pos.z, d.life * 6, d.life * 4, 0, d.scale, d.scale, d.scale), [0.78, 0.96, 1.0], Math.min(0.85, d.life * 1.4), 0.7);
+      });
       explosions.forEach(ex => {
         const p = 1 - ex.life / ex.maxLife;
         const sc = 0.7 + p * 7.2;
@@ -3538,6 +4002,11 @@
         ctx.fillStyle = b.radarColor || '#ca8a04';
         ctx.fillRect(toX(b.minX), toY(b.minZ), Math.max(1.5, toX(b.maxX) - toX(b.minX)), Math.max(1.5, toY(b.maxZ) - toY(b.minZ)));
       });
+      physProps.forEach(p => {
+        if (!p.alive) return;
+        ctx.fillStyle = p.kind === 'barrel' ? '#f97316' : (p.kind === 'float' ? '#22d3ee' : '#a16207');
+        ctx.fillRect(toX(p.pos.x) - 1.6, toY(p.pos.z) - 1.6, 3.2, 3.2);
+      });
       pickups.forEach(p => { ctx.fillStyle = '#38bdf8'; ctx.fillRect(toX(p.pos.x) - 2, toY(p.pos.z) - 2, 4, 4); });
       enemies.forEach(e => {
         if (!e.alive) return;
@@ -3554,6 +4023,141 @@
       }
     }
 
+    function updatePhysicsProps(dt) {
+      for (let i = 0; i < physProps.length; i++) {
+        const p = physProps[i];
+        if (!p.alive) continue;
+        if (p.hitEnemyCD > 0) p.hitEnemyCD -= dt;
+
+        const inPool = pools.some(pl => p.pos.x > pl.minX && p.pos.x < pl.maxX && p.pos.z > pl.minZ && p.pos.z < pl.maxZ);
+        const floorY = (inPool ? -0.45 : 0) + p.sy * 0.5;
+        const waveH = -0.08 + Math.sin(p.pos.x * 1.4 + elapsedTime * 2.4) * 0.028 + Math.cos(p.pos.z * 1.8 - elapsedTime * 2.0) * 0.022;
+        const botY = p.pos.y - p.sy * 0.5;
+        const submerged = inPool ? Math.max(0, Math.min(1, (waveH - botY) / Math.max(0.15, p.sy))) : 0;
+
+        // 重力與阿基米德浮力
+        p.vel.y -= 19.5 * dt;
+        if (submerged > 0) {
+          const buoyAccel = (submerged * 28.5) / p.mass;
+          p.vel.y += buoyAccel * dt;
+          p.vel.x *= Math.pow(0.22, dt);
+          p.vel.z *= Math.pow(0.22, dt);
+          p.vel.y *= Math.pow(0.08, dt);
+          // 水波微流與搖擺姿態
+          p.vel.x += Math.cos(elapsedTime * 1.1 + p.id * 1.7) * 0.35 * dt;
+          p.vel.z += Math.sin(elapsedTime * 0.9 + p.id * 2.1) * 0.35 * dt;
+          const targetRX = Math.sin(p.pos.z * 1.6 - elapsedTime * 2.0) * 0.14;
+          const targetRZ = Math.cos(p.pos.x * 1.4 + elapsedTime * 2.4) * 0.14;
+          p.rotX += (targetRX - p.rotX) * Math.min(1, dt * 4);
+          p.rotZ += (targetRZ - p.rotZ) * Math.min(1, dt * 4);
+          if (!p.inWater && submerged > 0.08) {
+            p.inWater = true;
+            triggerWaterRipple(p.pos.x, p.pos.z, Math.min(1.7, 0.55 + Math.abs(p.vel.y) * 0.12), 10);
+            if (Math.abs(p.vel.y) > 1.6) sfx.playWaterSplash(0.18);
+          }
+        } else {
+          p.inWater = false;
+        }
+
+        // 位置積分與角速度旋轉
+        p.pos.addScaledVector(p.vel, dt);
+        p.rotX += p.rotVel.x * dt;
+        p.rotY += p.rotVel.y * dt;
+        p.rotZ += p.rotVel.z * dt;
+
+        // 地面與池底反彈 + 摩擦阻力
+        if (p.pos.y <= floorY) {
+          if (p.vel.y < -3.2) {
+            p.vel.y *= -0.32;
+            sfx.playPropImpact();
+          } else {
+            p.vel.y = 0;
+          }
+          p.pos.y = floorY;
+          const fric = inPool ? 0.16 : 0.035;
+          p.vel.x *= Math.pow(fric, dt);
+          p.vel.z *= Math.pow(fric, dt);
+          p.rotX *= Math.pow(0.08, dt);
+          p.rotZ *= Math.pow(0.08, dt);
+          p.rotVel.multiplyScalar(Math.pow(0.05, dt));
+        } else {
+          const airDrag = submerged > 0 ? 0.35 : 0.86;
+          p.vel.x *= Math.pow(airDrag, dt);
+          p.vel.z *= Math.pow(airDrag, dt);
+          p.rotVel.multiplyScalar(Math.pow(0.45, dt));
+        }
+
+        // 牆壁彈性碰撞
+        const ox = p.pos.x, oz = p.pos.z;
+        resolveCollision(p.pos, p.radius);
+        p.pos.x = Math.max(-35 + p.radius, Math.min(35 - p.radius, p.pos.x));
+        p.pos.z = Math.max(-35 + p.radius, Math.min(35 - p.radius, p.pos.z));
+        if (Math.abs(p.pos.x - ox) > 0.001) {
+          if (Math.abs(p.vel.x) > 2.2) sfx.playPropImpact();
+          p.vel.x *= -0.45; p.rotVel.z *= -0.5;
+        }
+        if (Math.abs(p.pos.z - oz) > 0.001) {
+          if (Math.abs(p.vel.z) > 2.2) sfx.playPropImpact();
+          p.vel.z *= -0.45; p.rotVel.x *= -0.5;
+        }
+
+        // 高速物理物件撞擊敵人造成動能傷害（燃料桶高速撞擊更會引爆）
+        const hSpd = Math.hypot(p.vel.x, p.vel.z);
+        if (hSpd > 4.2 && (!p.hitEnemyCD || p.hitEnemyCD <= 0)) {
+          for (let k = 0; k < enemies.length; k++) {
+            const e = enemies[k];
+            if (!e.alive || e.heldAsShield) continue;
+            const ed = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z);
+            if (ed < p.radius + 0.56 && Math.abs(p.pos.y - (e.pos.y + 0.9)) < 1.25) {
+              const kDmg = Math.round(Math.min(145, hSpd * p.mass * 5.2));
+              applyDamageToEnemy(e, kDmg, p.pos.clone(), false, p.kind === 'barrel' ? '燃料桶撞擊' : '重物撞擊');
+              const kDir = new Vec3(p.vel.x, 0, p.vel.z).normalize();
+              e.vel.addScaledVector(kDir, Math.min(8.5, hSpd * 0.7));
+              p.vel.multiplyScalar(0.55);
+              p.hitEnemyCD = 0.35;
+              sfx.playPropImpact();
+              if (p.kind === 'barrel' && hSpd > 9.5) {
+                p.hp = 0; p.alive = false;
+                detonateBlast(p.pos.clone(), 7.0, 210, '高速燃料桶爆炸', true);
+              }
+              break;
+            }
+          }
+        }
+      }
+
+      // 物件互相彈性碰撞
+      for (let i = 0; i < physProps.length; i++) {
+        const a = physProps[i];
+        if (!a.alive) continue;
+        for (let j = i + 1; j < physProps.length; j++) {
+          const b = physProps[j];
+          if (!b.alive) continue;
+          if (Math.abs(a.pos.y - b.pos.y) > (a.sy + b.sy) * 0.55) continue;
+          const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
+          const dist = Math.hypot(dx, dz), minD = a.radius + b.radius;
+          if (dist < minD) {
+            const nx = dist > 0.0001 ? dx / dist : 1, nz = dist > 0.0001 ? dz / dist : 0;
+            const overlap = minD - dist;
+            const totalM = a.mass + b.mass;
+            a.pos.x -= nx * overlap * (b.mass / totalM);
+            a.pos.z -= nz * overlap * (b.mass / totalM);
+            b.pos.x += nx * overlap * (a.mass / totalM);
+            b.pos.z += nz * overlap * (a.mass / totalM);
+
+            const rvx = b.vel.x - a.vel.x, rvz = b.vel.z - a.vel.z;
+            const velAlong = rvx * nx + rvz * nz;
+            if (velAlong < 0) {
+              const jImp = -(1 + 0.52) * velAlong / (1 / a.mass + 1 / b.mass);
+              a.vel.x -= (jImp / a.mass) * nx; a.vel.z -= (jImp / a.mass) * nz;
+              b.vel.x += (jImp / b.mass) * nx; b.vel.z += (jImp / b.mass) * nz;
+              if (Math.abs(velAlong) > 2.4) sfx.playPropImpact();
+            }
+          }
+        }
+      }
+    }
+
     function animate(now) {
       requestAnimationFrame(animate);
       const rawDt = Math.min(0.05, (now - lastTime) / 1000);
@@ -3561,16 +4165,31 @@
 
       if (gameStarted && !isPaused && run.active) {
         elapsedTime += rawDt;
+        waterRipple.age += rawDt;
+        waterRipple.amp = Math.max(0, waterRipple.amp * Math.pow(0.28, rawDt));
         if (run.breachSlowMo > 0) run.breachSlowMo = Math.max(0, run.breachSlowMo - rawDt);
         const dt = rawDt * ((player.slowMo || run.breachSlowMo > 0) ? 0.35 : 1.0);
         updatePlayer(dt, rawDt);
         updateEnemies(dt);
+        updatePhysicsProps(dt);
         doors.forEach(d => {
           if (!d.breached) return;
-          if (d.vel.lengthSq() > 0.02 || d.pos.y > 0.08) {
+          const inPool = pools.some(pl => d.pos.x > pl.minX && d.pos.x < pl.maxX && d.pos.z > pl.minZ && d.pos.z < pl.maxZ);
+          if (d.vel.lengthSq() > 0.02 || d.pos.y > (inPool ? -0.10 : 0.08)) {
             d.pos.addScaledVector(d.vel, dt); d.vel.y -= 18 * dt;
             d.rotX += d.rotVel.x * dt; d.rotY += d.rotVel.y * dt;
-            if (d.pos.y <= 0.08) { d.pos.y = 0.08; d.vel.multiplyScalar(0.5); d.rotVel.multiplyScalar(0.5); }
+            if (inPool && d.pos.y <= -0.05) {
+              if (!d.waterSplashed) {
+                d.waterSplashed = true;
+                triggerWaterRipple(d.pos.x, d.pos.z, 1.7, 14);
+                sfx.playWaterSplash(0.28);
+              }
+              d.pos.y = -0.06 + Math.sin(elapsedTime * 2.2 + d.pos.x) * 0.02;
+              d.vel.multiplyScalar(Math.pow(0.2, dt));
+              d.rotVel.multiplyScalar(Math.pow(0.2, dt));
+            } else if (!inPool && d.pos.y <= 0.08) {
+              d.pos.y = 0.08; d.vel.multiplyScalar(0.5); d.rotVel.multiplyScalar(0.5);
+            }
           }
         });
         for (let i = rockets.length - 1; i >= 0; i--) {
@@ -3600,6 +4219,13 @@
       for (let i = tracers.length - 1; i >= 0; i--) {
         tracers[i].life -= rawDt;
         if (tracers[i].life <= 0) tracers.splice(i, 1);
+      }
+      for (let i = waterDroplets.length - 1; i >= 0; i--) {
+        const wd = waterDroplets[i];
+        wd.life -= rawDt; wd.vel.y -= 14.5 * rawDt;
+        wd.pos.addScaledVector(wd.vel, rawDt);
+        if (wd.pos.y < -0.09) wd.life = 0;
+        if (wd.life <= 0) waterDroplets.splice(i, 1);
       }
       for (let i = bloodCubes.length - 1; i >= 0; i--) {
         const b = bloodCubes[i]; b.life -= rawDt; b.vel.y -= 17 * rawDt;
