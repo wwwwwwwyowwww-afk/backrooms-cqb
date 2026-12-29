@@ -546,11 +546,13 @@
       border: 1px solid rgba(255,255,255,0.24);
       border-radius: 12px;
       padding: 4px;
-      gap: 4px;
+      gap: 3px;
+      max-width: 96vw;
+      overflow-x: auto;
       backdrop-filter: blur(6px);
     }
     .w-sw-btn {
-      padding: 5px 8px;
+      padding: 5px 7px;
       border-radius: 6px;
       border: none;
       background: transparent;
@@ -558,9 +560,10 @@
       font-size: 11px;
       font-weight: 900;
       font-family: inherit;
+      white-space: nowrap;
       cursor: pointer;
     }
-    .w-sw-btn.active { background: #eab308; color: #111; }
+    .w-sw-btn.active { background: #eab308; color: #111 !important; }
 
     /* Layout Editor */
     body.editing-layout #touch-layer {
@@ -931,6 +934,7 @@
       <button data-wslot="5" class="w-sw-btn">1911</button>
       <button data-wslot="6" class="w-sw-btn">軍刀</button>
       <button data-wslot="7" class="w-sw-btn" style="color:#f87171;">RPG</button>
+      <button data-wslot="8" class="w-sw-btn" style="color:#fb923c;">噴火</button>
     </div>
   </div>
 
@@ -970,7 +974,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:12px;margin-bottom:14px;">
         <div>
           <h2 style="margin:0;font-size:20px;font-weight:900;color:#facc15;">後室補給站 & 軍火庫 ARMORY</h2>
-          <p class="menu-sub">隨時切換 7 款武器・使用擊殺金幣飲用杏仁水補血及購買強化</p>
+          <p class="menu-sub">隨時切換 8 款武器（含 M2A1 噴火槍）・使用擊殺金幣飲用杏仁水補血及購買強化</p>
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
           <span style="padding:5px 12px;border-radius:8px;background:rgba(34,197,94,0.18);border:1px solid rgba(74,222,128,0.4);color:#86efac;font-weight:900;font-size:14px;">$<span id="armory-credits">350</span></span>
@@ -986,7 +990,7 @@
           <div style="font-size:12px;font-weight:800;color:#86efac;">即時戰場補給</div>
           <button data-buy="heal" class="armory-buy"><span>杏仁水 Almond Water (回復至 100 HP)</span><span style="color:#4ade80;">$150</span></button>
           <button data-buy="armor" class="armory-buy"><span>防彈衣補滿 (補滿護甲)</span><span style="color:#4ade80;">$150</span></button>
-          <button data-buy="ammo" class="armory-buy"><span>全武器彈藥 + 3 枚 RPG 火箭</span><span style="color:#4ade80;">$200</span></button>
+          <button data-buy="ammo" class="armory-buy"><span>全武器彈藥 + 火箭 + 噴火燃料</span><span style="color:#4ade80;">$200</span></button>
         </div>
         <div class="armory-box">
           <div style="font-size:12px;font-weight:800;color:#fde047;">永久戰術強化</div>
@@ -1070,7 +1074,7 @@
       </div>
 
       <div class="feature-grid">
-        <div><strong style="color:#fff;">1–7 / 滾輪</strong> 切換 7 款武器</div>
+        <div><strong style="color:#fff;">1–8 / 滾輪</strong> 切換 8 款武器 (含噴火槍)</div>
         <div><strong style="color:#fde047;">B / 軍火庫</strong> 補給與升級</div>
         <div><strong style="color:#fb923c;">E / 踢門</strong> 第三人稱破門・肉盾</div>
         <div><strong style="color:#f87171;">F / 飛踢</strong> 猛推撞飛・近戰飛踢</div>
@@ -1161,7 +1165,7 @@
     // 2. WEB AUDIO SYNTHESIZER (Backrooms Hum, Water, Mobs, Stingers, Guns)
     // =========================================================================
     class SoundFX {
-      constructor() { this.ctx = null; this.humGain = null; }
+      constructor() { this.ctx = null; this.humGain = null; this.flamerLast = 0; this.burnLast = 0; }
       init() {
         if (!this.ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -1219,6 +1223,36 @@
         else if (id === 5) this.shot(290, 62, 0.085, 2200, 0.26, pitch);
         else if (id === 6) this.playKnife();
         else if (id === 7) this.shot(110, 42, 0.36, 650, 0.38, pitch);
+        else if (id === 8) this.playFlamer(pitch);
+      }
+      playFlamer(pitch = 1) {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        if (now - this.flamerLast < 0.085) return;
+        this.flamerLast = now;
+        const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.18);
+        const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(640 * pitch, now); lp.frequency.exponentialRampToValueAtTime(340 * pitch, now + 0.17);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.01, now); g.gain.linearRampToValueAtTime(this.v(0.28), now + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        n.connect(lp).connect(g).connect(this.ctx.destination); n.start(now);
+        // 火星爆裂噼啪聲
+        const pop = this.ctx.createBufferSource(); pop.buffer = this.noise(0.07);
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(2100 * pitch, now);
+        const pg = this.ctx.createGain(); pg.gain.setValueAtTime(this.v(0.09), now); pg.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        pop.connect(bp).connect(pg).connect(this.ctx.destination); pop.start(now);
+      }
+      playBurnSizzle() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        if (now - this.burnLast < 0.22) return;
+        this.burnLast = now;
+        const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.12);
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(2400 + Math.random() * 1400, now);
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(this.v(0.07), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        n.connect(bp).connect(g).connect(this.ctx.destination); n.start(now);
       }
       playKnife() {
         if (!this.ctx || config.sfxVolume <= 0) return;
@@ -1528,8 +1562,8 @@
         uniform vec3 uCamPos;
         uniform vec3 uCamDir;
         uniform float uFlashOn;
-        uniform vec3 uLightPos[8];
-        uniform vec3 uLightCol[8];
+        uniform vec3 uLightPos[12];
+        uniform vec3 uLightCol[12];
         void main() {
           vec2 uv = vUv;
           if (uIsWater > 0.5) {
@@ -1547,7 +1581,7 @@
             return;
           }
           vec3 lit = texCol * uAmbient;
-          for (int i = 0; i < 8; i++) {
+          for (int i = 0; i < 12; i++) {
             vec3 toL = uLightPos[i] - vWorldPos;
             float d2 = dot(toL, toL) + 0.6;
             float atten = 1.0 / (1.0 + 0.042 * d2);
@@ -1803,7 +1837,7 @@
     }
 
     // =========================================================================
-    // 5. 7 WEAPONS ARSENAL
+    // 5. 8 WEAPONS ARSENAL (Including M2A1 Flamethrower)
     // =========================================================================
     const WEAPONS = {
       1: { id: 1, code: 'MP7', name: 'MP7 衝鋒槍', desc: '高射速近戰', auto: true,  dmg: 26, headMult: 2.5, rpm: 840, pellets: 1, mag: 30, res: 180, reload: 1.4, spreadHip: 0.015, spreadAds: 0.003, recP: 0.012, recY: 0.006, adsFov: 58, range: 95,  stats: [55, 95] },
@@ -1812,7 +1846,8 @@
       4: { id: 4, code: 'AWP', name: 'AWP 狙擊槍', desc: '狙擊鏡一擊必殺', auto: false, dmg: 145, headMult: 2.6, rpm: 45,  pellets: 1, mag: 5,  res: 30,  reload: 2.2, spreadHip: 0.065, spreadAds: 0.0005, recP: 0.065, recY: 0.008, adsFov: 24, range: 160, stats: [100, 20], isSniper: true },
       5: { id: 5, code: '1911', name: '1911 戰術手槍', desc: '極速換彈副武', auto: false, dmg: 44, headMult: 2.8, rpm: 420, pellets: 1, mag: 10, res: 80,  reload: 1.0, spreadHip: 0.009, spreadAds: 0.002, recP: 0.018, recY: 0.005, adsFov: 62, range: 85,  stats: [65, 65] },
       6: { id: 6, code: 'KNIFE', name: '戰術軍刀', desc: '高速移動背刺', auto: false, dmg: 90, headMult: 2.0, rpm: 145, pellets: 1, mag: 0,  res: 0,   reload: 0,   spreadHip: 0,     spreadAds: 0,     recP: 0,     recY: 0,     adsFov: 74, range: 3.2, stats: [85, 70], isMelee: true },
-      7: { id: 7, code: 'RPG-7', name: 'RPG-7 火箭筒', desc: '大範圍爆破', auto: false, dmg: 260, headMult: 1.0, rpm: 36,  pellets: 1, mag: 1,  res: 6,   reload: 2.2, spreadHip: 0.005, spreadAds: 0.002, recP: 0.075, recY: 0.012, adsFov: 56, range: 140, stats: [100, 15], isRPG: true }
+      7: { id: 7, code: 'RPG-7', name: 'RPG-7 火箭筒', desc: '大範圍爆破', auto: false, dmg: 260, headMult: 1.0, rpm: 36,  pellets: 1, mag: 1,  res: 6,   reload: 2.2, spreadHip: 0.005, spreadAds: 0.002, recP: 0.075, recY: 0.012, adsFov: 56, range: 140, stats: [100, 15], isRPG: true },
+      8: { id: 8, code: 'FLAMER', name: 'M2A1 噴火槍', desc: '高壓烈焰・點燃敵人', auto: true, dmg: 13, headMult: 1.35, rpm: 1080, pellets: 1, mag: 100, res: 200, reload: 2.0, spreadHip: 0.065, spreadAds: 0.035, recP: 0.002, recY: 0.003, adsFov: 66, range: 11.5, stats: [92, 100], isFlamer: true }
     };
 
     // =========================================================================
@@ -1839,6 +1874,8 @@
     const bloodCubes = [];
     const bloodSplats = [];
     const debrisCubes = [];
+    const flameParticles = [];
+    const scorchMarks = [];
 
     const run = {
       wave: 1, active: false, kills: 0, streak: 0, lastKillTime: 0,
@@ -1855,10 +1892,12 @@
       weapon: 1,
       ammo: {
         1: { mag: 30, res: 180 }, 2: { mag: 30, res: 150 }, 3: { mag: 6, res: 42 },
-        4: { mag: 5, res: 30 }, 5: { mag: 10, res: 80 }, 6: { mag: 0, res: 0 }, 7: { mag: 1, res: 6 }
+        4: { mag: 5, res: 30 }, 5: { mag: 10, res: 80 }, 6: { mag: 0, res: 0 },
+        7: { mag: 1, res: 6 }, 8: { mag: 100, res: 200 }
       },
       reloading: false, reloadTimer: 0, fireCD: 0, firing: false, ads: false, adsLerp: 0,
-      recoilKick: 0, knifeSlash: 0, bobTime: 0, shakeAmt: 0, muzzleFlashTimer: 0, footstepCD: 0
+      recoilKick: 0, knifeSlash: 0, bobTime: 0, shakeAmt: 0, muzzleFlashTimer: 0,
+      flameTimer: 0, flameLightPos: new Vec3(), flamePopupCD: 0, footstepCD: 0
     };
 
     const keys = {};
@@ -2044,11 +2083,12 @@
     function spawnWave(waveNum) {
       run.wave = waveNum; run.active = true;
       player.breachAnim = null; debrisCubes.length = 0;
+      flameParticles.length = 0; scorchMarks.length = 0;
       enemies.forEach(e => { if (e.hpEl) e.hpEl.remove(); });
       enemies.length = 0; pickups.length = 0; bloodSplats.length = 0;
 
       doors.forEach(d => {
-        d.breached = false; d.collider.active = true;
+        d.breached = false; d.collider.active = true; d.scorch = 0;
         d.pos.copy(d.originPos); d.rotY = d.originRotY; d.rotX = 0; d.rotZ = 0;
         d.vel.set(0, 0, 0); d.rotVel.set(0, 0, 0);
       });
@@ -2069,12 +2109,14 @@
 
         enemies.push({
           id: `m_${idx}`, kind, label: cfg.label, reward: cfg.reward, grabbable: cfg.grabbable,
-          spec: cfg, hpEl, hpFillEl: hpEl.querySelector('.enemy-hp-fill'), hpDelayEl: hpEl.querySelector('.enemy-hp-delay'),
+          spec: cfg, hpEl, hpLabelEl: hpEl.querySelector('.enemy-hp-label'),
+          hpFillEl: hpEl.querySelector('.enemy-hp-fill'), hpDelayEl: hpEl.querySelector('.enemy-hp-delay'),
           pos: new Vec3(pt.x, 0, pt.z), vel: new Vec3(), yaw: Math.PI,
           hp: maxHp, maxHp, alive: true, stunTimer: 0, heldAsShield: false, thrownProjectile: false,
           ambushDormant: pt.ambush, lungeTimer: 0, fuseTimer: -1, fuseSoundPlayed: false,
           fireCD: 0.9 + Math.random() * 0.7, flashTimer: 0, tpCD: 4 + Math.random() * 3,
           strafeDir: Math.random() < 0.5 ? -1 : 1, strafeTimer: 1 + Math.random(),
+          burnTimer: 0, burnTickCD: 0.35, burnLevel: 0, charred: 0,
           deathAnim: 0, walkCycle: Math.random() * 6
         });
       });
@@ -2292,6 +2334,14 @@
         return;
       }
 
+      if (w.isFlamer) {
+        fireFlamethrower(w);
+        player.pitch = Math.min(Math.PI / 2 - 0.05, player.pitch + w.recP);
+        player.yaw += (Math.random() - 0.5) * w.recY * 2;
+        updateHUD();
+        return;
+      }
+
       player.recoilKick = (w.id === 3 || w.id === 4 || w.id === 7) ? 0.14 : 0.055;
       player.shakeAmt = Math.max(player.shakeAmt, (w.id === 3 || w.id === 4 || w.id === 7) ? 0.032 : 0.008);
       player.muzzleFlashTimer = 0.055;
@@ -2336,6 +2386,111 @@
       updateHUD();
     }
 
+    function spawnFlameParticle(pos, vel, kind = 'fire', scale = 0.16, maxLife = 0.58) {
+      if (flameParticles.length > 260) flameParticles.shift();
+      flameParticles.push({
+        pos: pos.clone(), vel: vel.clone(), kind,
+        scale, maxScale: kind === 'fire' ? scale * 3.1 : (kind === 'smoke' ? scale * 2.5 : scale),
+        life: maxLife, maxLife,
+        rx: Math.random() * 6, ry: Math.random() * 6,
+        rvx: (Math.random() - 0.5) * 7, rvy: (Math.random() - 0.5) * 7,
+        seed: Math.random()
+      });
+    }
+
+    function spawnFlameBurst(pos, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const isSmoke = i % 4 === 0;
+        const isEmber = i % 3 === 1;
+        const v = new Vec3((Math.random() - 0.5) * 5.2, 1.4 + Math.random() * 4.5, (Math.random() - 0.5) * 5.2);
+        if (isSmoke) spawnFlameParticle(pos, v.multiplyScalar(0.55), 'smoke', 0.24, 1.15 + Math.random() * 0.45);
+        else if (isEmber) spawnFlameParticle(pos, v.multiplyScalar(1.35), 'ember', 0.065, 0.65 + Math.random() * 0.35);
+        else spawnFlameParticle(pos, v, 'fire', 0.20 + Math.random() * 0.10, 0.55 + Math.random() * 0.25);
+      }
+    }
+
+    function spawnScorchMark(x, z) {
+      if (scorchMarks.length > 50) scorchMarks.shift();
+      scorchMarks.push({ x, z, sx: 0.55 + Math.random() * 0.55, sz: 0.55 + Math.random() * 0.55, ry: Math.random() * Math.PI });
+    }
+
+    function fireFlamethrower(w) {
+      player.flameTimer = 0.15;
+      player.recoilKick = 0.014;
+      player.shakeAmt = Math.max(player.shakeAmt, 0.005);
+
+      const origin = getCamPos();
+      const aimDir = getCamForward(player.yaw, player.pitch);
+      const nozzleOff = applyCameraDir(new Vec3(player.ads ? 0.03 : 0.19, -0.14, -0.68), player.yaw, player.pitch);
+      const nozzlePos = origin.clone().add(nozzleOff);
+
+      const worldHit = raycastWorld(origin, aimDir, w.range);
+      const lightReach = Math.min(4.2, Math.max(1.2, worldHit.dist * 0.62));
+      player.flameLightPos.copy(origin).addScaledVector(aimDir, lightReach);
+
+      // 發射 3 團高壓推進火焰粒子 + 偶發火星
+      for (let i = 0; i < 3; i++) {
+        const sp = player.ads ? 0.045 : 0.085;
+        const jDir = applyCameraDir(new Vec3((Math.random() - 0.5) * sp, (Math.random() - 0.5) * sp, -1).normalize(), player.yaw, player.pitch);
+        const speed = 17 + Math.random() * 6.5;
+        const vel = jDir.multiplyScalar(speed);
+        vel.y += 1.0 + Math.random() * 1.4;
+        spawnFlameParticle(nozzlePos, vel, 'fire', 0.12 + Math.random() * 0.06, 0.44 + Math.random() * 0.16);
+      }
+      if (Math.random() < 0.7) {
+        const eDir = applyCameraDir(new Vec3((Math.random() - 0.5) * 0.16, (Math.random() - 0.5) * 0.14, -1).normalize(), player.yaw, player.pitch);
+        spawnFlameParticle(nozzlePos, eDir.multiplyScalar(22 + Math.random() * 7), 'ember', 0.045, 0.45 + Math.random() * 0.35);
+      }
+
+      // 噴火撞擊閉門或水池時的表面物理反應
+      if (worldHit.hitDoor && worldHit.dist < 5.5) {
+        worldHit.hitDoor.scorch = Math.min(0.85, (worldHit.hitDoor.scorch || 0) + 0.06);
+        const hitPt = origin.clone().addScaledVector(aimDir, Math.max(0.4, worldHit.dist - 0.25));
+        spawnFlameParticle(hitPt, new Vec3((Math.random() - 0.5) * 3, 1.5 + Math.random() * 2, (Math.random() - 0.5) * 3), 'smoke', 0.20, 0.75);
+      } else if (worldHit.dist < 8.5) {
+        const hitPt = origin.clone().addScaledVector(aimDir, Math.max(0.5, worldHit.dist - 0.2));
+        if (hitPt.y <= 0.3 && pools.some(p => hitPt.x > p.minX && hitPt.x < p.maxX && hitPt.z > p.minZ && hitPt.z < p.maxZ)) {
+          spawnFlameParticle(hitPt, new Vec3((Math.random() - 0.5) * 2, 2.2 + Math.random() * 2.2, (Math.random() - 0.5) * 2), 'steam', 0.24, 0.70);
+        }
+      }
+
+      // 錐形火焰範圍命中與點燃敵人
+      const dmgMult = 1 + run.dmgLv * 0.2;
+      let anyHit = false, anyKill = false;
+      const hitEnemyIds = new Set();
+      for (const e of enemies) {
+        if (!e.alive || e.heldAsShield) continue;
+        const center = new Vec3(e.pos.x, e.kind === 'spider' ? 0.45 : 1.15, e.pos.z);
+        const toE = new Vec3().subVectors(center, origin);
+        const dist = toE.length();
+        if (dist > w.range) continue;
+        const dirToE = toE.clone().multiplyScalar(1 / Math.max(0.01, dist));
+        const dot = aimDir.dot(dirToE);
+        const coneThreshold = dist < 2.6 ? 0.65 : 0.90;
+        if (dot < coneThreshold) continue;
+        const wallCheck = raycastWorld(origin, dirToE, dist);
+        if (wallCheck.dist < dist - 0.35) continue;
+
+        hitEnemyIds.add(e);
+        e.ambushDormant = false;
+        e.burnTimer = Math.min(6.0, Math.max(e.burnTimer, 2.5) + 0.55);
+        e.burnLevel = Math.min(1.0, e.burnLevel + 0.35);
+        e.charred = Math.min(0.88, e.charred + 0.045);
+        if (e.kind === 'zombie' || e.kind === 'spider' || e.kind === 'creeper') {
+          e.vel.addScaledVector(aimDir, 2.2);
+        }
+        const dmg = Math.round(w.dmg * dmgMult);
+        const showNum = player.flamePopupCD <= 0;
+        const killed = applyDamageToEnemy(e, dmg, center, false, '噴火槍', { isFire: true, silentNumber: !showNum });
+        anyHit = true;
+        if (killed) anyKill = true;
+      }
+      if (anyHit) {
+        if (player.flamePopupCD <= 0) player.flamePopupCD = 0.14;
+        if (anyKill) showHitmarker(false, true);
+      }
+    }
+
     function performKnifeSlash() {
       const origin = getCamPos();
       const dir = getCamForward(player.yaw, player.pitch);
@@ -2358,6 +2513,8 @@
       sfx.playExplosion();
       player.shakeAmt = Math.max(player.shakeAmt, 0.12);
       explosions.push({ pos: pos.clone(), life: 0.36, maxLife: 0.36, col: [1.0, 0.45, 0.05] });
+      spawnFlameBurst(pos, 16);
+      spawnScorchMark(pos.x, pos.z);
       doors.forEach(d => { if (!d.breached && d.originPos.distanceTo(pos) < radius) breachDoor(d, pos); });
 
       if (hurtPlayer && player.alive) {
@@ -2372,20 +2529,28 @@
         if (dist < radius) {
           const dmg = Math.round(maxDmg * dmgMult * (1 - dist / (radius + 1.5)));
           e.vel.subVectors(e.pos, pos).setY(0.4).normalize().multiplyScalar(14);
+          e.burnTimer = Math.max(e.burnTimer, 2.5);
           applyDamageToEnemy(e, dmg, e.pos.clone().add(new Vec3(0, 1.2, 0)), false, label);
         }
       });
     }
 
-    function applyDamageToEnemy(e, dmg, hitPt, isHead, weaponLabel) {
+    function applyDamageToEnemy(e, dmg, hitPt, isHead, weaponLabel, opts = {}) {
       e.ambushDormant = false;
       e.hp -= dmg;
       const pct = Math.max(0, (e.hp / e.maxHp) * 100);
       e.hpFillEl.style.width = `${pct}%`;
       setTimeout(() => { if (e.hpDelayEl) e.hpDelayEl.style.width = `${pct}%`; }, 180);
 
-      sprayVoxelBlood(hitPt, isHead ? 12 : 7, 6.5);
-      spawnDamageNumber(hitPt, isHead ? `爆頭 -${dmg}!` : `-${dmg}`, isHead ? '#facc15' : '#ffffff');
+      if (opts.isFire) {
+        if (Math.random() < 0.55) {
+          spawnFlameParticle(hitPt, new Vec3((Math.random() - 0.5) * 3.5, 1.8 + Math.random() * 2.5, (Math.random() - 0.5) * 3.5), 'ember', 0.055, 0.45);
+        }
+        if (!opts.silentNumber) spawnDamageNumber(hitPt, `🔥 -${dmg}`, '#fb923c');
+      } else {
+        sprayVoxelBlood(hitPt, isHead ? 12 : 7, 6.5);
+        spawnDamageNumber(hitPt, isHead ? `爆頭 -${dmg}!` : `-${dmg}`, isHead ? '#facc15' : '#ffffff');
+      }
 
       if (e.hp <= 0 && e.alive) {
         killEnemy(e, isHead, weaponLabel);
@@ -2398,8 +2563,16 @@
       if (!e.alive) return;
       e.alive = false; e.hp = 0; e.deathAnim = 0.01;
       e.hpEl.style.display = 'none';
-      sprayVoxelBlood(e.pos.clone().add(new Vec3(0, 1.2, 0)), 28, 9.5);
-      spawnGroundBloodSplat(e.pos.x, e.pos.z);
+      const isFireKill = weaponLabel === '噴火槍' || weaponLabel === '烈焰灼燒' || e.burnTimer > 0.2;
+      if (isFireKill) {
+        e.burnTimer = Math.max(e.burnTimer, 2.8);
+        e.charred = 0.92;
+        spawnFlameBurst(e.pos.clone().add(new Vec3(0, 1.0, 0)), 18);
+        spawnScorchMark(e.pos.x, e.pos.z);
+      } else {
+        sprayVoxelBlood(e.pos.clone().add(new Vec3(0, 1.2, 0)), 28, 9.5);
+        spawnGroundBloodSplat(e.pos.x, e.pos.z);
+      }
       spawnSupplyPickup(e.pos);
 
       run.kills++;
@@ -2412,7 +2585,7 @@
       player.focus = Math.min(100, player.focus + 20);
       sfx.playKillChime();
 
-      const bonusTxt = isHead ? '爆頭擊殺!' : (run.streak === 2 ? '雙殺 DOUBLE KILL!' : run.streak === 3 ? '三殺 TRIPLE KILL!' : run.streak >= 4 ? `暴走 ${run.streak} 連殺!` : '');
+      const bonusTxt = isHead ? '爆頭擊殺!' : (isFireKill ? '烈焰焚滅!' : (run.streak === 2 ? '雙殺 DOUBLE KILL!' : run.streak === 3 ? '三殺 TRIPLE KILL!' : run.streak >= 4 ? `暴走 ${run.streak} 連殺!` : ''));
       showKillRewardBanner(`已擊殺 ${e.label} +$${cash}`, bonusTxt);
       addKillFeed(`${e.label} [${weaponLabel}] +$${cash}`);
 
@@ -2630,6 +2803,8 @@
       player.kickTimer = Math.max(0, player.kickTimer - rawDt);
       player.shakeAmt = Math.max(0, player.shakeAmt - rawDt * 0.28);
       player.muzzleFlashTimer = Math.max(0, player.muzzleFlashTimer - rawDt);
+      player.flameTimer = Math.max(0, player.flameTimer - rawDt);
+      player.flamePopupCD = Math.max(0, player.flamePopupCD - rawDt);
 
       if (player.reloading) {
         const w = WEAPONS[player.weapon], tot = w.reload * Math.pow(0.8, run.relLv);
@@ -2767,8 +2942,49 @@
         }
         if (!e.alive) {
           if (e.deathAnim > 0 && e.deathAnim < 1) e.deathAnim = Math.min(1, e.deathAnim + dt * 3.8);
+          if (e.burnTimer > 0) {
+            e.burnTimer = Math.max(0, e.burnTimer - dt * 0.85);
+            if (Math.random() < dt * 11) {
+              const smP = new Vec3(e.pos.x + (Math.random() - 0.5) * 0.7, 0.22, e.pos.z + (Math.random() - 0.5) * 0.7);
+              spawnFlameParticle(smP, new Vec3((Math.random() - 0.5) * 0.8, 1.4 + Math.random() * 1.4, (Math.random() - 0.5) * 0.8), Math.random() < 0.35 ? 'fire' : 'smoke', 0.16, 0.85);
+            }
+          }
           return;
         }
+
+        // 持續燃燒效果與扣血結算（就算敵人走離視線一樣繼續燒！）
+        if (e.burnTimer > 0) {
+          e.burnTimer = Math.max(0, e.burnTimer - dt);
+          e.burnTickCD -= dt;
+          const inWater = pools.some(p => e.pos.x > p.minX && e.pos.x < p.maxX && e.pos.z > p.minZ && e.pos.z < p.maxZ);
+          if (Math.random() < dt * 16) {
+            const topH = e.kind === 'enderman' ? 2.1 : (e.kind === 'spider' ? 0.65 : 1.65);
+            const fPt = new Vec3(e.pos.x + (Math.random() - 0.5) * 0.55, 0.35 + Math.random() * topH * 0.82, e.pos.z + (Math.random() - 0.5) * 0.55);
+            spawnFlameParticle(fPt, new Vec3((Math.random() - 0.5) * 1.2, 2.2 + Math.random() * 2.0, (Math.random() - 0.5) * 1.2), 'fire', 0.15 + Math.random() * 0.06, 0.42);
+            if (Math.random() < 0.42) {
+              spawnFlameParticle(fPt.clone().add(new Vec3(0, 0.4, 0)), new Vec3((Math.random() - 0.5) * 0.9, 1.8 + Math.random() * 1.2, (Math.random() - 0.5) * 0.9), inWater ? 'steam' : 'smoke', 0.19, 0.85);
+            }
+          }
+          if (e.burnTickCD <= 0) {
+            e.burnTickCD = 0.42;
+            e.charred = Math.min(0.90, (e.charred || 0) + 0.05);
+            sfx.playBurnSizzle();
+            const burnDmg = Math.round(13 + run.dmgLv * 3);
+            const hitPt = new Vec3(e.pos.x, e.kind === 'spider' ? 0.5 : 1.35, e.pos.z);
+            const died = applyDamageToEnemy(e, burnDmg, hitPt, false, '烈焰灼燒', { isFire: true });
+            if (died) return;
+          }
+        }
+        if (e.hpLabelEl) {
+          if (e.burnTimer > 0) {
+            e.hpLabelEl.textContent = `🔥 ${e.label} (燃燒中)`;
+            e.hpLabelEl.style.color = '#fb923c';
+          } else {
+            e.hpLabelEl.textContent = e.label;
+            e.hpLabelEl.style.color = '#ffffff';
+          }
+        }
+
         if (e.vel.lengthSq() > 0.05) { e.pos.addScaledVector(e.vel, dt); e.vel.multiplyScalar(Math.pow(0.08, dt)); }
         if (e.stunTimer > 0) {
           e.stunTimer -= dt; resolveCollision(e.pos, 0.45); return;
@@ -2986,13 +3202,17 @@
     function drawMob(mProj, mView, e) {
       const sc = e.spec.scale;
       const bodyTex = tex[e.spec.body], faceTex = tex[e.spec.face];
-      const tint = e.spec.tint;
+      const charK = 1 - (e.charred || 0) * 0.68;
+      const tint = [e.spec.tint[0] * charK, e.spec.tint[1] * charK, e.spec.tint[2] * charK];
+      const bodyTint = [charK, charK * (1 - (e.charred || 0) * 0.15), charK * (1 - (e.charred || 0) * 0.25)];
       const swing = Math.sin(e.walkCycle) * 0.42;
       const isDeadFall = !e.alive;
       const fallRot = isDeadFall ? -e.deathAnim * (Math.PI / 2) : 0;
       const fallY = isDeadFall ? -e.deathAnim * 0.25 : 0;
       const stunTilt = e.stunTimer > 0 ? Math.sin(elapsedTime * 18) * 0.16 : 0;
-      const em = (e.kind === 'creeper' && e.fuseTimer >= 0 && Math.sin(elapsedTime * 28) > 0) ? 0.85 : (e.kind === 'smiler' ? 0.92 : 0);
+      const isBurn = e.burnTimer > 0;
+      const burnGlow = isBurn ? (0.32 + Math.sin(elapsedTime * 24 + e.pos.x) * 0.14) : 0;
+      const em = Math.max(burnGlow, (e.kind === 'creeper' && e.fuseTimer >= 0 && Math.sin(elapsedTime * 28) > 0) ? 0.85 : (e.kind === 'smiler' ? 0.92 : 0));
       const pulse = (e.kind === 'creeper' && e.fuseTimer >= 0) ? (1 + (1.45 - e.fuseTimer) * 0.14) : 1;
 
       const partMat = (lx, ly, lz, sx, sy, sz, rx = 0) => {
@@ -3001,35 +3221,53 @@
         return Mat4.multiply(base, sub);
       };
 
+      const drawAttachedFlames = () => {
+        if (!isBurn) return;
+        const fl = 0.78 + Math.sin(elapsedTime * 26 + e.pos.z) * 0.22;
+        const spots = e.kind === 'spider'
+          ? [[0, 0.56, 0.12, 0.48, 0.52, 0.54], [-0.25, 0.46, -0.25, 0.28, 0.36, 0.28]]
+          : e.kind === 'enderman'
+          ? [[0, 1.48, 0, 0.56, 0.88, 0.42], [0, 2.28, 0, 0.44, 0.62, 0.44], [-0.30, 1.56, 0, 0.24, 0.56, 0.24]]
+          : [[0, 1.08, 0, 0.56, 0.86, 0.44], [0, 1.88, 0, 0.46, 0.60, 0.46], [-0.34, 1.24, -0.10, 0.26, 0.48, 0.26], [0.34, 1.24, -0.10, 0.26, 0.48, 0.26]];
+        spots.forEach(([fx, fy, fz, sx, sy, sz], i) => {
+          const w = Math.sin(elapsedTime * 21 + i * 2.1 + e.pos.x);
+          drawBox(mProj, mView, tex.white, partMat(fx + w * 0.04, fy + w * 0.06, fz, sx * fl, sy * (0.95 + w * 0.18), sz * fl, w * 0.25), [1.0, 0.48, 0.06], 0.72, 1.0);
+          drawBox(mProj, mView, tex.white, partMat(fx - w * 0.03, fy + 0.10, fz, sx * 0.58 * fl, sy * 0.72, sz * 0.58 * fl, -w * 0.2), [1.0, 0.90, 0.35], 0.85, 1.0);
+        });
+      };
+
       if (e.kind === 'spider') {
         drawBox(mProj, mView, tex.white, partMat(0, 0.36, 0.15, 0.72, 0.42, 0.85), tint, 1, em);
-        drawBox(mProj, mView, faceTex, partMat(0, 0.40, -0.35, 0.56, 0.38, 0.42), [1, 1, 1], 1, 0.75);
+        drawBox(mProj, mView, faceTex, partMat(0, 0.40, -0.35, 0.56, 0.38, 0.42), bodyTint, 1, Math.max(0.75, burnGlow));
         for (let i = 0; i < 4; i++) {
           const zOff = -0.25 + i * 0.2;
           const legSwing = Math.sin(e.walkCycle + i) * 0.22;
           drawBox(mProj, mView, tex.white, partMat(-0.55, 0.24, zOff, 0.65, 0.11, 0.11, legSwing), tint, 1, em);
           drawBox(mProj, mView, tex.white, partMat( 0.55, 0.24, zOff, 0.65, 0.11, 0.11, -legSwing), tint, 1, em);
         }
+        drawAttachedFlames();
         return;
       }
 
       if (e.kind === 'creeper') {
-        drawBox(mProj, mView, bodyTex, partMat(-0.14, 0.26, -0.14, 0.22, 0.52, 0.22, swing), [1, 1, 1], 1, em);
-        drawBox(mProj, mView, bodyTex, partMat( 0.14, 0.26, -0.14, 0.22, 0.52, 0.22, -swing), [1, 1, 1], 1, em);
-        drawBox(mProj, mView, bodyTex, partMat(-0.14, 0.26,  0.14, 0.22, 0.52, 0.22, -swing), [1, 1, 1], 1, em);
-        drawBox(mProj, mView, bodyTex, partMat( 0.14, 0.26,  0.14, 0.22, 0.52, 0.22, swing), [1, 1, 1], 1, em);
-        drawBox(mProj, mView, bodyTex, partMat(0, 0.96, 0, 0.44, 0.88, 0.30), [1, 1, 1], 1, em);
-        drawBox(mProj, mView, faceTex, partMat(0, 1.62, 0, 0.46, 0.46, 0.46), [1, 1, 1], 1, em);
+        drawBox(mProj, mView, bodyTex, partMat(-0.14, 0.26, -0.14, 0.22, 0.52, 0.22, swing), bodyTint, 1, em);
+        drawBox(mProj, mView, bodyTex, partMat( 0.14, 0.26, -0.14, 0.22, 0.52, 0.22, -swing), bodyTint, 1, em);
+        drawBox(mProj, mView, bodyTex, partMat(-0.14, 0.26,  0.14, 0.22, 0.52, 0.22, -swing), bodyTint, 1, em);
+        drawBox(mProj, mView, bodyTex, partMat( 0.14, 0.26,  0.14, 0.22, 0.52, 0.22, swing), bodyTint, 1, em);
+        drawBox(mProj, mView, bodyTex, partMat(0, 0.96, 0, 0.44, 0.88, 0.30), bodyTint, 1, em);
+        drawBox(mProj, mView, faceTex, partMat(0, 1.62, 0, 0.46, 0.46, 0.46), bodyTint, 1, em);
+        drawAttachedFlames();
         return;
       }
 
       if (e.kind === 'enderman') {
-        drawBox(mProj, mView, tex.white, partMat(-0.14, 0.58, 0, 0.13, 1.16, 0.13, swing), tint, 1, 0);
-        drawBox(mProj, mView, tex.white, partMat( 0.14, 0.58, 0, 0.13, 1.16, 0.13, -swing), tint, 1, 0);
-        drawBox(mProj, mView, tex.white, partMat(0, 1.48, 0, 0.46, 0.68, 0.24), tint, 1, 0);
-        drawBox(mProj, mView, tex.white, partMat(-0.32, 1.34, 0, 0.12, 0.95, 0.12, -0.35), tint, 1, 0);
-        drawBox(mProj, mView, tex.white, partMat( 0.32, 1.34, 0, 0.12, 0.95, 0.12, -0.35), tint, 1, 0);
-        drawBox(mProj, mView, faceTex, partMat(0, 2.06, 0, 0.44, 0.44, 0.44), [1, 1, 1], 1, 0.72);
+        drawBox(mProj, mView, tex.white, partMat(-0.14, 0.58, 0, 0.13, 1.16, 0.13, swing), tint, 1, burnGlow);
+        drawBox(mProj, mView, tex.white, partMat( 0.14, 0.58, 0, 0.13, 1.16, 0.13, -swing), tint, 1, burnGlow);
+        drawBox(mProj, mView, tex.white, partMat(0, 1.48, 0, 0.46, 0.68, 0.24), tint, 1, burnGlow);
+        drawBox(mProj, mView, tex.white, partMat(-0.32, 1.34, 0, 0.12, 0.95, 0.12, -0.35), tint, 1, burnGlow);
+        drawBox(mProj, mView, tex.white, partMat( 0.32, 1.34, 0, 0.12, 0.95, 0.12, -0.35), tint, 1, burnGlow);
+        drawBox(mProj, mView, faceTex, partMat(0, 2.06, 0, 0.44, 0.44, 0.44), bodyTint, 1, Math.max(0.72, burnGlow));
+        drawAttachedFlames();
         return;
       }
 
@@ -3037,14 +3275,15 @@
       const armRot = e.kind === 'zombie' ? -1.42 : (e.kind === 'skeleton' ? -1.2 : -0.8 + swing * 0.4);
       drawBox(mProj, mView, tex.white, partMat(-0.13, 0.39, 0, limbW, 0.78, limbW, swing), tint, 1, em);
       drawBox(mProj, mView, tex.white, partMat( 0.13, 0.39, 0, limbW, 0.78, limbW, -swing), tint, 1, em);
-      drawBox(mProj, mView, bodyTex,   partMat(0, 1.12, 0, 0.48, 0.68, 0.26), e.kind === 'smiler' ? tint : [1, 1, 1], 1, em);
-      const armCol = e.kind === 'zombie' ? [0.32, 0.52, 0.22] : tint;
+      drawBox(mProj, mView, bodyTex,   partMat(0, 1.12, 0, 0.48, 0.68, 0.26), e.kind === 'smiler' ? tint : bodyTint, 1, em);
+      const armCol = e.kind === 'zombie' ? [0.32 * charK, 0.52 * charK, 0.22 * charK] : tint;
       drawBox(mProj, mView, tex.white, partMat(-0.34, 1.18, -0.18, limbW, 0.66, limbW, armRot), armCol, 1, em);
       drawBox(mProj, mView, tex.white, partMat( 0.34, 1.18, -0.18, limbW, 0.66, limbW, armRot), armCol, 1, em);
       if (e.kind === 'skeleton') {
-        drawBox(mProj, mView, tex.white, partMat(0.34, 1.24, -0.52, 0.08, 0.48, 0.16), [0.42, 0.26, 0.14], 1, 0);
+        drawBox(mProj, mView, tex.white, partMat(0.34, 1.24, -0.52, 0.08, 0.48, 0.16), [0.42 * charK, 0.26 * charK, 0.14 * charK], 1, burnGlow);
       }
-      drawBox(mProj, mView, faceTex, partMat(0, 1.68, 0, 0.44, 0.44, 0.44), [1, 1, 1], 1, e.kind === 'smiler' ? 0.95 : 0);
+      drawBox(mProj, mView, faceTex, partMat(0, 1.68, 0, 0.44, 0.44, 0.44), bodyTint, 1, e.kind === 'smiler' ? 0.95 : burnGlow);
+      drawAttachedFlames();
     }
 
     function drawViewmodelsAndLegs(mProj) {
@@ -3099,6 +3338,20 @@
         part(0, 0, 0, 0.032, 0.036, 0.14, blk); part(0, 0.005, -0.19, 0.012, 0.042, 0.24, [0.82, 0.89, 0.96]);
       } else if (player.weapon === 7) {
         part(0, 0.01, -0.12, 0.075, 0.075, 0.78, brn); part(0, 0.01, -0.58, 0.11, 0.11, 0.22, odg);
+      } else if (player.weapon === 8) {
+        // M2A1 噴火槍：重型隔熱槍管 + 橙紅色高壓燃料罐 + 槍口常亮引火苗
+        part(0, 0, -0.05, 0.074, 0.095, 0.42, blk);
+        part(0, 0.02, -0.34, 0.046, 0.046, 0.36, mtl);
+        part(0, -0.03, -0.26, 0.036, 0.036, 0.32, odg);
+        part(-0.062, -0.045, -0.06, 0.058, 0.058, 0.26, [0.85, 0.24, 0.08]); // 高壓燃料罐
+        part(0, 0.018, -0.53, 0.056, 0.056, 0.07, [0.78, 0.56, 0.20]); // 黃銅點火噴嘴
+        const pf = 0.018 + Math.sin(elapsedTime * 34) * 0.004;
+        part(0, 0.042, -0.57, pf, pf * 1.4, pf, [0.35, 0.85, 1.0], 1); // 藍白引火點
+        if (player.flameTimer > 0) {
+          const j = 0.09 + Math.sin(elapsedTime * 48) * 0.022;
+          part(0, 0.02, -0.66, j, j, 0.26, [1.0, 0.82, 0.25], 1);
+          part(0, 0.02, -0.82, j * 1.35, j * 1.35, 0.28, [1.0, 0.42, 0.06], 1);
+        }
       }
 
       if (player.muzzleFlashTimer > 0) {
@@ -3131,7 +3384,7 @@
       gl.uniform3fv(loc.uCamDir, [camDir.x, camDir.y, camDir.z]);
       gl.uniform1f(loc.uFlashOn, player.flashlight ? 1.0 : 0.0);
 
-      const lPosArr = new Float32Array(24), lColArr = new Float32Array(24);
+      const lPosArr = new Float32Array(36), lColArr = new Float32Array(36);
       for (let i = 0; i < 8 && i < lights.length; i++) {
         const L = lights[i];
         lPosArr[i * 3] = L.x; lPosArr[i * 3 + 1] = L.y; lPosArr[i * 3 + 2] = L.z;
@@ -3141,6 +3394,33 @@
           if (n > 1 - L.flicker * 0.55) f = 0.22;
         }
         lColArr[i * 3] = L.r * f; lColArr[i * 3 + 1] = L.g * f; lColArr[i * 3 + 2] = L.b * f;
+      }
+      // 動態火光點光源 (Slot 8..11): 噴火槍焰流 + 著火中的敵人 / 爆炸火光
+      let dynIdx = 8;
+      if (player.flameTimer > 0 && dynIdx < 12) {
+        const fl = 1.25 + Math.sin(elapsedTime * 42) * 0.3;
+        lPosArr[dynIdx * 3] = player.flameLightPos.x;
+        lPosArr[dynIdx * 3 + 1] = player.flameLightPos.y;
+        lPosArr[dynIdx * 3 + 2] = player.flameLightPos.z;
+        lColArr[dynIdx * 3] = 1.45 * fl; lColArr[dynIdx * 3 + 1] = 0.62 * fl; lColArr[dynIdx * 3 + 2] = 0.14 * fl;
+        dynIdx++;
+      }
+      for (let i = 0; i < explosions.length && dynIdx < 12; i++) {
+        const ex = explosions[i];
+        const k = Math.max(0, ex.life / ex.maxLife) * 2.1;
+        lPosArr[dynIdx * 3] = ex.pos.x; lPosArr[dynIdx * 3 + 1] = ex.pos.y; lPosArr[dynIdx * 3 + 2] = ex.pos.z;
+        lColArr[dynIdx * 3] = 1.5 * k; lColArr[dynIdx * 3 + 1] = 0.55 * k; lColArr[dynIdx * 3 + 2] = 0.1 * k;
+        dynIdx++;
+      }
+      const burningMobs = enemies
+        .filter(e => e.burnTimer > 0 && !e.heldAsShield)
+        .sort((a, b) => a.pos.distanceTo(camPos) - b.pos.distanceTo(camPos));
+      for (let i = 0; i < burningMobs.length && dynIdx < 12; i++) {
+        const bm = burningMobs[i];
+        const fl = (0.75 + Math.sin(elapsedTime * 27 + i * 3) * 0.25) * Math.min(1, bm.burnTimer);
+        lPosArr[dynIdx * 3] = bm.pos.x; lPosArr[dynIdx * 3 + 1] = bm.pos.y + 1.25; lPosArr[dynIdx * 3 + 2] = bm.pos.z;
+        lColArr[dynIdx * 3] = 1.25 * fl; lColArr[dynIdx * 3 + 1] = 0.48 * fl; lColArr[dynIdx * 3 + 2] = 0.08 * fl;
+        dynIdx++;
       }
       gl.uniform3fv(loc.uLightPos, lPosArr);
       gl.uniform3fv(loc.uLightCol, lColArr);
@@ -3161,12 +3441,17 @@
 
       bindBox(gl, unitBox);
       doors.forEach(d => {
+        const sc = d.scorch || 0;
+        const dtint = [1 - sc * 0.55, 1 - sc * 0.68, 1 - sc * 0.72];
         const m = Mat4.multiply(Mat4.fromYXZ(d.pos.x, d.pos.y, d.pos.z, d.rotX, d.rotY, d.rotZ), Mat4.fromYXZ(0, 1.5, 0, 0, 0, 0, 2.8, 3.0, 0.2));
-        drawBox(mProj, mView, tex.door, m, [1, 1, 1], 1, 0);
+        drawBox(mProj, mView, tex.door, m, dtint, 1, 0);
       });
       if (cam.blend > 0.14) drawPlayerCharacter(mProj, mView);
       bloodSplats.forEach(s => {
         drawBox(mProj, mView, tex.white, Mat4.fromYXZ(s.x, 0.015, s.z, 0, s.ry, 0, s.sx, 0.02, s.sz), [0.55, 0.07, 0.07], 0.9, 0);
+      });
+      scorchMarks.forEach(s => {
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(s.x, 0.018, s.z, 0, s.ry, 0, s.sx, 0.02, s.sz), [0.09, 0.08, 0.07], 0.85, 0);
       });
       enemies.forEach(e => drawMob(mProj, mView, e));
       pickups.forEach(p => {
@@ -3182,8 +3467,8 @@
         drawBox(mProj, mView, tex.white, Mat4.fromYXZ(b.pos.x, b.pos.y, b.pos.z, b.rx, b.ry, 0, b.scale, b.scale, b.scale), b.tint, 1, 0);
       });
 
+      gl.depthMask(false);
       if (waterBatch) {
-        gl.depthMask(false);
         gl.uniformMatrix4fv(loc.uModel, false, mId);
         bindBox(gl, waterBatch);
         gl.bindTexture(gl.TEXTURE_2D, tex.poolWater);
@@ -3192,15 +3477,33 @@
         gl.uniform1f(loc.uEmissive, 0.35);
         gl.uniform1f(loc.uIsWater, 1);
         gl.drawArrays(gl.TRIANGLES, 0, waterBatch.count);
-
-        bindBox(gl, unitBox);
-        explosions.forEach(ex => {
-          const p = 1 - ex.life / ex.maxLife;
-          const sc = 0.7 + p * 7.2;
-          drawBox(mProj, mView, tex.white, Mat4.fromYXZ(ex.pos.x, ex.pos.y, ex.pos.z, p * 2, p * 3, 0, sc, sc, sc), ex.col, Math.max(0, 0.82 * (1 - p)), 1);
-        });
-        gl.depthMask(true);
       }
+
+      bindBox(gl, unitBox);
+      explosions.forEach(ex => {
+        const p = 1 - ex.life / ex.maxLife;
+        const sc = 0.7 + p * 7.2;
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(ex.pos.x, ex.pos.y, ex.pos.z, p * 2, p * 3, 0, sc, sc, sc), ex.col, Math.max(0, 0.82 * (1 - p)), 1);
+      });
+      flameParticles.forEach(fp => {
+        const p = Math.min(1, Math.max(0, 1 - fp.life / fp.maxLife));
+        const sc = fp.scale + (fp.maxScale - fp.scale) * p;
+        let col, alpha, em = 1.0;
+        if (fp.kind === 'fire') {
+          if (p < 0.18) { col = [1.0, 0.96, 0.70]; alpha = 0.90; }
+          else if (p < 0.45) { const t = (p - 0.18) / 0.27; col = [1.0, 0.88 - t * 0.44, 0.35 - t * 0.28]; alpha = 0.84; }
+          else if (p < 0.74) { const t = (p - 0.45) / 0.29; col = [0.96 - t * 0.38, 0.42 - t * 0.30, 0.06]; alpha = 0.72 - t * 0.18; em = 0.92; }
+          else { const t = (p - 0.74) / 0.26; col = [0.24 - t * 0.10, 0.14 - t * 0.03, 0.12]; alpha = Math.max(0, 0.50 * (1 - t)); em = 0.18; }
+        } else if (fp.kind === 'smoke') {
+          col = [0.16, 0.15, 0.14]; alpha = Math.max(0, 0.50 * (1 - p)); em = 0.06;
+        } else if (fp.kind === 'steam') {
+          col = [0.85, 0.95, 0.98]; alpha = Math.max(0, 0.42 * (1 - p)); em = 0.25;
+        } else {
+          col = [1.0, 0.78 - p * 0.45, 0.12]; alpha = Math.max(0, 1 - p); em = 1.0;
+        }
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(fp.pos.x, fp.pos.y, fp.pos.z, fp.rx, fp.ry, 0, sc, sc, sc), col, alpha, em);
+      });
+      gl.depthMask(true);
 
       if (tracers.length > 0) {
         gl.useProgram(gfx.lProg);
@@ -3239,7 +3542,7 @@
       enemies.forEach(e => {
         if (!e.alive) return;
         if (e.ambushDormant && e.pos.distanceTo(player.pos) > 8) return;
-        ctx.fillStyle = e.kind === 'creeper' ? '#4ade80' : (e.kind === 'enderman' ? '#e879f9' : '#ef4444');
+        ctx.fillStyle = e.burnTimer > 0 ? '#fb923c' : (e.kind === 'creeper' ? '#4ade80' : (e.kind === 'enderman' ? '#e879f9' : '#ef4444'));
         ctx.beginPath(); ctx.arc(toX(e.pos.x), toY(e.pos.z), 2.8, 0, Math.PI * 2); ctx.fill();
       });
       if (player.alive) {
@@ -3309,6 +3612,30 @@
         b.pos.addScaledVector(b.vel, rawDt); b.rx += b.rvx * rawDt; b.ry += b.rvy * rawDt;
         if (b.pos.y < 0.05) { b.pos.y = 0.05; b.vel.y *= -0.4; b.vel.x *= 0.7; b.vel.z *= 0.7; }
         if (b.life <= 0) debrisCubes.splice(i, 1);
+      }
+      for (let i = flameParticles.length - 1; i >= 0; i--) {
+        const fp = flameParticles[i]; fp.life -= rawDt;
+        if (fp.kind === 'ember') {
+          fp.vel.y -= 11 * rawDt;
+          fp.pos.addScaledVector(fp.vel, rawDt);
+          if (fp.pos.y < 0.05) { fp.pos.y = 0.05; fp.vel.y *= -0.45; fp.vel.x *= 0.7; fp.vel.z *= 0.7; }
+        } else {
+          const drag = fp.kind === 'fire' ? 0.14 : 0.28;
+          fp.vel.x *= Math.pow(drag, rawDt);
+          fp.vel.z *= Math.pow(drag, rawDt);
+          fp.vel.y += (fp.kind === 'fire' ? 5.8 : 2.6) * rawDt;
+          fp.vel.x += Math.sin(elapsedTime * 14 + fp.seed * 12) * 1.4 * rawDt;
+          fp.vel.z += Math.cos(elapsedTime * 12 + fp.seed * 9) * 1.4 * rawDt;
+          fp.pos.addScaledVector(fp.vel, rawDt);
+          const ox = fp.pos.x, oz = fp.pos.z;
+          resolveCollision(fp.pos, 0.18);
+          if (fp.pos.x !== ox) fp.vel.x *= -0.25;
+          if (fp.pos.z !== oz) fp.vel.z *= -0.25;
+          if (fp.pos.y < 0.10) { fp.pos.y = 0.10; fp.vel.y = Math.max(0.8, Math.abs(fp.vel.y) * 0.25); }
+          if (fp.pos.y > 4.05) { fp.pos.y = 4.05; fp.vel.y *= -0.15; }
+        }
+        fp.rx += fp.rvx * rawDt; fp.ry += fp.rvy * rawDt;
+        if (fp.life <= 0) flameParticles.splice(i, 1);
       }
 
       renderScene();
@@ -3621,7 +3948,7 @@
       document.addEventListener('contextmenu', e => e.preventDefault());
       document.addEventListener('wheel', e => {
         if (!isLocked || isPaused) return;
-        let n = player.weapon + (e.deltaY > 0 ? 1 : -1); if (n > 7) n = 1; if (n < 1) n = 7; switchWeapon(n);
+        let n = player.weapon + (e.deltaY > 0 ? 1 : -1); if (n > 8) n = 1; if (n < 1) n = 8; switchWeapon(n);
       });
       document.addEventListener('keydown', e => {
         keys[e.code] = true;
@@ -3631,7 +3958,7 @@
           return;
         }
         if (isPaused) return;
-        if (e.code.startsWith('Digit')) { const n = parseInt(e.code.slice(5), 10); if (n >= 1 && n <= 7) switchWeapon(n); }
+        if (e.code.startsWith('Digit')) { const n = parseInt(e.code.slice(5), 10); if (n >= 1 && n <= 8) switchWeapon(n); }
         else if (e.code === 'KeyR') startReload();
         else if (e.code === 'KeyE') {
           if (player.shieldEnemy) executeShield();
