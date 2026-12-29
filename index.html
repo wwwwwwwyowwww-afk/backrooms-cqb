@@ -1413,22 +1413,95 @@
       }
       playPoolDrip() {
         if (!this.ctx || config.sfxVolume <= 0) return;
-        const now = this.ctx.currentTime;
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
         const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
         const base = 980 + Math.random() * 520;
         osc.type = 'sine'; osc.frequency.setValueAtTime(base, now); osc.frequency.exponentialRampToValueAtTime(base * 1.65, now + 0.08);
         g.gain.setValueAtTime(this.v(0.06), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-        osc.connect(g).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.24);
+        osc.connect(g).connect(out); osc.start(now); osc.stop(now + 0.24);
       }
       playEerieCreak() {
         if (!this.ctx || config.sfxVolume <= 0) return;
-        const now = this.ctx.currentTime;
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
         const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
         osc.type = 'triangle'; osc.frequency.setValueAtTime(72 + Math.random() * 24, now);
         osc.frequency.exponentialRampToValueAtTime(46, now + 1.4);
         g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(this.v(0.09), now + 0.3);
         g.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
-        osc.connect(g).connect(this.ctx.destination); osc.start(now); osc.stop(now + 1.5);
+        osc.connect(g).connect(out); osc.start(now); osc.stop(now + 1.5);
+      }
+      playCrowCaw() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
+        const caws = Math.random() > 0.45 ? [0, 0.34, 0.72] : [0, 0.38];
+        caws.forEach((off, idx) => {
+          const t0 = now + off, dur = idx === 1 ? 0.26 : 0.34;
+          const osc = this.ctx.createOscillator(), rasp = this.ctx.createOscillator();
+          const raspG = this.ctx.createGain(), bp = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          const baseF = 540 + Math.random() * 75 - idx * 35;
+          osc.frequency.setValueAtTime(baseF, t0);
+          osc.frequency.exponentialRampToValueAtTime(baseF * 0.72, t0 + dur);
+          rasp.type = 'square'; rasp.frequency.setValueAtTime(34 + Math.random() * 10, t0);
+          raspG.gain.setValueAtTime(160, t0);
+          rasp.connect(raspG).connect(osc.frequency);
+          bp.type = 'bandpass'; bp.frequency.setValueAtTime(1180, t0); bp.Q.setValueAtTime(3.2, t0);
+          g.gain.setValueAtTime(0.001, t0);
+          g.gain.linearRampToValueAtTime(this.v(0.11), t0 + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(bp).connect(g).connect(out);
+          osc.start(t0); rasp.start(t0); osc.stop(t0 + dur + 0.02); rasp.stop(t0 + dur + 0.02);
+        });
+      }
+      playHorrorEcho(kind = 'whisper') {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
+        if (kind === 'whisper') {
+          const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.95);
+          const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.setValueAtTime(5.5, now);
+          f.frequency.setValueAtTime(680, now);
+          f.frequency.linearRampToValueAtTime(1420, now + 0.38);
+          f.frequency.linearRampToValueAtTime(520, now + 0.9);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(this.v(0.13), now + 0.25);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+          n.connect(f).connect(g).connect(out); n.start(now);
+        } else if (kind === 'knock') {
+          [0, 0.23, 0.52].forEach(off => {
+            const t0 = now + off;
+            const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+            osc.type = 'sine'; osc.frequency.setValueAtTime(175, t0); osc.frequency.exponentialRampToValueAtTime(58, t0 + 0.09);
+            g.gain.setValueAtTime(this.v(0.16), t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
+            osc.connect(g).connect(out); osc.start(t0); osc.stop(t0 + 0.12);
+          });
+        } else if (kind === 'clown') {
+          // 詭異扭曲八音盒與空洞小丑冷笑回音
+          [523.25, 493.88, 369.99].forEach((fr, i) => {
+            const t0 = now + i * 0.19;
+            const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+            o.type = 'triangle'; o.frequency.setValueAtTime(fr, t0);
+            o.detune.setValueAtTime(0, t0); o.detune.linearRampToValueAtTime(-45, t0 + 0.65);
+            g.gain.setValueAtTime(this.v(0.11), t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.72);
+            o.connect(g).connect(out); o.start(t0); o.stop(t0 + 0.74);
+          });
+          [0.42, 0.62, 0.84].forEach((off, idx) => {
+            const t0 = now + off;
+            const o = this.ctx.createOscillator(), bp = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+            o.type = 'sawtooth'; o.frequency.setValueAtTime(240 - idx * 24, t0); o.frequency.exponentialRampToValueAtTime(135, t0 + 0.14);
+            bp.type = 'bandpass'; bp.frequency.setValueAtTime(740, t0); bp.Q.setValueAtTime(3.0, t0);
+            g.gain.setValueAtTime(this.v(0.075), t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.15);
+            o.connect(bp).connect(g).connect(out); o.start(t0); o.stop(t0 + 0.16);
+          });
+        }
+      }
+      playBalloonPop() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
+        const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.09);
+        const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(1300, now);
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(this.v(0.35), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        n.connect(hp).connect(g).connect(out); n.start(now);
+        setTimeout(() => this.playHorrorEcho('clown'), 170);
       }
       playHeartbeat() {
         if (!this.ctx || config.sfxVolume <= 0) return;
@@ -1526,6 +1599,25 @@
           this.bgmDelay.connect(delayLP);
           delayLP.connect(delayFB).connect(this.bgmDelay);
           delayLP.connect(delayOut).connect(this.bgmRevGain || this.bgmFilter);
+        }
+
+        // 獨立恐怖走廊回音匯流排 (雀聲、耳語、敲牆、小丑笑聲與滴水回音)
+        this.sfxEcho = ctx.createGain();
+        this.sfxEcho.gain.setValueAtTime(1.0, now);
+        const echoDry = ctx.createGain(); echoDry.gain.setValueAtTime(0.68, now);
+        this.sfxEcho.connect(echoDry).connect(ctx.destination);
+        if (ctx.createDelay) {
+          const eD1 = ctx.createDelay(1.0); eD1.delayTime.setValueAtTime(0.24, now);
+          const eD2 = ctx.createDelay(1.0); eD2.delayTime.setValueAtTime(0.49, now);
+          const eLP = ctx.createBiquadFilter(); eLP.type = 'lowpass'; eLP.frequency.setValueAtTime(1150, now);
+          const eFB = ctx.createGain(); eFB.gain.setValueAtTime(0.44, now);
+          const eWet = ctx.createGain(); eWet.gain.setValueAtTime(0.58, now);
+          this.sfxEcho.connect(eD1);
+          eD1.connect(eLP);
+          eLP.connect(eD2);
+          eD2.connect(eFB).connect(eD1);
+          eLP.connect(eWet).connect(ctx.destination);
+          eD2.connect(eWet);
         }
 
         // 持續底層 1：低頻失諧雙振盪低音脈動 (Chest-Rumble Horror Sub-Drone)
@@ -2049,9 +2141,11 @@
             return;
           }
 
-          vec3 texCol = texture2D(uTex, vUv).rgb * uTint;
+          vec4 texSample = texture2D(uTex, vUv);
+          if (texSample.a < 0.12) discard;
+          vec3 texCol = texSample.rgb * uTint;
           if (uEmissive > 0.9) {
-            gl_FragColor = vec4(texCol, uAlpha);
+            gl_FragColor = vec4(texCol, uAlpha * texSample.a);
             return;
           }
           if (uIsViewmodel > 0.5) {
@@ -2104,7 +2198,7 @@
           lit = mix(lit + wetSpec, texCol, uEmissive);
           float dist = length(vWorldPos - uCamPos);
           float fog = 1.0 - exp(-uFogDensity * dist * dist);
-          gl_FragColor = vec4(mix(lit, uFogColor, clamp(fog, 0.0, 0.98)), uAlpha);
+          gl_FragColor = vec4(mix(lit, uFogColor, clamp(fog, 0.0, 0.98)), uAlpha * texSample.a);
         }
       `;
 
@@ -2362,6 +2456,111 @@
         ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(0, 0, s, 10); ctx.fillRect(0, s - 10, s, 10);
       });
 
+      const p32 = (ctx, x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x * 2, y * 2, w * 2, h * 2); };
+      const pxLine32 = (ctx, x0, y0, x1, y1, col) => {
+        ctx.fillStyle = col;
+        const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+        for (let i = 0; i <= steps; i++) {
+          const rx = Math.round(x0 + ((x1 - x0) * i) / (steps || 1));
+          const ry = Math.round(y0 + ((y1 - y0) * i) / (steps || 1));
+          ctx.fillRect(rx * 2, ry * 2, 2, 2);
+        }
+      };
+
+      // 蜘蛛網像素貼圖 (透明去背 Alpha Cutout)
+      tex.cobweb = makeTex(gl, 64, ctx => {
+        ctx.clearRect(0, 0, 64, 64);
+        const w1 = 'rgba(226, 232, 240, 0.90)', w2 = 'rgba(148, 163, 184, 0.78)';
+        // 主輻射絲線（自左上角與右上角交織）
+        pxLine32(ctx, 0, 0, 31, 3, w1);
+        pxLine32(ctx, 0, 0, 30, 12, w1);
+        pxLine32(ctx, 0, 0, 26, 24, w1);
+        pxLine32(ctx, 0, 0, 14, 30, w1);
+        pxLine32(ctx, 0, 0, 3, 31, w1);
+        pxLine32(ctx, 31, 0, 16, 15, w2);
+        // 螺旋垂掛環狀蛛絲
+        const rings = [7, 14, 21, 28];
+        rings.forEach((r, ri) => {
+          const col = ri % 2 === 0 ? w1 : w2;
+          for (let a = 0; a < 14; a++) {
+            const t1 = (a / 14) * (Math.PI * 0.48), t2 = ((a + 1) / 14) * (Math.PI * 0.48);
+            const sag = (a % 3 === 1 ? 1.5 : 0);
+            pxLine32(ctx, Math.round(Math.cos(t1) * r), Math.round(Math.sin(t1) * r + sag),
+                          Math.round(Math.cos(t2) * r), Math.round(Math.sin(t2) * r), col);
+          }
+        });
+        // 垂絲 + 小像素黑蜘蛛
+        pxLine32(ctx, 22, 6, 22, 18, w2);
+        p32(ctx, 21, 18, 3, 3, '#09090b');
+        p32(ctx, 20, 17, 1, 1, '#09090b'); p32(ctx, 24, 17, 1, 1, '#09090b');
+        p32(ctx, 20, 20, 1, 1, '#09090b'); p32(ctx, 24, 20, 1, 1, '#09090b');
+      }, true);
+
+      // 小小像素血跡貼圖 (牆壁與地面通用)
+      tex.pixelBlood = makeTex(gl, 64, ctx => {
+        ctx.clearRect(0, 0, 64, 64);
+        const dark = '#450a0a', mid = '#7f1d1d', bright = '#991b1b';
+        // 核心斑塊
+        p32(ctx, 11, 10, 7, 6, mid); p32(ctx, 13, 12, 4, 4, dark);
+        p32(ctx, 9, 12, 3, 3, bright); p32(ctx, 17, 11, 3, 4, mid);
+        p32(ctx, 12, 8, 4, 2, bright);
+        // 垂流血痕與分散小血滴
+        p32(ctx, 12, 16, 1, 7, mid); p32(ctx, 12, 23, 1, 2, dark);
+        p32(ctx, 15, 16, 2, 5, dark); p32(ctx, 16, 21, 1, 4, mid);
+        p32(ctx, 19, 14, 1, 4, mid);
+        p32(ctx, 6, 9, 2, 2, mid); p32(ctx, 22, 9, 2, 1, bright);
+        p32(ctx, 8, 18, 2, 2, dark); p32(ctx, 21, 18, 2, 2, mid);
+        p32(ctx, 5, 14, 1, 1, bright); p32(ctx, 24, 13, 1, 2, dark);
+        p32(ctx, 14, 26, 1, 2, dark); p32(ctx, 18, 24, 1, 1, mid);
+      }, true);
+
+      // 血手印與抓痕貼圖
+      tex.pixelHand = makeTex(gl, 64, ctx => {
+        ctx.clearRect(0, 0, 64, 64);
+        const c1 = '#7f1d1d', c2 = '#450a0a', c3 = '#991b1b';
+        p32(ctx, 11, 13, 8, 7, c1); p32(ctx, 13, 15, 5, 4, c2);
+        // 五隻血指印 + 向下拖拽血跡
+        p32(ctx, 9, 10, 2, 5, c1);
+        p32(ctx, 11, 6, 1, 7, c3); p32(ctx, 13, 5, 2, 8, c1);
+        p32(ctx, 16, 6, 1, 7, c1); p32(ctx, 18, 8, 2, 5, c2);
+        p32(ctx, 12, 20, 1, 7, c2); p32(ctx, 15, 20, 2, 9, c1); p32(ctx, 18, 19, 1, 6, c2);
+      }, true);
+
+      // 恐怖小丑像素臉譜與破舊馬戲團服裝
+      tex.clownFace = makeTex(gl, 64, ctx => {
+        ctx.fillStyle = '#dcdcdc'; ctx.fillRect(0, 0, 64, 64);
+        // 陰影污漬與眼眶黑洞 + 紅瞳
+        p32(ctx, 0, 0, 32, 3, '#7f1d1d'); // 紅亂髮邊緣
+        p32(ctx, 2, 3, 28, 27, '#e4e4e7');
+        p32(ctx, 5, 7, 7, 7, '#09090b'); p32(ctx, 20, 7, 7, 7, '#09090b');
+        p32(ctx, 8, 10, 2, 2, '#ef4444'); p32(ctx, 22, 10, 2, 2, '#ef4444'); // 發紅瞳孔
+        // 眼下垂直黑淚痕
+        p32(ctx, 7, 14, 2, 5, '#18181b'); p32(ctx, 23, 14, 2, 5, '#18181b');
+        // 紅鼻與裂嘴血腥大笑
+        p32(ctx, 14, 15, 4, 4, '#dc2626');
+        p32(ctx, 5, 20, 3, 3, '#991b1b'); p32(ctx, 24, 20, 3, 3, '#991b1b');
+        p32(ctx, 6, 22, 20, 6, '#7f1d1d');
+        p32(ctx, 8, 23, 16, 4, '#18181b');
+        // 參差尖牙
+        [9, 12, 15, 18, 21].forEach(tx => p32(ctx, tx, 23, 2, 2, '#fef08a'));
+        [10, 14, 19].forEach(tx => p32(ctx, tx, 25, 2, 2, '#e4e4e7'));
+        p32(ctx, 13, 29, 3, 3, '#991b1b'); // 嘴角血滴
+      }, true);
+
+      tex.clownSuit = makeTex(gl, 64, ctx => {
+        const cols = ['#7f1d1d', '#a16207', '#1e1b4b', '#3f3f46'];
+        for (let x = 0; x < 32; x += 4) p32(ctx, x, 0, 4, 32, cols[(x / 4) % 4]);
+        for (let i = 0; i < 24; i++) p32(ctx, (i * 7) % 31, (i * 11) % 31, 2, 2, 'rgba(0,0,0,0.28)');
+        p32(ctx, 14, 6, 4, 4, '#09090b'); p32(ctx, 14, 14, 4, 4, '#09090b'); p32(ctx, 14, 22, 4, 4, '#09090b');
+      }, true);
+
+      tex.balloon = makeTex(gl, 64, ctx => {
+        ctx.fillStyle = '#991b1b'; ctx.fillRect(0, 0, 64, 64);
+        p32(ctx, 4, 4, 24, 24, '#dc2626');
+        p32(ctx, 7, 7, 6, 6, '#fca5a5');
+        p32(ctx, 14, 28, 4, 4, '#7f1d1d');
+      }, true);
+
       return tex;
     }
 
@@ -2407,12 +2606,16 @@
     const scorchMarks = [];
     const physProps = [];
     const waterDroplets = [];
+    const cobwebs = [];
+    const bloodDecals = [];
+    const clownProps = [];
+    const redBalloons = [];
     const waterRipple = { x: 25, z: 15, age: 8.0, amp: 0.0 };
 
     const run = {
       wave: 1, active: false, kills: 0, streak: 0, lastKillTime: 0,
       credits: 350, dmgLv: 0, relLv: 0, armLv: 0, breachSlowMo: 0, scareCD: 0,
-      blackoutTimer: 0, nextBlackout: 18, ambientCD: 4.5, heartCD: 0
+      blackoutTimer: 0, nextBlackout: 18, ambientCD: 4.5, heartCD: 0, crowCD: 6.5, echoCD: 3.5
     };
 
     const player = {
@@ -2581,6 +2784,79 @@
         { tex: tex.white,      tint: [0.46, 0.50, 0.55], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.pipe) }
       ];
       waterBatch = createBatchBuffer(gl, waterVerts);
+
+      // --- 後室恐怖裝飾：蜘蛛網、牆地小像素血跡、恐怖小丑與紅氣球 ---
+      cobwebs.length = 0; bloodDecals.length = 0; clownProps.length = 0; redBalloons.length = 0;
+
+      // 1. 牆角、門框頂部及管道低頂蜘蛛網
+      [
+        // 中央大廳門框與柱角
+        { x: -1.15, y: 2.75, z: -11.55, ry: 0.12, sx: 1.35, sy: 1.35 },
+        { x:  1.15, y: 2.75, z: -11.55, ry: 3.02, sx: 1.35, sy: 1.35 },
+        { x: -13.3, y: 3.45, z: -11.2,  ry: 0.78, sx: 1.55, sy: 1.55 },
+        { x:  13.3, y: 3.45, z:  11.2,  ry: 0.78, sx: 1.55, sy: 1.55 },
+        { x: -5.15, y: 3.45, z:   5.0,  ry: 0.78, sx: 1.25, sy: 1.25 },
+        { x:  5.15, y: 3.45, z:   5.0,  ry: -0.78, sx: 1.25, sy: 1.25 },
+        { x: -13.55, y: 2.75, z: -1.15, ry: 1.52, sx: 1.35, sy: 1.35 },
+        // 北區暗房與南區迷宮
+        { x: -13.2, y: 3.45, z: -34.8,  ry: 0.78, sx: 1.65, sy: 1.65 },
+        { x:  4.55, y: 3.45, z: -20.5,  ry: 1.57, sx: 1.35, sy: 1.35 },
+        { x: -9.45, y: 3.45, z:  18.2,  ry: 0.78, sx: 1.50, sy: 1.50 },
+        { x:  9.45, y: 3.45, z:  28.2,  ry: -0.78, sx: 1.50, sy: 1.50 },
+        // Level 2 管道暗道低頂柱角蛛網
+        { x: -27.1, y: 2.72, z: -12.3,  ry: 0.78, sx: 1.30, sy: 1.25 },
+        { x: -20.9, y: 2.72, z:   0.7,  ry: -0.78, sx: 1.30, sy: 1.25 },
+        { x: -27.1, y: 2.72, z:  13.7,  ry: 0.78, sx: 1.30, sy: 1.25 },
+        { x: -20.9, y: 2.72, z: -25.3,  ry: -0.78, sx: 1.30, sy: 1.25 }
+      ].forEach(w => cobwebs.push(w));
+
+      // 2. 牆壁與地下小小像素血跡（噴濺斑塊＋血手印）
+      [
+        // Level 0 黃牆與地下血跡（緊貼牆面與地毯）
+        { kind: 'hand',  wall: true,  x: -2.4,  y: 1.35, z: -11.57, ry: 0, s: 0.72 },
+        { kind: 'blood', wall: true,  x:  2.2,  y: 0.92, z: -11.57, ry: 0, s: 0.65 },
+        { kind: 'blood', wall: true,  x: -13.57, y: 1.28, z: -2.2,  ry: Math.PI / 2, s: 0.68 },
+        { kind: 'hand',  wall: true,  x:  4.5,  y: 1.32, z:  4.92,  ry: Math.PI, s: 0.64 },
+        { kind: 'blood', wall: false, x: -1.5,  y: 0.013, z: -4.2,  ry: 0.4, s: 0.78 },
+        { kind: 'blood', wall: false, x:  1.7,  y: 0.013, z: -9.5,  ry: 1.9, s: 0.64 },
+        { kind: 'blood', wall: false, x: -4.4,  y: 0.013, z: -6.8,  ry: 2.5, s: 0.85 },
+        { kind: 'blood', wall: false, x:  4.2,  y: 0.013, z:  3.1,  ry: 0.8, s: 0.60 },
+        // 北區檔案迷宮與南區暗黑隔間
+        { kind: 'blood', wall: true,  x: -5.2,  y: 1.18, z: -18.57, ry: 0, s: 0.70 },
+        { kind: 'hand',  wall: true,  x:  4.57, y: 1.40, z: -23.4,  ry: -Math.PI / 2, s: 0.72 },
+        { kind: 'blood', wall: false, x:  1.2,  y: 0.013, z: -21.5, ry: 1.1, s: 0.75 },
+        { kind: 'blood', wall: true,  x: -4.1,  y: 1.22, z:  17.57, ry: Math.PI, s: 0.66 },
+        { kind: 'blood', wall: false, x: -2.5,  y: 0.013, z:  16.4, ry: 0.3, s: 0.82 },
+        { kind: 'hand',  wall: true,  x:  9.57, y: 1.38, z:  21.8,  ry: -Math.PI / 2, s: 0.70 },
+        // Level 2 管道暗道血跡與抓痕
+        { kind: 'hand',  wall: true,  x: -27.27, y: 1.25, z: -13.0, ry: Math.PI / 2, s: 0.68 },
+        { kind: 'blood', wall: true,  x: -35.47, y: 1.15, z:   4.2, ry: Math.PI / 2, s: 0.74 },
+        { kind: 'blood', wall: false, x: -23.5,  y: 0.013, z: -11.5, ry: 1.5, s: 0.80 },
+        { kind: 'blood', wall: false, x: -24.2,  y: 0.013, z:  12.4, ry: 2.2, s: 0.72 },
+        // Level 37 泳池房白瓷磚上反差感強烈的小血手印與血跡
+        { kind: 'hand',  wall: true,  x: 14.43,  y: 1.30, z:   2.3, ry: Math.PI / 2, s: 0.66 },
+        { kind: 'blood', wall: false, x: 16.4,   y: 0.013, z: -7.8, ry: 0.9, s: 0.68 },
+        { kind: 'blood', wall: false, x: 24.5,   y: 0.013, z:  1.4, ry: 1.7, s: 0.62 }
+      ].forEach(b => bloodDecals.push(b));
+
+      // 3. 詭異恐怖小丑道具（驚嚇盒小丑 / 暗角窺視小丑偶）
+      [
+        { kind: 'jack', x: -4.1, z: -6.2, yaw: 0.55, scale: 1.0,  sfxCD: 0 },
+        { kind: 'doll', x:  2.2, z: -15.4, yaw: -0.5, scale: 1.08, sfxCD: 0 },
+        { kind: 'jack', x: -22.2, z: -11.5, yaw: 1.35, scale: 0.96, sfxCD: 0 },
+        { kind: 'doll', x: -2.2, z:  16.0, yaw: 2.75, scale: 1.05, sfxCD: 0 },
+        { kind: 'doll', x: 16.2, z: -8.2, yaw: -1.35, scale: 1.02, sfxCD: 0 }
+      ].forEach((c, idx) => clownProps.push({ ...c, id: idx }));
+
+      // 4. 漂浮紅氣球（可開槍射爆並響起詭異回音笑聲）
+      [
+        { x: -3.5, z: -6.0, baseY: 1.85 },
+        { x:  2.4, z: -14.8, baseY: 1.92 },
+        { x: -22.4, z: -10.8, baseY: 1.76 },
+        { x: -2.0, z:  15.6, baseY: 1.88 },
+        { x: 16.6, z: -7.5, baseY: 1.95 },
+        { x: 24.8, z:  0.8, baseY: 1.82 }
+      ].forEach((b, idx) => redBalloons.push({ id: idx, x: b.x, z: b.z, baseY: b.baseY, pos: new Vec3(b.x, b.baseY, b.z), alive: true }));
     }
 
     // =========================================================================
@@ -2661,11 +2937,13 @@
 
     function spawnWave(waveNum) {
       run.wave = waveNum; run.active = true;
-      run.blackoutTimer = 0; run.nextBlackout = 16;
+      run.blackoutTimer = 0; run.nextBlackout = 16; run.crowCD = 5.5; run.echoCD = 3.0;
       player.breachAnim = null; debrisCubes.length = 0;
       flameParticles.length = 0; scorchMarks.length = 0; waterDroplets.length = 0;
       enemies.forEach(e => { if (e.hpEl) e.hpEl.remove(); });
       enemies.length = 0; pickups.length = 0; bloodSplats.length = 0;
+      redBalloons.forEach(b => { b.alive = true; b.pos.set(b.x, b.baseY, b.z); });
+      clownProps.forEach(c => { c.sfxCD = 0; });
       spawnPhysicsProps();
 
       doors.forEach(d => {
@@ -2885,6 +3163,27 @@
       return best;
     }
 
+    function raycastBalloons(orig, dir, maxDist) {
+      let best = null;
+      for (const b of redBalloons) {
+        if (!b.alive) continue;
+        const r = 0.28;
+        const t = rayAABB(orig, dir, b.pos.x - r, b.pos.y - r, b.pos.z - r, b.pos.x + r, b.pos.y + r, b.pos.z + r, best ? best.dist : maxDist);
+        if (t !== null) best = { balloon: b, dist: t, point: orig.clone().addScaledVector(dir, t) };
+      }
+      return best;
+    }
+
+    function popRedBalloon(b) {
+      if (!b || !b.alive) return;
+      b.alive = false;
+      sfx.playBalloonPop();
+      sprayVoxelBlood(b.pos, 14, 5.5);
+      run.credits += 50;
+      showKillRewardBanner('打破詭異紅氣球 +$50', '身後傳來空洞的小丑回音笑聲...');
+      updateHUD();
+    }
+
     // =========================================================================
     // 10. COMBAT, CREEPER CHAIN BLASTS, RPG & CQB MECHANICS
     // =========================================================================
@@ -2979,7 +3278,11 @@
 
         const eHit = raycastEnemies(origin, dir, wHit.dist);
         const pHit = raycastProps(origin, dir, eHit ? eHit.dist : wHit.dist);
-        if (pHit && (!eHit || pHit.dist < eHit.dist)) {
+        const bHit = raycastBalloons(origin, dir, eHit ? eHit.dist : wHit.dist);
+        if (bHit && (!pHit || bHit.dist < pHit.dist) && (!eHit || bHit.dist < eHit.dist)) {
+          endPt = bHit.point;
+          popRedBalloon(bHit.balloon);
+        } else if (pHit && (!eHit || pHit.dist < eHit.dist)) {
           endPt = pHit.point;
           const prop = pHit.prop;
           const push = (w.id === 3 ? 6.5 : (w.id === 4 ? 14 : 4.2)) / prop.mass;
@@ -3462,6 +3765,25 @@
         if (player.pos.x > 14) sfx.playPoolDrip();
         else sfx.playEerieCreak();
       }
+
+      // 詭異烏鴉叫聲（雀聲）與走廊回音耳語／敲牆聲
+      run.crowCD -= rawDt;
+      if (run.crowCD <= 0) {
+        run.crowCD = 9.5 + Math.random() * 7.5;
+        sfx.playCrowCaw();
+      }
+      run.echoCD -= rawDt;
+      if (run.echoCD <= 0) {
+        run.echoCD = 7.0 + Math.random() * 6.5;
+        sfx.playHorrorEcho(Math.random() < 0.55 ? 'whisper' : 'knock');
+      }
+      clownProps.forEach(c => {
+        if (c.sfxCD > 0) c.sfxCD -= rawDt;
+        else if (Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 5.2) {
+          c.sfxCD = 16.0;
+          sfx.playHorrorEcho('clown');
+        }
+      });
 
       const nearestAmbush = enemies.some(e => e.alive && e.ambushDormant && e.pos.distanceTo(player.pos) < 10.5);
       run.heartCD -= rawDt;
@@ -4227,6 +4549,46 @@
         else drawBox(mProj, mView, tex.white, m, [0.98, 0.45, 0.14], 1, 0.18);
       });
 
+      // 牆壁與地下小小像素血跡（含牆面血手印，靠 Alpha Cutout 去背）
+      bloodDecals.forEach(d => {
+        const dt = d.kind === 'hand' ? tex.pixelHand : tex.pixelBlood;
+        const m = d.wall
+          ? Mat4.fromYXZ(d.x, d.y, d.z, 0, d.ry, 0, d.s, d.s, 0.016)
+          : Mat4.fromYXZ(d.x, d.y, d.z, 0, d.ry, 0, d.s, 0.014, d.s);
+        drawBox(mProj, mView, dt, m, [1, 1, 1], 1, 0);
+      });
+
+      // 恐怖小丑道具（驚嚇盒／暗角窺視小丑偶，會微幅轉頭並歪頭抽動）
+      clownProps.forEach(c => {
+        const dist = Math.hypot(player.pos.x - c.x, player.pos.z - c.z);
+        const targetYaw = dist < 16 ? Math.atan2(player.pos.x - c.x, player.pos.z - c.z) : c.yaw;
+        const headYaw = c.yaw + Math.sin(targetYaw - c.yaw) * (dist < 16 ? 0.55 : 0.08);
+        const twitchZ = Math.sin(elapsedTime * 5.2 + c.id * 2.1) * 0.09 + 0.14;
+        const sc = c.scale, yOff = c.kind === 'jack' ? 0.52 : 0.55;
+        if (c.kind === 'jack') {
+          drawBox(mProj, mView, tex.crate, Mat4.fromYXZ(c.x, 0.26 * sc, c.z, 0, c.yaw, 0, 0.54 * sc, 0.52 * sc, 0.54 * sc), [0.85, 0.72, 0.65], 1, 0);
+          drawBox(mProj, mView, tex.white, Mat4.fromYXZ(c.x, 0.28 * sc, c.z, 0, c.yaw, 0, 0.68 * sc, 0.05 * sc, 0.05 * sc), [0.7, 0.7, 0.75], 1, 0);
+        } else {
+          drawBox(mProj, mView, tex.clownSuit, Mat4.fromYXZ(c.x - 0.12 * Math.cos(c.yaw), 0.28 * sc, c.z + 0.12 * Math.sin(c.yaw), 0, c.yaw, 0, 0.15 * sc, 0.56 * sc, 0.15 * sc), [1, 1, 1], 1, 0);
+          drawBox(mProj, mView, tex.clownSuit, Mat4.fromYXZ(c.x + 0.12 * Math.cos(c.yaw), 0.28 * sc, c.z - 0.12 * Math.sin(c.yaw), 0, c.yaw, 0, 0.15 * sc, 0.56 * sc, 0.15 * sc), [1, 1, 1], 1, 0);
+        }
+        drawBox(mProj, mView, tex.clownSuit, Mat4.fromYXZ(c.x, (yOff + 0.32) * sc, c.z, 0, c.yaw, 0, 0.44 * sc, 0.62 * sc, 0.26 * sc), [1, 1, 1], 1, 0);
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(c.x, (yOff + 0.64) * sc, c.z, 0, c.yaw, 0, 0.54 * sc, 0.07 * sc, 0.38 * sc), [0.86, 0.82, 0.74], 1, 0);
+        drawBox(mProj, mView, tex.clownSuit, Mat4.fromYXZ(c.x - 0.29 * Math.cos(c.yaw), (yOff + 0.35) * sc, c.z + 0.29 * Math.sin(c.yaw), 0.22, c.yaw, 0.15, 0.12 * sc, 0.48 * sc, 0.12 * sc), [1, 1, 1], 1, 0);
+        drawBox(mProj, mView, tex.clownSuit, Mat4.fromYXZ(c.x + 0.29 * Math.cos(c.yaw), (yOff + 0.35) * sc, c.z - 0.29 * Math.sin(c.yaw), -0.18, c.yaw, -0.15, 0.12 * sc, 0.48 * sc, 0.12 * sc), [1, 1, 1], 1, 0);
+        drawBox(mProj, mView, tex.clownFace, Mat4.fromYXZ(c.x, (yOff + 0.88) * sc, c.z, 0, headYaw, twitchZ, 0.40 * sc, 0.40 * sc, 0.40 * sc), [1, 1, 1], 1, 0.06);
+        drawBox(mProj, mView, tex.clownSuit, Mat4.fromYXZ(c.x, (yOff + 1.18) * sc, c.z, 0, headYaw, twitchZ, 0.22 * sc, 0.28 * sc, 0.22 * sc), [1, 1, 1], 1, 0);
+      });
+
+      // 飄浮詭異紅氣球（可開槍射爆）
+      redBalloons.forEach(b => {
+        if (!b.alive) return;
+        b.pos.y = b.baseY + Math.sin(elapsedTime * 1.9 + b.id * 1.4) * 0.13;
+        b.pos.x = b.x + Math.sin(elapsedTime * 1.1 + b.id) * 0.07;
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(b.pos.x, b.pos.y * 0.5, b.pos.z, 0, 0, 0, 0.015, b.pos.y, 0.015), [0.85, 0.85, 0.88], 1, 0);
+        drawBox(mProj, mView, tex.balloon, Mat4.fromYXZ(b.pos.x, b.pos.y, b.pos.z, 0, elapsedTime * 0.6 + b.id, 0, 0.40, 0.50, 0.40), [1, 1, 1], 1, 0.14);
+      });
+
       if (cam.blend > 0.14) drawPlayerCharacter(mProj, mView);
       bloodSplats.forEach(s => {
         drawBox(mProj, mView, tex.white, Mat4.fromYXZ(s.x, 0.015, s.z, 0, s.ry, 0, s.sx, 0.02, s.sz), [0.55, 0.07, 0.07], 0.9, 0);
@@ -4264,6 +4626,10 @@
       }
 
       bindBox(gl, unitBox);
+      // 角落與門框透明蜘蛛網
+      cobwebs.forEach(w => {
+        drawBox(mProj, mView, tex.cobweb, Mat4.fromYXZ(w.x, w.y, w.z, 0, w.ry, 0, w.sx, w.sy, 0.018), [0.92, 0.94, 0.98], 0.82, 0.04);
+      });
       waterDroplets.forEach(d => {
         drawBox(mProj, mView, tex.white, Mat4.fromYXZ(d.pos.x, d.pos.y, d.pos.z, d.life * 6, d.life * 4, 0, d.scale, d.scale, d.scale), [0.78, 0.96, 1.0], Math.min(0.85, d.life * 1.4), 0.7);
       });
