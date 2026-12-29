@@ -357,6 +357,19 @@
       transition: transform 0.1s, filter 0.15s;
     }
     .btn-pill:active { transform: scale(0.94); }
+    #btn-hud-style {
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+    }
+    #btn-hud-style.synth {
+      background: rgba(168, 85, 247, 0.25);
+      border-color: rgba(192, 132, 252, 0.58);
+      color: #e9d5ff;
+    }
+    @media (max-width: 760px) {
+      #btn-hud-style { display: none; }
+    }
     #btn-hud-bgm {
       background: rgba(127, 29, 29, 0.36);
       border: 1px solid rgba(248, 113, 113, 0.5);
@@ -828,6 +841,24 @@
       font-family: inherit;
     }
     .cmode-btn.active { border: 2px solid #eab308; background: rgba(234,179,8,0.2); color: #fde047; font-weight: 900; }
+    .mstyle-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+    @media (max-width: 480px) { .mstyle-grid { grid-template-columns: 1fr; } }
+    .mstyle-btn {
+      padding: 10px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: #27272a;
+      color: #e4e4e7;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .mstyle-btn span { display: block; font-size: 10.5px; color: #a1a1aa; font-weight: 600; margin-top: 2px; }
+    .mstyle-btn.active { border: 2px solid #eab308; background: rgba(234,179,8,0.18); color: #fde047; font-weight: 900; }
+    .mstyle-btn[data-mstyle="synthwave"].active { border-color: #a855f7; background: rgba(168,85,247,0.18); color: #e9d5ff; }
 
     .slider-card {
       background: rgba(0,0,0,0.35);
@@ -917,6 +948,7 @@
     </div>
 
     <div class="hud-top-right">
+      <button id="btn-hud-style" class="btn-pill" title="切換背景音樂曲風 [N]">曲風: 夢核</button>
       <button id="btn-hud-bgm" class="btn-pill" title="恐怖背景音樂 [M]">♪ 音樂 ON</button>
       <button id="btn-hud-flash" class="btn-pill" title="手電筒 [T]">手電筒 ON</button>
       <button id="btn-hud-armory" class="btn-pill">軍火庫 [B]</button>
@@ -1056,6 +1088,18 @@
         自定義觸控按鍵佈局 (拖拉位置 / 大小 / 透明度)
       </button>
 
+      <div style="font-size:12px;font-weight:700;color:#a1a1aa;margin-bottom:8px;">背景音樂曲風 (<span id="set-bgm-style-lbl" style="color:#fde047;">夢核鋼琴</span> · 快捷鍵 [N])</div>
+      <div class="mstyle-grid">
+        <button data-mstyle="dreamcore" class="mstyle-btn">
+          夢核鋼琴 · 記憶衰敗
+          <span>Slowed 鋼琴 / 黑膠雜音</span>
+        </button>
+        <button data-mstyle="synthwave" class="mstyle-btn">
+          迷幻合成器 · 復古共振
+          <span>Resonance 合成器 / Lo-fi 鼓點</span>
+        </button>
+      </div>
+
       <div class="slider-card">
         <div class="slider-row">
           <div class="slider-lbl"><span>滑鼠靈敏度 (PC)</span><span id="set-mouse-val" style="color:#fde047;">1.0</span></div>
@@ -1112,7 +1156,7 @@
         <div><strong style="color:#fb923c;">E / 踢門</strong> 第三人稱破門・肉盾</div>
         <div><strong style="color:#f87171;">F / 飛踢</strong> 猛推撞飛・近戰飛踢</div>
         <div><strong style="color:#38bdf8;">C / 滑鏟</strong> 滑鏟射擊</div>
-        <div><strong style="color:#22d3ee;">Q / T / M</strong> 慢動作 / 電筒 / 恐怖配樂</div>
+        <div><strong style="color:#22d3ee;">Q / T / M / N</strong> 慢動作 / 電筒 / 音樂與換曲</div>
       </div>
 
       <div class="btn-row">
@@ -1185,7 +1229,7 @@
     };
     let config = {
       controlMode: 'auto', mouseSens: 1.0, touchSens: 1.2, sfxVolume: 1.0,
-      bgmVolume: 0.85, bgmMuted: false, difficulty: 'normal',
+      bgmVolume: 0.85, bgmMuted: false, bgmStyle: 'dreamcore', difficulty: 'normal',
       adsToggle: true, scareIntensity: 'normal',
       layout: deepCopy(detectDevice() === 'ipad' ? PRESET_IPAD : PRESET_MOBILE)
     };
@@ -1213,6 +1257,18 @@
       { sub: 58.27, pad: [116.54, 174.61, 220.00, 293.66], lead: [233.08, 293.66, 349.23, 440.00, 466.16, 329.63] },
       // Gm6 -> A7(b9) — The Caretaker 記憶走音崩壞：Eb, G, Bb, C#
       { sub: 49.00, pad: [155.56, 196.00, 233.08, 277.18], lead: [329.63, 311.13, 293.66, 261.63, 233.08, 440.00] }
+    ];
+
+    // 迷幻合成器 / Vaporwave 共振曲庫（靈感：Resonance / Simpsonwave 1995 / 7 Weeks & 3 Days / Hide）
+    const SYNTHWAVE_CHORDS = [
+      // F#m9 — 清冷夢幻 Synthwave 起始和弦：F#, A, C#, G#
+      { sub: 46.25, pad: [185.00, 220.00, 277.18, 415.30], arp: [277.18, 369.99, 440.00, 554.37, 440.00, 369.99], lead: [554.37, 493.88, 440.00, 415.30] },
+      // Dmaj7 — HOME Resonance 式溫暖懷舊漂浮感：D, F#, A, C#
+      { sub: 36.71, pad: [146.83, 185.00, 220.00, 277.18], arp: [220.00, 277.18, 329.63, 440.00, 554.37, 329.63], lead: [440.00, 554.37, 659.25, 587.33] },
+      // Bm9 — Simpsonwave 1995 VHS 復古迷離夜色：B, D, F#, C#
+      { sub: 30.87, pad: [123.47, 146.83, 185.00, 277.18], arp: [246.94, 293.66, 369.99, 493.88, 369.99, 293.66], lead: [493.88, 440.00, 369.99, 329.63] },
+      // C#m7 — 7 Weeks & 3 Days / Hide 懸疑拉扯轉折：C#, E, G#, B
+      { sub: 34.65, pad: [138.59, 164.81, 207.65, 246.94], arp: [207.65, 277.18, 329.63, 415.30, 493.88, 329.63], lead: [415.30, 493.88, 554.37, 440.00] }
     ];
 
     class SoundFX {
@@ -1816,6 +1872,116 @@
         osc.start(now); o2.start(now); osc.stop(now + 2.35); o2.stop(now + 2.35);
       }
 
+      playRetroSynthPluck(freq, amp = 0.14, decay = 0.44, warp = 0.8) {
+        if (!this.bgmBus || !this.ctx) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+        const filt = ctx.createBiquadFilter(), g = ctx.createGain();
+        o1.type = 'sawtooth'; o2.type = 'triangle';
+        const drift = (Math.random() - 0.5) * 9 * warp;
+        o1.frequency.setValueAtTime(freq, now);
+        o2.frequency.setValueAtTime(freq * 1.005, now);
+        o1.detune.setValueAtTime(-6 + drift, now);
+        o2.detune.setValueAtTime(6 - drift * 0.5, now);
+        o1.detune.linearRampToValueAtTime(-11 + drift * 1.3, now + decay);
+
+        filt.type = 'lowpass'; filt.Q.value = 1.8;
+        filt.frequency.setValueAtTime(2200, now);
+        filt.frequency.exponentialRampToValueAtTime(360, now + decay * 0.88);
+
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(amp, now + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + decay);
+        o1.connect(filt); o2.connect(filt); filt.connect(g).connect(this.bgmBus);
+        o1.start(now); o2.start(now);
+        o1.stop(now + decay + 0.04); o2.stop(now + decay + 0.04);
+      }
+
+      playSynthBass(freq, dur = 0.42, amp = 0.17) {
+        if (!this.bgmBus || !this.ctx) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+        const filt = ctx.createBiquadFilter(), g = ctx.createGain();
+        o1.type = 'sawtooth'; o2.type = 'triangle';
+        o1.frequency.setValueAtTime(freq, now);
+        o2.frequency.setValueAtTime(freq * 0.5, now);
+        filt.type = 'lowpass'; filt.Q.value = 2.2;
+        filt.frequency.setValueAtTime(640, now);
+        filt.frequency.exponentialRampToValueAtTime(145, now + dur * 0.85);
+
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(amp, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        o1.connect(filt); o2.connect(filt); filt.connect(g).connect(this.bgmBus);
+        o1.start(now); o2.start(now);
+        o1.stop(now + dur + 0.04); o2.stop(now + dur + 0.04);
+      }
+
+      playSynthLead(freq, dur = 1.15, amp = 0.095, glideFreq = null) {
+        if (!this.bgmBus || !this.ctx) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+        const filt = ctx.createBiquadFilter(), g = ctx.createGain();
+        o1.type = 'sawtooth'; o2.type = 'triangle';
+        const fStart = glideFreq || freq;
+        o1.frequency.setValueAtTime(fStart, now);
+        o2.frequency.setValueAtTime(fStart * 1.003, now);
+        if (glideFreq) {
+          o1.frequency.exponentialRampToValueAtTime(freq, now + 0.14);
+          o2.frequency.exponentialRampToValueAtTime(freq * 1.003, now + 0.14);
+        }
+        o1.detune.setValueAtTime(-5, now);
+        o2.detune.setValueAtTime(5, now);
+        filt.type = 'lowpass'; filt.frequency.setValueAtTime(1250, now);
+
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(amp, now + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        o1.connect(filt); o2.connect(filt); filt.connect(g).connect(this.bgmBus);
+        o1.start(now); o2.start(now);
+        o1.stop(now + dur + 0.05); o2.stop(now + dur + 0.05);
+      }
+
+      playLofiBeat(kind, amp = 0.11) {
+        if (!this.bgmBus || !this.ctx) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        if (kind === 'kick') {
+          const osc = ctx.createOscillator(), filt = ctx.createBiquadFilter(), g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(112, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.16);
+          filt.type = 'lowpass'; filt.frequency.setValueAtTime(260, now);
+          g.gain.setValueAtTime(amp, now);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
+          osc.connect(filt).connect(g).connect(this.bgmBus);
+          osc.start(now); osc.stop(now + 0.24);
+          return;
+        }
+        if (!this.synthNoiseBuf || this.synthNoiseBuf.sampleRate !== ctx.sampleRate) {
+          const len = Math.floor(ctx.sampleRate * 0.22);
+          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+          this.synthNoiseBuf = buf;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = this.synthNoiseBuf;
+        const filt = ctx.createBiquadFilter(), g = ctx.createGain();
+        if (kind === 'snare') {
+          filt.type = 'bandpass'; filt.frequency.setValueAtTime(1180, now); filt.Q.value = 0.8;
+          g.gain.setValueAtTime(amp * 0.72, now);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
+          src.connect(filt).connect(g).connect(this.bgmBus);
+          src.start(now); src.stop(now + 0.19);
+        } else {
+          filt.type = 'highpass'; filt.frequency.setValueAtTime(4800, now);
+          g.gain.setValueAtTime(amp * 0.26, now);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + 0.045);
+          src.connect(filt).connect(g).connect(this.bgmBus);
+          src.start(now); src.stop(now + 0.055);
+        }
+      }
+
       updateBGM(dt, state) {
         if (!this.bgmStarted || !this.ctx || !this.bgmMaster) return;
         const now = this.ctx.currentTime;
@@ -1825,30 +1991,96 @@
 
         const paused = !!(state && state.paused);
         const muted = config.bgmMuted || config.bgmVolume <= 0;
+        const isSynth = config.bgmStyle === 'synthwave';
         const activeMul = (!state || !state.active) ? 0.36 : (paused ? 0.28 : 0.50);
         const masterTarget = muted ? 0 : activeMul * config.bgmVolume;
         this.bgmMaster.gain.setTargetAtTime(masterTarget, now, 0.20);
 
         if (muted) return;
 
-        // 空間低通與混響：模擬 Slowed+Reverb 與泳池房水下深層殘響
-        const cutoff = paused ? 480 : (state && state.zone === 'pool' ? 1180 : (state && state.blackout ? 1050 : 1580));
+        // 空間低通與混響：區分夢核慢板與迷幻合成器共鳴
+        const cutoff = isSynth
+          ? (paused ? 620 : (state && state.zone === 'pool' ? 1280 : (state && state.blackout ? 1020 : 1850)))
+          : (paused ? 480 : (state && state.zone === 'pool' ? 1180 : (state && state.blackout ? 1050 : 1580)));
         this.bgmFilter.frequency.setTargetAtTime(cutoff, now, 0.25);
         if (this.bgmRevGain) {
-          this.bgmRevGain.gain.setTargetAtTime(state && state.zone === 'pool' ? 1.05 : 0.84, now, 0.40);
+          const revBase = isSynth ? 0.94 : 0.84;
+          this.bgmRevGain.gain.setTargetAtTime(state && state.zone === 'pool' ? (revBase + 0.22) : revBase, now, 0.40);
         }
         if (this.crackleGain) {
-          this.crackleGain.gain.setTargetAtTime(paused ? 0.035 : (0.062 + ten * 0.025), now, 0.3);
+          const crackleBase = isSynth ? 0.042 : 0.062;
+          this.crackleGain.gain.setTargetAtTime(paused ? 0.032 : (crackleBase + ten * 0.024), now, 0.3);
         }
 
-        const chord = HORROR_CHORDS[this.bgmChordIdx % HORROR_CHORDS.length];
+        const chordList = isSynth ? SYNTHWAVE_CHORDS : HORROR_CHORDS;
+        const chord = chordList[this.bgmChordIdx % chordList.length];
         this.subOsc1.frequency.setTargetAtTime(chord.sub, now, 0.8);
         this.subOsc2.frequency.setTargetAtTime(chord.sub + 0.30 + ten * 0.45, now, 0.8);
         this.droneOsc.frequency.setTargetAtTime(chord.sub * 2, now, 0.8);
-        this.subGain.gain.setTargetAtTime(0.13 + ten * 0.12 + (state && state.blackout ? 0.05 : 0), now, 0.30);
-        this.windGain.gain.setTargetAtTime(0.075 + ten * 0.07 + (state && state.zone === 'tunnel' ? 0.04 : 0), now, 0.35);
+        this.subGain.gain.setTargetAtTime((isSynth ? 0.09 : 0.13) + ten * 0.11 + (state && state.blackout ? 0.05 : 0), now, 0.30);
+        this.windGain.gain.setTargetAtTime((isSynth ? 0.045 : 0.075) + ten * 0.065 + (state && state.zone === 'tunnel' ? 0.04 : 0), now, 0.35);
 
-        // 放慢節奏（約 76 BPM Slowed）：給夢核鋼琴同長混響充分呼吸與留白
+        if (isSynth) {
+          // Vaporwave / Synthwave 迷幻合成器 (~98 BPM 復古共振律動)
+          const stepDur = paused ? 0.36 : (0.305 - ten * 0.045);
+          this.bgmTimer -= dt;
+          if (this.bgmTimer <= 0) {
+            this.bgmTimer = stepDur;
+            const step = this.bgmStep++;
+            const barStep = step % 16;
+
+            if (barStep === 0) {
+              this.bgmChordIdx = (this.bgmChordIdx + 1) % SYNTHWAVE_CHORDS.length;
+              const cNext = SYNTHWAVE_CHORDS[this.bgmChordIdx];
+              this.playDreamPad(cNext.pad, stepDur * 14.5, 0.135, ten * 0.72);
+              if (ten > 0.50 || (state && state.blackout)) {
+                this.playHorrorBoom(ten > 0.68 || (state && state.blackout));
+              }
+            }
+
+            // 80s 模擬低音律動（偶數拍推湧）
+            if (barStep % 2 === 0 && (!paused || barStep % 4 === 0)) {
+              const oct = (barStep === 6 || barStep === 14) ? 4 : 2;
+              this.playSynthBass(chord.sub * oct, stepDur * 1.85, paused ? 0.09 : 0.16);
+            }
+
+            // Resonance 琶音合成撥弦
+            const arpMask = [0, 1, -1, 2, 3, -1, 4, 2, 0, 3, -1, 5, 2, -1, 4, 1];
+            const arpIdx = arpMask[barStep];
+            if (arpIdx >= 0 && (!paused || barStep % 4 === 0)) {
+              let f = chord.arp[arpIdx % chord.arp.length];
+              if (state && state.zone === 'pool') f *= 1.5;
+              else if (state && state.zone === 'tunnel') f *= 0.5;
+              const warp = 0.7 + ten * 1.35 + (state && state.blackout ? 0.85 : 0);
+              this.playRetroSynthPluck(f, paused ? 0.075 : 0.125, stepDur * 1.55, warp);
+            }
+
+            // Simpsonwave / Hide 式夢幻滑音主音
+            if (!paused && (barStep === 2 || barStep === 10)) {
+              const li = barStep === 2 ? 0 : 2;
+              let lf = chord.lead[li % chord.lead.length];
+              const lPrev = chord.lead[(li + 3) % chord.lead.length];
+              if (state && state.zone === 'tunnel') lf *= 0.5;
+              this.playSynthLead(lf, stepDur * 4.5, 0.088 + ten * 0.02, lPrev);
+            }
+
+            // Lo-fi 卡帶鼓點（半拍復古鼓組）
+            if (!paused) {
+              if (barStep === 0 || barStep === 6 || barStep === 8) this.playLofiBeat('kick', 0.16);
+              else if (barStep === 4 || barStep === 12) this.playLofiBeat('snare', 0.11);
+              else if (barStep % 2 === 0) this.playLofiBeat('hat', 0.08);
+            }
+
+            // 高壓或停電時潛入後室異化滑音
+            if (!paused && barStep === 13 && (ten > 0.55 || (state && state.blackout))) {
+              const baseF = (state && state.zone === 'pool') ? 554.37 : 415.30;
+              this.playWaterphoneGliss(baseF, baseF * 0.93, 0.05 + ten * 0.035);
+            }
+          }
+          return;
+        }
+
+        // 夢核慢板曲風（約 76 BPM Slowed）：給夢核鋼琴同長混響充分呼吸與留白
         const stepDur = paused ? 0.86 : (0.78 - ten * 0.18);
         this.bgmTimer -= dt;
         if (this.bgmTimer <= 0) {
@@ -5061,6 +5293,12 @@
       document.getElementById('hud-kills').textContent = run.kills;
       document.getElementById('hud-streak').textContent = run.streak;
       document.getElementById('hud-credits').textContent = run.credits;
+      const styleBtn = document.getElementById('btn-hud-style');
+      if (styleBtn) {
+        const isSynth = config.bgmStyle === 'synthwave';
+        styleBtn.textContent = isSynth ? '曲風: 合成' : '曲風: 夢核';
+        styleBtn.classList.toggle('synth', isSynth);
+      }
       const bgmBtn = document.getElementById('btn-hud-bgm');
       if (bgmBtn) {
         const bgmOn = !config.bgmMuted && config.bgmVolume > 0;
@@ -5198,6 +5436,13 @@
         bgmSlider.value = config.bgmVolume;
         document.getElementById('set-bgm-val').textContent = config.bgmMuted ? '靜音' : `${Math.round(config.bgmVolume * 100)}%`;
       }
+      const sLbl = document.getElementById('set-bgm-style-lbl');
+      if (sLbl) {
+        const isSynth = config.bgmStyle === 'synthwave';
+        sLbl.textContent = isSynth ? '迷幻合成器' : '夢核鋼琴';
+        sLbl.style.color = isSynth ? '#c084fc' : '#fde047';
+      }
+      document.querySelectorAll('.mstyle-btn').forEach(b => b.classList.toggle('active', b.dataset.mstyle === config.bgmStyle));
       document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', b.dataset.diff === config.difficulty));
       document.getElementById('btn-ads-mode').textContent = config.adsToggle ? '開鏡：點擊切換' : '開鏡：長按';
       document.getElementById('btn-scare-mode').textContent = config.scareIntensity === 'normal' ? '驚嚇音效：標準' : '驚嚇音效：柔和';
@@ -5220,6 +5465,19 @@
       config.bgmMuted = !config.bgmMuted;
       if (!config.bgmMuted && config.bgmVolume <= 0) config.bgmVolume = 0.7;
       saveConfig(); syncSettingsUI(); updateHUD();
+    }
+
+    function setBGMStyle(style) {
+      config.bgmStyle = style === 'synthwave' ? 'synthwave' : 'dreamcore';
+      sfx.init();
+      sfx.bgmChordIdx = 0;
+      sfx.bgmStep = 0;
+      sfx.bgmTimer = 0.04;
+      saveConfig(); syncSettingsUI(); updateHUD();
+    }
+
+    function toggleBGMStyle() {
+      setBGMStyle(config.bgmStyle === 'synthwave' ? 'dreamcore' : 'synthwave');
     }
 
     function setupAllEvents() {
@@ -5321,7 +5579,9 @@
       document.getElementById('btn-start-editor').addEventListener('click', openLayoutEditor);
       document.getElementById('btn-hud-gear').addEventListener('click', openSettings);
       document.getElementById('btn-hud-armory').addEventListener('click', openArmory);
+      document.getElementById('btn-hud-style').addEventListener('click', toggleBGMStyle);
       document.getElementById('btn-hud-bgm').addEventListener('click', toggleBGM);
+      document.querySelectorAll('.mstyle-btn').forEach(b => b.addEventListener('click', () => setBGMStyle(b.dataset.mstyle)));
       document.getElementById('btn-hud-flash').addEventListener('click', () => { player.flashlight = !player.flashlight; updateHUD(); });
       document.getElementById('btn-close-armory').addEventListener('click', resumeGame);
       document.getElementById('btn-close-settings').addEventListener('click', () => { if (gameStarted) resumeGame(); else { document.getElementById('settings-modal').classList.add('hidden'); document.getElementById('start-overlay').classList.remove('hidden'); } });
@@ -5384,11 +5644,14 @@
       document.addEventListener('keydown', e => {
         keys[e.code] = true;
         if (isEditingLayout) return;
-        if (e.code === 'KeyB' && gameStarted) {
+        const noMod = !e.ctrlKey && !e.metaKey && !e.altKey;
+        const kLow = (e.key || '').toLowerCase();
+        if (noMod && (e.code === 'KeyB' || kLow === 'b') && gameStarted) {
           if (document.getElementById('armory-modal').classList.contains('hidden')) openArmory(); else resumeGame();
           return;
         }
-        if (e.code === 'KeyM' && gameStarted) { toggleBGM(); return; }
+        if (noMod && (e.code === 'KeyM' || kLow === 'm') && gameStarted) { toggleBGM(); return; }
+        if (noMod && (e.code === 'KeyN' || kLow === 'n')) { toggleBGMStyle(); return; }
         if (isPaused) return;
         if (e.code.startsWith('Digit')) { const n = parseInt(e.code.slice(5), 10); if (n >= 1 && n <= 8) switchWeapon(n); }
         else if (e.code === 'KeyR') startReload();
@@ -5403,7 +5666,7 @@
         else if (e.code === 'KeyF') doKickOrBreach();
         else if (e.code === 'KeyC' || e.code === 'ControlLeft') startSlide();
         else if (e.code === 'KeyQ' && player.focus > 10) player.slowMo = !player.slowMo;
-        else if (e.code === 'KeyT') { player.flashlight = !player.flashlight; updateHUD(); }
+        else if (noMod && (e.code === 'KeyT' || kLow === 't')) { player.flashlight = !player.flashlight; updateHUD(); }
       });
       document.addEventListener('keyup', e => keys[e.code] = false);
 
@@ -5426,6 +5689,7 @@
       }
       setupAllEvents();
       syncSettingsUI();
+      updateHUD();
       requestAnimationFrame(animate);
     });
   </script>
