@@ -922,7 +922,7 @@
     <div id="ctrl-reload" class="t-ctrl t-btn" data-ctrl="reload"><span>換彈</span></div>
     <div id="ctrl-slowmo" class="t-ctrl t-btn" data-ctrl="slowmo"><span>慢動作</span></div>
     <div id="ctrl-shield" class="t-ctrl t-btn" data-ctrl="shield"><span id="lbl-ctrl-shield">肉盾</span></div>
-    <div id="ctrl-kick" class="t-ctrl t-btn" data-ctrl="kick"><span id="lbl-ctrl-kick">踹門</span></div>
+    <div id="ctrl-kick" class="t-ctrl t-btn" data-ctrl="kick"><span id="lbl-ctrl-kick">踢門</span></div>
     <div id="ctrl-weapons" class="t-ctrl" data-ctrl="weapons">
       <button data-wslot="1" class="w-sw-btn active">MP7</button>
       <button data-wslot="2" class="w-sw-btn">M4A1</button>
@@ -1072,8 +1072,8 @@
       <div class="feature-grid">
         <div><strong style="color:#fff;">1–7 / 滾輪</strong> 切換 7 款武器</div>
         <div><strong style="color:#fde047;">B / 軍火庫</strong> 補給與升級</div>
-        <div><strong style="color:#f87171;">E / 肉盾</strong> 抓怪擋傷・處決</div>
-        <div><strong style="color:#fb923c;">F / 踹門</strong> 破門慢動作・推飛</div>
+        <div><strong style="color:#fb923c;">E / 踢門</strong> 第三人稱破門・肉盾</div>
+        <div><strong style="color:#f87171;">F / 飛踢</strong> 猛推撞飛・近戰飛踢</div>
         <div><strong style="color:#38bdf8;">C / 滑鏟</strong> 滑鏟射擊</div>
         <div><strong style="color:#22d3ee;">Q / T</strong> 慢動作 / 手電筒</div>
       </div>
@@ -1103,7 +1103,7 @@
     const CTRL_LABELS = {
       joystick: '移動搖桿', fire: '主開火鍵 (拖動瞄準)', fireLeft: '左側副開火鍵',
       ads: '開鏡鍵', jump: '跳躍鍵', slide: '滑鏟鍵', reload: '換彈鍵',
-      slowmo: '慢動作鍵', shield: '肉盾/處決鍵', kick: '踹門/推飛鍵', weapons: '武器切換列'
+      slowmo: '慢動作鍵', shield: '肉盾/處決鍵', kick: '踢門/推飛鍵', weapons: '武器切換列'
     };
 
     const PRESET_MOBILE = {
@@ -1838,6 +1838,7 @@
     const tracers = [];
     const bloodCubes = [];
     const bloodSplats = [];
+    const debrisCubes = [];
 
     const run = {
       wave: 1, active: false, kills: 0, streak: 0, lastKillTime: 0,
@@ -1850,7 +1851,7 @@
       alive: true, onGround: true, eyeHeight: 1.66, inPool: false,
       focus: 100, slowMo: false, flashlight: true,
       sliding: false, slideTimer: 0, slideDir: new Vec3(), slideCD: 0,
-      kickTimer: 0, shieldEnemy: null, shieldHp: 0, shieldMaxHp: 150,
+      kickTimer: 0, breachAnim: null, shieldEnemy: null, shieldHp: 0, shieldMaxHp: 150,
       weapon: 1,
       ammo: {
         1: { mag: 30, res: 180 }, 2: { mag: 30, res: 150 }, 3: { mag: 6, res: 42 },
@@ -2042,6 +2043,7 @@
 
     function spawnWave(waveNum) {
       run.wave = waveNum; run.active = true;
+      player.breachAnim = null; debrisCubes.length = 0;
       enemies.forEach(e => { if (e.hpEl) e.hpEl.remove(); });
       enemies.length = 0; pickups.length = 0; bloodSplats.length = 0;
 
@@ -2273,7 +2275,7 @@
     }
 
     function fireWeapon() {
-      if (!player.alive || player.reloading || player.fireCD > 0 || isPaused) return;
+      if (!player.alive || player.reloading || player.fireCD > 0 || isPaused || player.breachAnim) return;
       const w = WEAPONS[player.weapon];
       if (!w.isMelee) {
         const a = player.ammo[w.id];
@@ -2486,25 +2488,89 @@
       document.getElementById('shield-hud').classList.add('hidden');
     }
 
+    function findNearbyDoor() {
+      let best = null, bestD = 3.8;
+      for (const d of doors) {
+        if (d.breached) continue;
+        const dist = player.pos.distanceTo(d.originPos);
+        if (dist < bestD) { bestD = dist; best = d; }
+      }
+      return best;
+    }
+
+    function spawnDoorDebris(pos, dir) {
+      for (let i = 0; i < 26; i++) {
+        if (debrisCubes.length > 140) debrisCubes.shift();
+        const isStripe = i % 5 === 0;
+        debrisCubes.push({
+          pos: new Vec3(pos.x + (Math.random() - 0.5) * 1.4, 0.7 + Math.random() * 1.6, pos.z + (Math.random() - 0.5) * 1.4),
+          scale: 0.08 + Math.random() * 0.09,
+          tint: isStripe ? [0.92, 0.70, 0.08] : [0.38, 0.27, 0.16],
+          vel: new Vec3(dir.x * (6 + Math.random() * 10) + (Math.random() - 0.5) * 5, 1.5 + Math.random() * 6, dir.z * (6 + Math.random() * 10) + (Math.random() - 0.5) * 5),
+          rx: 0, ry: 0, rvx: (Math.random() - 0.5) * 14, rvy: (Math.random() - 0.5) * 14,
+          life: 1.5 + Math.random() * 0.8
+        });
+      }
+      explosions.push({ pos: new Vec3(pos.x, 1.45, pos.z), life: 0.26, maxLife: 0.26, col: [1.0, 0.78, 0.28] });
+    }
+
     function breachDoor(d, fromPos) {
       if (d.breached) return;
       d.breached = true; d.collider.active = false;
       const dir = new Vec3().subVectors(d.originPos, fromPos).setY(0).normalize();
-      d.vel.copy(dir).multiplyScalar(12); d.vel.y = 2.8;
-      d.rotVel.set(3, 6, 3); sfx.playExplosion(); run.breachSlowMo = 0.35;
+      d.vel.copy(dir).multiplyScalar(15.5); d.vel.y = 3.6;
+      d.rotVel.set(4.5, 8.5, 4.5);
+      sfx.playThud(); sfx.playExplosion();
+      spawnDoorDebris(d.originPos, dir);
+      player.shakeAmt = Math.max(player.shakeAmt, 0.085);
+      run.breachSlowMo = 0.45;
       enemies.forEach(e => {
-        if (e.alive && e.pos.distanceTo(d.originPos) < 6.0) {
+        if (e.alive && e.pos.distanceTo(d.originPos) < 6.5) {
           e.ambushDormant = false;
-          e.stunTimer = 2.6;
-          e.vel.copy(dir).multiplyScalar(8);
+          e.stunTimer = 2.8;
+          e.vel.copy(dir).multiplyScalar(9.5);
         }
       });
     }
 
+    function startDoorKick(d) {
+      if (!d || d.breached || player.breachAnim || !player.alive) return;
+      const dx = d.originPos.x - player.pos.x, dz = d.originPos.z - player.pos.z;
+      const kickYaw = Math.atan2(-dx, -dz);
+      player.ads = false;
+      player.sliding = false;
+      player.reloading = false;
+      document.getElementById('reload-wrap').classList.add('hidden');
+      document.getElementById('sniper-scope').classList.add('hidden');
+      player.breachAnim = {
+        door: d, timer: 0, duration: 0.82, impactDone: false,
+        kickYaw, startYaw: player.yaw, startPitch: player.pitch
+      };
+      player.yaw = kickYaw;
+      player.pitch = 0;
+      sfx.playKnife();
+    }
+
+    function getKickCamBlend() {
+      const ba = player.breachAnim;
+      if (!ba) return 0;
+      const p = Math.min(1, ba.timer / ba.duration);
+      if (p < 0.16) {
+        const t = p / 0.16;
+        return 1 - (1 - t) * (1 - t);
+      }
+      if (p < 0.74) return 1.0;
+      const t = (p - 0.74) / 0.26;
+      return 1 - t * t * (3 - 2 * t); // smoothstep 回歸第一人稱
+    }
+
     function doKickOrBreach() {
+      if (player.breachAnim) return;
       if (player.shieldEnemy) { shoveShield(); return; }
+      const nearDoor = findNearbyDoor();
+      if (nearDoor) { startDoorKick(nearDoor); return; }
+
       player.kickTimer = 0.30; sfx.playThud();
-      for (const d of doors) if (!d.breached && player.pos.distanceTo(d.originPos) < 3.6) { breachDoor(d, player.pos); return; }
       let best = null, bestD = 3.8;
       const fwd = new Vec3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
       enemies.forEach(e => {
@@ -2520,7 +2586,7 @@
     }
 
     function startSlide() {
-      if (player.sliding || player.slideCD > 0 || !player.onGround) return;
+      if (player.breachAnim || player.sliding || player.slideCD > 0 || !player.onGround) return;
       if (Math.hypot(player.vel.x, player.vel.z) < 1.2) player.slideDir.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)).normalize();
       else player.slideDir.set(player.vel.x, 0, player.vel.z).normalize();
       player.sliding = true; player.slideTimer = 0.62; player.slideCD = 1.0; sfx.playKnife();
@@ -2532,6 +2598,28 @@
     function updatePlayer(dt, rawDt) {
       if (!player.alive) return;
       if (run.scareCD > 0) run.scareCD = Math.max(0, run.scareCD - rawDt);
+
+      // 第三人稱踢門過場動畫進度
+      if (player.breachAnim) {
+        const ba = player.breachAnim;
+        ba.timer += rawDt;
+        const p = ba.timer / ba.duration;
+        player.yaw = ba.kickYaw;
+        player.pitch = 0;
+        player.shakeAmt = Math.max(0, player.shakeAmt - rawDt * 0.25);
+        document.getElementById('sniper-scope').classList.add('hidden');
+        document.getElementById('crosshair').style.opacity = '0';
+        if (p >= 0.34 && !ba.impactDone) {
+          ba.impactDone = true;
+          breachDoor(ba.door, player.pos);
+        }
+        if (ba.timer >= ba.duration) {
+          player.breachAnim = null;
+          document.getElementById('crosshair').style.opacity = '1';
+        }
+        updateContextUI();
+        return;
+      }
 
       if (player.slowMo) { player.focus = Math.max(0, player.focus - rawDt * 25); if (player.focus <= 0) player.slowMo = false; }
       else player.focus = Math.min(100, player.focus + rawDt * 12);
@@ -2639,22 +2727,25 @@
     function updateContextUI() {
       const pEl = document.getElementById('context-prompt');
       const lS = document.getElementById('lbl-ctrl-shield'), lK = document.getElementById('lbl-ctrl-kick');
+      if (player.breachAnim) { pEl.classList.add('hidden'); return; }
       if (player.shieldEnemy) {
         lS.textContent = '處決'; lK.textContent = '推飛';
         pEl.innerHTML = '<span style="color:#f87171;">[E]</span> 處決 &nbsp;|&nbsp; <span style="color:#facc15;">[F]</span> 猛推撞飛';
         pEl.classList.remove('hidden'); return;
       }
       lS.textContent = '肉盾';
+      const nearDoor = findNearbyDoor();
+      if (nearDoor) {
+        lK.textContent = '踢門';
+        pEl.innerHTML = `<span style="color:#fde047;">[E]</span> 踢開 ${nearDoor.label} (第三人稱破門)`;
+        pEl.classList.remove('hidden'); return;
+      }
       if (findGrabTarget()) {
         lK.textContent = '飛踢';
         pEl.innerHTML = '<span style="color:#f87171;">[E]</span> 抓作肉盾 &nbsp;|&nbsp; <span style="color:#7dd3fc;">[F]</span> 飛踢';
         pEl.classList.remove('hidden'); return;
       }
-      for (const d of doors) if (!d.breached && player.pos.distanceTo(d.originPos) < 3.6) {
-        lK.textContent = '踹門'; pEl.innerHTML = `<span style="color:#facc15;">[F]</span> 踹開 ${d.label}`;
-        pEl.classList.remove('hidden'); return;
-      }
-      lK.textContent = '踹門'; pEl.classList.add('hidden');
+      lK.textContent = '踢門'; pEl.classList.add('hidden');
     }
 
     function updateEnemies(dt) {
@@ -2765,7 +2856,7 @@
     }
 
     function damagePlayer(dmg, attPos) {
-      if (!player.alive) return;
+      if (!player.alive || player.breachAnim) return;
       if (player.shieldEnemy) {
         const fwd = new Vec3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
         if (fwd.dot(new Vec3().subVectors(attPos, player.pos).setY(0).normalize()) > 0.25) {
@@ -2783,7 +2874,7 @@
     }
 
     // =========================================================================
-    // 12. 3D RENDERING (Backrooms + Poolrooms + Minecraft Mobs + Viewmodels)
+    // 12. 3D RENDERING (Backrooms + Poolrooms + Minecraft Mobs + 3P Kick)
     // =========================================================================
     function bindBox(gl, bufObj) {
       gl.bindBuffer(gl.ARRAY_BUFFER, bufObj.buf);
@@ -2804,6 +2895,92 @@
       gl.uniform1f(loc.uIsWater, 0);
       gl.uniform1f(loc.uIsViewmodel, isVm);
       gl.drawArrays(gl.TRIANGLES, 0, unitBox.count);
+    }
+
+    function getRenderCameraPose() {
+      const fpPos = getCamPos();
+      const ba = player.breachAnim;
+      if (!ba) return { pos: fpPos, yaw: player.yaw, pitch: player.pitch, roll: player.roll, blend: 0 };
+
+      const blend = getKickCamBlend();
+      const p = Math.min(1, ba.timer / ba.duration);
+      const fwd = new Vec3(-Math.sin(ba.kickYaw), 0, -Math.cos(ba.kickYaw));
+      const right = new Vec3(Math.cos(ba.kickYaw), 0, -Math.sin(ba.kickYaw));
+      const chest = new Vec3(player.pos.x, player.pos.y + 1.45, player.pos.z);
+
+      // 第三人稱右後方低角度電影視角（含防穿牆射線檢測）
+      const desiredOffset = new Vec3()
+        .addScaledVector(fwd, -2.65)
+        .addScaledVector(right, 0.96)
+        .add(new Vec3(0, 0.14, 0));
+      const offLen = desiredOffset.length();
+      const offDir = desiredOffset.clone().multiplyScalar(1 / offLen);
+      const wallCheck = raycastWorld(chest, offDir, offLen + 0.35);
+      const safeDist = Math.max(0.75, Math.min(offLen, wallCheck.dist - 0.35));
+      const tpPos = chest.clone().addScaledVector(offDir, safeDist);
+
+      const camPos = new Vec3(
+        fpPos.x + (tpPos.x - fpPos.x) * blend,
+        fpPos.y + (tpPos.y - fpPos.y) * blend,
+        fpPos.z + (tpPos.z - fpPos.z) * blend
+      );
+      const impactTilt = (p > 0.30 && p < 0.50) ? -0.06 * Math.sin(((p - 0.30) / 0.20) * Math.PI) : 0;
+      return {
+        pos: camPos,
+        yaw: ba.kickYaw + 0.20 * blend,
+        pitch: -0.08 * blend,
+        roll: impactTilt,
+        blend
+      };
+    }
+
+    function drawPlayerCharacter(mProj, mView) {
+      const ba = player.breachAnim;
+      if (!ba) return;
+      const p = Math.min(1, ba.timer / ba.duration);
+
+      // 計算踢門腿部角度與上半身後仰力道
+      let rightLegRx = 0, leftLegRx = 0.12, torsoRx = 0, lArmRx = -0.6, rArmRx = -0.7;
+      if (p < 0.16) {
+        const t = p / 0.16;
+        rightLegRx = t * 0.65; torsoRx = -0.08 * t;
+      } else if (p < 0.30) {
+        const t = (p - 0.16) / 0.14;
+        rightLegRx = 0.65 - t * 2.15; // 猛力向前踹出 (-1.50 rad)
+        torsoRx = 0.24 * t;           // 上身後仰發力
+        lArmRx = -1.1; rArmRx = -0.9;
+      } else if (p < 0.52) {
+        rightLegRx = -1.50;
+        torsoRx = 0.24;
+        lArmRx = -1.1; rArmRx = -0.9;
+      } else {
+        const t = (p - 0.52) / 0.48;
+        rightLegRx = -1.50 * (1 - t);
+        torsoRx = 0.24 * (1 - t);
+        lArmRx = -1.1 * (1 - t) - 0.55 * t;
+        rArmRx = -0.9 * (1 - t) - 0.75 * t;
+      }
+
+      const base = Mat4.fromYXZ(player.pos.x, player.pos.y, player.pos.z, 0, ba.kickYaw, 0);
+      const pm = (lx, ly, lz, sx, sy, sz, rx = 0) => Mat4.multiply(base, Mat4.fromYXZ(lx, ly, lz, rx, 0, 0, sx, sy, sz));
+      const vestCol = [0.18, 0.22, 0.27], pantsCol = [0.13, 0.15, 0.19], bootCol = [0.08, 0.08, 0.09], helmCol = [0.11, 0.13, 0.16];
+
+      // 支撐腳 (左腿 + 戰術靴)
+      drawBox(mProj, mView, tex.white, pm(-0.14, 0.42, 0, 0.19, 0.76, 0.20, leftLegRx), pantsCol, 1, 0);
+      drawBox(mProj, mView, tex.white, pm(-0.14, 0.08, -0.04, 0.20, 0.16, 0.28, leftLegRx), bootCol, 1, 0);
+
+      // 踹門腿 (右腿繞髖關節 y=0.82 擺動)
+      const hipMat = Mat4.multiply(base, Mat4.fromYXZ(0.14, 0.82, 0, rightLegRx, 0, 0));
+      drawBox(mProj, mView, tex.white, Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.36, 0, 0, 0, 0, 0.20, 0.74, 0.21)), pantsCol, 1, 0);
+      drawBox(mProj, mView, tex.white, Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.74, -0.05, 0, 0, 0, 0.21, 0.18, 0.30)), bootCol, 1, 0);
+
+      // 戰術防彈背心 + 雙臂 + 頭盔護目鏡
+      const upperMat = Mat4.multiply(base, Mat4.fromYXZ(0, 0.88, 0, torsoRx, 0, 0));
+      drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.30, 0, 0, 0, 0, 0.48, 0.62, 0.28)), vestCol, 1, 0);
+      drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ(-0.33, 0.36, -0.10, lArmRx, 0, 0, 0.17, 0.56, 0.17)), vestCol, 1, 0);
+      drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ( 0.33, 0.36, -0.10, rArmRx, 0, 0, 0.17, 0.56, 0.17)), vestCol, 1, 0);
+      drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.78, 0, 0, 0, 0, 0.34, 0.34, 0.34)), helmCol, 1, 0);
+      drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.78, -0.16, 0, 0, 0, 0.28, 0.09, 0.08)), [0.15, 0.86, 0.96], 1, 0.92);
     }
 
     function drawMob(mProj, mView, e) {
@@ -2837,7 +3014,6 @@
       }
 
       if (e.kind === 'creeper') {
-        // Creeper: 4 short legs, tall torso, no arms, iconic pixel face
         drawBox(mProj, mView, bodyTex, partMat(-0.14, 0.26, -0.14, 0.22, 0.52, 0.22, swing), [1, 1, 1], 1, em);
         drawBox(mProj, mView, bodyTex, partMat( 0.14, 0.26, -0.14, 0.22, 0.52, 0.22, -swing), [1, 1, 1], 1, em);
         drawBox(mProj, mView, bodyTex, partMat(-0.14, 0.26,  0.14, 0.22, 0.52, 0.22, -swing), [1, 1, 1], 1, em);
@@ -2857,7 +3033,6 @@
         return;
       }
 
-      // Zombie / Skeleton / Smiler (Humanoid Minecraft Proportions)
       const limbW = e.kind === 'skeleton' ? 0.12 : 0.20;
       const armRot = e.kind === 'zombie' ? -1.42 : (e.kind === 'skeleton' ? -1.2 : -0.8 + swing * 0.4);
       drawBox(mProj, mView, tex.white, partMat(-0.13, 0.39, 0, limbW, 0.78, limbW, swing), tint, 1, em);
@@ -2879,7 +3054,6 @@
       const mViewI = Mat4.identity();
       const vmProj = Mat4.perspective(74, window.innerWidth / window.innerHeight, 0.03, 20);
 
-      // 滑鏟 / 飛踢 第一身雙腿
       if (player.sliding || player.kickTimer > 0) {
         if (player.sliding) {
           drawBox(vmProj, mViewI, tex.white, Mat4.fromYXZ(-0.17, -0.45, -0.50, 0, 0, 0, 0.16, 0.16, 0.78), [0.12, 0.14, 0.18], 1, 0, 1);
@@ -2905,25 +3079,25 @@
       };
 
       const blk = [0.12, 0.14, 0.17], mtl = [0.24, 0.28, 0.32], odg = [0.25, 0.34, 0.21], brn = [0.42, 0.26, 0.14];
-      if (player.weapon === 1) { // MP7 + Holo
+      if (player.weapon === 1) {
         part(0, 0, 0, 0.056, 0.086, 0.34, blk); part(0, 0.015, -0.22, 0.025, 0.025, 0.16, mtl);
         part(-0.02, 0.06, -0.02, 0.008, 0.04, 0.055, blk); part(0.02, 0.06, -0.02, 0.008, 0.04, 0.055, blk);
         part(0, 0.08, -0.02, 0.048, 0.008, 0.055, blk); part(0, 0.06, -0.02, 0.005, 0.005, 0.005, [1, 0.15, 0.15], 1);
-      } else if (player.weapon === 2) { // M4A1
+      } else if (player.weapon === 2) {
         part(0, 0, 0, 0.058, 0.082, 0.38, mtl); part(0, 0.015, -0.34, 0.024, 0.024, 0.34, blk);
         part(0, -0.10, -0.05, 0.036, 0.14, 0.06, blk);
         part(0, 0.06, -0.02, 0.006, 0.006, 0.006, [1, 0.15, 0.15], 1);
-      } else if (player.weapon === 3) { // CRUISER
+      } else if (player.weapon === 3) {
         part(0, 0, 0, 0.062, 0.082, 0.30, blk); part(0, 0.02, -0.34, 0.032, 0.032, 0.44, mtl);
         part(0, -0.015, -0.28, 0.054, 0.05, 0.18, brn);
-      } else if (player.weapon === 4) { // AWP
+      } else if (player.weapon === 4) {
         part(0, 0, 0, 0.058, 0.085, 0.44, odg); part(0, 0.02, -0.44, 0.026, 0.026, 0.52, blk);
         part(0, 0.068, -0.06, 0.048, 0.048, 0.28, blk);
-      } else if (player.weapon === 5) { // 1911
+      } else if (player.weapon === 5) {
         part(0, 0, 0, 0.038, 0.048, 0.24, mtl); part(0, -0.07, 0.07, 0.036, 0.11, 0.052, brn);
-      } else if (player.weapon === 6) { // Knife
+      } else if (player.weapon === 6) {
         part(0, 0, 0, 0.032, 0.036, 0.14, blk); part(0, 0.005, -0.19, 0.012, 0.042, 0.24, [0.82, 0.89, 0.96]);
-      } else if (player.weapon === 7) { // RPG-7
+      } else if (player.weapon === 7) {
         part(0, 0.01, -0.12, 0.075, 0.075, 0.78, brn); part(0, 0.01, -0.58, 0.11, 0.11, 0.22, odg);
       }
 
@@ -2939,10 +3113,11 @@
       gl.clearColor(0.06, 0.055, 0.035, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-      const camPos = getCamPos();
-      const camDir = getCamForward(player.yaw, player.pitch);
+      const cam = getRenderCameraPose();
+      const camPos = cam.pos;
+      const camDir = getCamForward(cam.yaw, cam.pitch);
       const mProj = Mat4.perspective(currentFov, window.innerWidth / window.innerHeight, 0.06, 160);
-      const mView = Mat4.view(camPos, player.yaw, player.pitch, player.roll);
+      const mView = Mat4.view(camPos, cam.yaw, cam.pitch, cam.roll);
       const mId = Mat4.identity();
 
       gl.useProgram(prog);
@@ -2956,7 +3131,6 @@
       gl.uniform3fv(loc.uCamDir, [camDir.x, camDir.y, camDir.z]);
       gl.uniform1f(loc.uFlashOn, player.flashlight ? 1.0 : 0.0);
 
-      // Dynamic Flickering Lights (Max 8)
       const lPosArr = new Float32Array(24), lColArr = new Float32Array(24);
       for (let i = 0; i < 8 && i < lights.length; i++) {
         const L = lights[i];
@@ -2971,7 +3145,6 @@
       gl.uniform3fv(loc.uLightPos, lPosArr);
       gl.uniform3fv(loc.uLightCol, lColArr);
 
-      // Static Map Batches
       gl.uniformMatrix4fv(loc.uProj, false, mProj);
       gl.uniformMatrix4fv(loc.uView, false, mView);
       gl.uniformMatrix4fv(loc.uModel, false, mId);
@@ -2986,12 +3159,12 @@
         gl.drawArrays(gl.TRIANGLES, 0, b.buf.count);
       }
 
-      // Dynamic Unit Boxes (Doors, Mobs, Pickups, Rockets, Blood Cubes, Splats)
       bindBox(gl, unitBox);
       doors.forEach(d => {
         const m = Mat4.multiply(Mat4.fromYXZ(d.pos.x, d.pos.y, d.pos.z, d.rotX, d.rotY, d.rotZ), Mat4.fromYXZ(0, 1.5, 0, 0, 0, 0, 2.8, 3.0, 0.2));
         drawBox(mProj, mView, tex.door, m, [1, 1, 1], 1, 0);
       });
+      if (cam.blend > 0.14) drawPlayerCharacter(mProj, mView);
       bloodSplats.forEach(s => {
         drawBox(mProj, mView, tex.white, Mat4.fromYXZ(s.x, 0.015, s.z, 0, s.ry, 0, s.sx, 0.02, s.sz), [0.55, 0.07, 0.07], 0.9, 0);
       });
@@ -3005,8 +3178,10 @@
       bloodCubes.forEach(b => {
         drawBox(mProj, mView, tex.white, Mat4.fromYXZ(b.pos.x, b.pos.y, b.pos.z, b.rx, b.ry, 0, b.scale, b.scale, b.scale), b.tint, 1, 0);
       });
+      debrisCubes.forEach(b => {
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(b.pos.x, b.pos.y, b.pos.z, b.rx, b.ry, 0, b.scale, b.scale, b.scale), b.tint, 1, 0);
+      });
 
-      // Translucent Pool Water + Explosions
       if (waterBatch) {
         gl.depthMask(false);
         gl.uniformMatrix4fv(loc.uModel, false, mId);
@@ -3027,7 +3202,6 @@
         gl.depthMask(true);
       }
 
-      // Bullet Tracers
       if (tracers.length > 0) {
         gl.useProgram(gfx.lProg);
         gl.uniformMatrix4fv(gfx.lProj, false, mProj);
@@ -3043,7 +3217,7 @@
         gl.useProgram(prog);
       }
 
-      if (gameStarted && player.alive) drawViewmodelsAndLegs(mProj);
+      if (gameStarted && player.alive && cam.blend < 0.14) drawViewmodelsAndLegs(mProj);
     }
 
     function drawRadar() {
@@ -3064,7 +3238,7 @@
       pickups.forEach(p => { ctx.fillStyle = '#38bdf8'; ctx.fillRect(toX(p.pos.x) - 2, toY(p.pos.z) - 2, 4, 4); });
       enemies.forEach(e => {
         if (!e.alive) return;
-        if (e.ambushDormant && e.pos.distanceTo(player.pos) > 8) return; // 未觸發突襲的伏兵暫時不顯示！
+        if (e.ambushDormant && e.pos.distanceTo(player.pos) > 8) return;
         ctx.fillStyle = e.kind === 'creeper' ? '#4ade80' : (e.kind === 'enderman' ? '#e879f9' : '#ef4444');
         ctx.beginPath(); ctx.arc(toX(e.pos.x), toY(e.pos.z), 2.8, 0, Math.PI * 2); ctx.fill();
       });
@@ -3129,6 +3303,12 @@
         b.pos.addScaledVector(b.vel, rawDt); b.rx += b.rvx * rawDt; b.ry += b.rvy * rawDt;
         if (b.pos.y < 0.05) { b.pos.y = 0.05; b.vel.y *= -0.35; b.vel.x *= 0.65; b.vel.z *= 0.65; }
         if (b.life <= 0) bloodCubes.splice(i, 1);
+      }
+      for (let i = debrisCubes.length - 1; i >= 0; i--) {
+        const b = debrisCubes[i]; b.life -= rawDt; b.vel.y -= 18 * rawDt;
+        b.pos.addScaledVector(b.vel, rawDt); b.rx += b.rvx * rawDt; b.ry += b.rvy * rawDt;
+        if (b.pos.y < 0.05) { b.pos.y = 0.05; b.vel.y *= -0.4; b.vel.x *= 0.7; b.vel.z *= 0.7; }
+        if (b.life <= 0) debrisCubes.splice(i, 1);
       }
 
       renderScene();
@@ -3453,7 +3633,14 @@
         if (isPaused) return;
         if (e.code.startsWith('Digit')) { const n = parseInt(e.code.slice(5), 10); if (n >= 1 && n <= 7) switchWeapon(n); }
         else if (e.code === 'KeyR') startReload();
-        else if (e.code === 'KeyE') { if (player.shieldEnemy) executeShield(); else grabShield(findGrabTarget()); }
+        else if (e.code === 'KeyE') {
+          if (player.shieldEnemy) executeShield();
+          else {
+            const nd = findNearbyDoor();
+            if (nd) startDoorKick(nd);
+            else grabShield(findGrabTarget());
+          }
+        }
         else if (e.code === 'KeyF') doKickOrBreach();
         else if (e.code === 'KeyC' || e.code === 'ControlLeft') startSlide();
         else if (e.code === 'KeyQ' && player.focus > 10) player.slowMo = !player.slowMo;
