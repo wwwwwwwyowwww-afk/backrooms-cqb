@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>後室突擊 (PC・iPad・手機三端通用)</title>
+  <title>後室突擊</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='10' fill='%232b2612'/><rect x='14' y='14' width='12' height='12' fill='%23111'/><rect x='38' y='14' width='12' height='12' fill='%23111'/><rect x='24' y='28' width='16' height='10' fill='%23111'/><rect x='18' y='34' width='28' height='14' fill='%23111'/><rect x='18' y='44' width='8' height='8' fill='%234ca64c'/><rect x='38' y='44' width='8' height='8' fill='%234ca64c'/></svg>" />
   <style>
     * {
@@ -697,22 +697,32 @@
       .feature-grid { grid-template-columns: repeat(2, 1fr); }
     }
 
-    .lore-strip {
+    .diff-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 12px 0 14px;
     }
-    .lore-pill {
-      background: rgba(255,255,255,0.03);
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 10px;
-      padding: 9px 11px;
-      font-size: 12px;
-      line-height: 1.4;
+    .diff-btn {
+      padding: 13px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.04);
+      color: #d4d4d8;
+      font-size: 15px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
     }
-    .lore-pill strong { display: block; color: #fde047; margin-bottom: 2px; }
-    .lore-pill.pool strong { color: #22d3ee; }
+    .diff-btn:hover { background: rgba(255,255,255,0.08); }
+    .diff-btn:active { transform: scale(0.97); }
+    .diff-btn.active {
+      border: 2px solid #eab308;
+      background: rgba(234,179,8,0.20);
+      color: #fde047;
+      box-shadow: 0 0 16px rgba(234,179,8,0.18);
+    }
 
     .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
     .btn-primary {
@@ -1078,9 +1088,8 @@
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px;">
         <div>
-          <div class="badge-tag">BACKROOMS × MINECRAFT · PC・iPad・手機三端通用</div>
+          <div class="badge-tag">backrooms x Minecraft</div>
           <h1 class="menu-h1">後室突擊</h1>
-          <p class="menu-sub">空無一人的黃牆大廳與泳池房・Minecraft 方塊怪物突然彈出突襲</p>
         </div>
         <button id="btn-start-gear" aria-label="設定">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1090,15 +1099,10 @@
         </button>
       </div>
 
-      <div class="lore-strip">
-        <div class="lore-pill">
-          <strong>Level 0 黃牆迷宮 & Level 2 暗道</strong>
-          發霉米黃地毯、故障閃爍日光燈與低頻電流嗡嗡聲。轉角、門後隨時會有怪物彈出！
-        </div>
-        <div class="lore-pill pool">
-          <strong>Level 37 泳池房 & Minecraft 實體</strong>
-          無人白瓷磚水池、Enderman 瞬移突臉、Creeper 嘶嘶自爆、Zombie/Skeleton/Spider 與 Smiler！
-        </div>
+      <div class="diff-grid">
+        <button data-diff="easy" class="diff-btn">簡單</button>
+        <button data-diff="normal" class="diff-btn active">中等</button>
+        <button data-diff="hard" class="diff-btn">困難</button>
       </div>
 
       <div class="feature-grid">
@@ -1173,12 +1177,18 @@
     }
     function deepCopy(o) { return JSON.parse(JSON.stringify(o)); }
 
+    const DIFFICULTIES = {
+      easy:   { label: '簡單', hpMult: 0.72, spdMult: 0.82, dmgMult: 0.65, armorStart: 75, blackoutInt: 26 },
+      normal: { label: '中等', hpMult: 1.0,  spdMult: 1.0,  dmgMult: 1.0,  armorStart: 50, blackoutInt: 18 },
+      hard:   { label: '困難', hpMult: 1.40, spdMult: 1.22, dmgMult: 1.45, armorStart: 25, blackoutInt: 11 }
+    };
     let config = {
       controlMode: 'auto', mouseSens: 1.0, touchSens: 1.2, sfxVolume: 1.0,
-      bgmVolume: 0.85, bgmMuted: false,
+      bgmVolume: 0.85, bgmMuted: false, difficulty: 'normal',
       adsToggle: true, scareIntensity: 'normal',
       layout: deepCopy(detectDevice() === 'ipad' ? PRESET_IPAD : PRESET_MOBILE)
     };
+    function getDiff() { return DIFFICULTIES[config.difficulty] || DIFFICULTIES.normal; }
     function loadConfig() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -2936,8 +2946,9 @@
     }
 
     function spawnWave(waveNum) {
+      const diff = getDiff();
       run.wave = waveNum; run.active = true;
-      run.blackoutTimer = 0; run.nextBlackout = 16; run.crowCD = 5.5; run.echoCD = 3.0;
+      run.blackoutTimer = 0; run.nextBlackout = diff.blackoutInt; run.crowCD = 5.5; run.echoCD = 3.0;
       player.breachAnim = null; debrisCubes.length = 0;
       flameParticles.length = 0; scorchMarks.length = 0; waterDroplets.length = 0;
       enemies.forEach(e => { if (e.hpEl) e.hpEl.remove(); });
@@ -2958,7 +2969,7 @@
         if (waveNum >= 2 && idx % 5 === 0) kind = 'enderman';
         if (waveNum >= 3 && idx % 6 === 2) kind = 'smiler';
         const cfg = MOB_SPECS[kind];
-        const maxHp = Math.round(cfg.hp * (1 + (waveNum - 1) * 0.16));
+        const maxHp = Math.round(cfg.hp * diff.hpMult * (1 + (waveNum - 1) * 0.16));
 
         const hpEl = document.createElement('div');
         hpEl.className = 'enemy-hp-wrap';
@@ -2980,7 +2991,7 @@
         });
       });
 
-      document.getElementById('hud-wave').textContent = `第 ${run.wave} 波`;
+      document.getElementById('hud-wave').textContent = `第 ${run.wave} 波 · ${diff.label}`;
       document.getElementById('hud-enemies').textContent = enemies.length;
       document.getElementById('result-overlay').classList.add('hidden');
       updateHUD();
@@ -4107,17 +4118,19 @@
             }
           } else {
             // Skeleton 遠程射擊；其餘怪物追擊
-            const moveSpd = e.spec.speed * (e.lungeTimer > 0 ? 1.55 : 1.0);
+            const diff = getDiff();
+            const moveSpd = e.spec.speed * diff.spdMult * (e.lungeTimer > 0 ? 1.55 : 1.0);
+            const hitDmg = Math.round((e.spec.dmg + run.wave * 2) * diff.dmgMult);
             if (e.kind === 'skeleton') {
               e.strafeTimer -= dt; if (e.strafeTimer <= 0) { e.strafeDir *= -1; e.strafeTimer = 1.0 + Math.random(); }
-              e.pos.x += Math.cos(e.yaw) * e.strafeDir * 2.5 * dt;
-              e.pos.z += -Math.sin(e.yaw) * e.strafeDir * 2.5 * dt;
+              e.pos.x += Math.cos(e.yaw) * e.strafeDir * 2.5 * diff.spdMult * dt;
+              e.pos.z += -Math.sin(e.yaw) * e.strafeDir * 2.5 * diff.spdMult * dt;
               e.fireCD -= dt;
               if (e.fireCD <= 0) {
                 e.fireCD = Math.max(0.55, 1.25 - run.wave * 0.06) + Math.random() * 0.35;
                 sfx.playKnife();
                 tracers.push({ a: myEye, b: pEye.clone().add(new Vec3((Math.random()-0.5)*0.4, 0, (Math.random()-0.5)*0.4)), life: 0.09, col: [0.95, 0.95, 0.85] });
-                if (Math.random() < (player.sliding ? 0.16 : 0.38) * Math.max(0.3, 1 - dist / 40)) damagePlayer(e.spec.dmg + run.wave * 2, e.pos);
+                if (Math.random() < (player.sliding ? 0.16 : 0.38) * Math.max(0.3, 1 - dist / 40)) damagePlayer(hitDmg, e.pos);
               }
             } else {
               const toP = new Vec3().subVectors(player.pos, e.pos).setY(0);
@@ -4129,7 +4142,7 @@
               e.fireCD -= dt;
               if (d2 <= e.spec.range + 0.35 && e.fireCD <= 0) {
                 e.fireCD = 0.85;
-                damagePlayer(e.spec.dmg + run.wave * 2, e.pos);
+                damagePlayer(hitDmg, e.pos);
               }
             }
           }
@@ -5133,6 +5146,7 @@
         bgmSlider.value = config.bgmVolume;
         document.getElementById('set-bgm-val').textContent = config.bgmMuted ? '靜音' : `${Math.round(config.bgmVolume * 100)}%`;
       }
+      document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', b.dataset.diff === config.difficulty));
       document.getElementById('btn-ads-mode').textContent = config.adsToggle ? '開鏡：點擊切換' : '開鏡：長按';
       document.getElementById('btn-scare-mode').textContent = config.scareIntensity === 'normal' ? '驚嚇音效：標準' : '驚嚇音效：柔和';
     }
@@ -5247,7 +5261,10 @@
         b.addEventListener('click', () => { if (!isEditingLayout && !isPaused) switchWeapon(parseInt(b.dataset.wslot, 10)); });
       });
 
-      document.getElementById('btn-start-game').addEventListener('click', () => { sfx.init(); if (!gameStarted) { gameStarted = true; spawnWave(1); } resumeGame(); });
+      document.querySelectorAll('.diff-btn').forEach(b => b.addEventListener('click', () => {
+        config.difficulty = b.dataset.diff; saveConfig(); syncSettingsUI();
+      }));
+      document.getElementById('btn-start-game').addEventListener('click', () => { sfx.init(); if (!gameStarted) { gameStarted = true; player.armor = getDiff().armorStart; spawnWave(1); } resumeGame(); });
       document.getElementById('btn-start-gear').addEventListener('click', openSettings);
       document.getElementById('btn-start-editor').addEventListener('click', openLayoutEditor);
       document.getElementById('btn-hud-gear').addEventListener('click', openSettings);
@@ -5257,7 +5274,7 @@
       document.getElementById('btn-close-armory').addEventListener('click', resumeGame);
       document.getElementById('btn-close-settings').addEventListener('click', () => { if (gameStarted) resumeGame(); else { document.getElementById('settings-modal').classList.add('hidden'); document.getElementById('start-overlay').classList.remove('hidden'); } });
       document.getElementById('btn-open-editor').addEventListener('click', openLayoutEditor);
-      document.getElementById('btn-reset-arena').addEventListener('click', () => { sfx.init(); gameStarted = true; run.kills = 0; run.streak = 0; run.credits = 350; player.hp = 100; player.armor = 50; player.alive = true; player.pos.set(0, 0, 2); spawnWave(1); resumeGame(); });
+      document.getElementById('btn-reset-arena').addEventListener('click', () => { sfx.init(); gameStarted = true; run.kills = 0; run.streak = 0; run.credits = 350; player.hp = 100; player.armor = getDiff().armorStart; player.alive = true; player.pos.set(0, 0, 2); spawnWave(1); resumeGame(); });
       document.getElementById('btn-next-wave').addEventListener('click', e => { sfx.init(); player.hp = 100; player.alive = true; player.pos.set(0, 0, 2); spawnWave(parseInt(e.target.dataset.next || '1', 10)); resumeGame(); });
 
       document.querySelectorAll('.armory-buy').forEach(btn => {
