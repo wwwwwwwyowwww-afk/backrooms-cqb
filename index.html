@@ -1628,7 +1628,8 @@
 
     class SoundFX {
       constructor() {
-        this.ctx = null; this.humGain = null; this.flamerLast = 0; this.burnLast = 0;
+        this.ctx = null; this.humGain = null; this.humFilt = null; this.humHissGain = null;
+        this.humOscs = []; this.flamerLast = 0; this.burnLast = 0;
         this.bgmStarted = false; this.bgmBus = null; this.bgmDry = null; this.bgmMaster = null;
         this.bgmFilter = null; this.bgmRevGain = null; this.bgmRev = null; this.bgmDelay = null;
         this.subOsc1 = null; this.subOsc2 = null; this.droneOsc = null; this.subGain = null;
@@ -1651,20 +1652,69 @@
       startHum() {
         if (!this.ctx || this.humGain) return;
         const now = this.ctx.currentTime;
-        const o1 = this.ctx.createOscillator(), o2 = this.ctx.createOscillator();
-        o1.type = 'sawtooth'; o1.frequency.setValueAtTime(60, now);
-        o2.type = 'sine'; o2.frequency.setValueAtTime(120, now);
-        const filt = this.ctx.createBiquadFilter();
-        filt.type = 'lowpass'; filt.frequency.setValueAtTime(165, now);
+        const specs = [
+          ['sawtooth', 60.0, 0.42],
+          ['triangle', 120.0, 0.34],
+          ['sawtooth', 180.0, 0.20],
+          ['sine', 240.0, 0.12]
+        ];
+        this.humFilt = this.ctx.createBiquadFilter();
+        this.humFilt.type = 'lowpass';
+        this.humFilt.frequency.setValueAtTime(240, now);
+        this.humFilt.Q.setValueAtTime(2.4, now);
         this.humGain = this.ctx.createGain();
-        this.humGain.gain.setValueAtTime(0.015 * config.sfxVolume, now);
-        o1.connect(filt); o2.connect(filt); filt.connect(this.humGain).connect(this.ctx.destination);
-        o1.start(); o2.start();
+        this.humGain.gain.setValueAtTime(0.020 * config.sfxVolume, now);
+        this.humOscs = specs.map(([type, freq, weight]) => {
+          const osc = this.ctx.createOscillator(), og = this.ctx.createGain();
+          osc.type = type; osc.frequency.setValueAtTime(freq, now);
+          og.gain.setValueAtTime(weight, now);
+          osc.connect(og).connect(this.humFilt);
+          osc.start();
+          return { osc, baseFreq: freq };
+        });
+        this.humFilt.connect(this.humGain).connect(this.ctx.destination);
+
+        // 持續日光燈鎮流器與舊空調嘶響層
+        const hissSrc = this.ctx.createBufferSource();
+        hissSrc.buffer = this.noise(2.2); hissSrc.loop = true;
+        const hissBp = this.ctx.createBiquadFilter();
+        hissBp.type = 'bandpass'; hissBp.frequency.setValueAtTime(2350, now); hissBp.Q.setValueAtTime(1.4, now);
+        this.humHissGain = this.ctx.createGain();
+        this.humHissGain.gain.setValueAtTime(0.004 * config.sfxVolume, now);
+        hissSrc.connect(hissBp).connect(this.humHissGain).connect(this.ctx.destination);
+        hissSrc.start();
       }
-      updateHum(inPool, paused) {
+      updateHum(inPool, paused, opts = {}) {
         if (!this.humGain || !this.ctx) return;
-        const target = paused ? 0.002 : (inPool ? 0.006 : 0.018) * config.sfxVolume;
-        this.humGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.15);
+        const now = this.ctx.currentTime;
+        if (paused) {
+          this.humGain.gain.setTargetAtTime(0.002 * config.sfxVolume, now, 0.14);
+          if (this.humHissGain) this.humHissGain.gain.setTargetAtTime(0.0008 * config.sfxVolume, now, 0.14);
+          return;
+        }
+        const tDist = typeof opts.tubeDist === 'number' ? opts.tubeDist : 8;
+        const pDist = typeof opts.panelDist === 'number' ? opts.panelDist : 12;
+        const tubeProx = Math.max(0, 1 - tDist / 7.5);
+        const panelProx = Math.max(0, 1 - pDist / 6.5);
+        const isTunnel = opts.levelId === 'level2';
+        const freqScale = isTunnel ? 0.833 : 1.0; // Level 2 轉沉重 50Hz/100Hz 工業變壓器低頻
+        if (this.humOscs && this.humOscs.length) {
+          const flutter = opts.blackout ? (0.96 + Math.random() * 0.08) : 1.0;
+          this.humOscs.forEach(item => {
+            item.osc.frequency.setTargetAtTime(item.baseFreq * freqScale * flutter, now, 0.12);
+          });
+        }
+        const baseLvl = inPool ? 0.008 : (opts.levelId === 'level0' ? 0.028 : 0.021);
+        const blackoutBoost = opts.blackout ? 0.012 : 0;
+        const surgeBoost = opts.boosted ? 0.010 : 0;
+        const target = (baseLvl + tubeProx * 0.020 + panelProx * 0.024 + blackoutBoost + surgeBoost) * config.sfxVolume;
+        const cutFreq = inPool ? 170 : (230 + tubeProx * 210 + panelProx * 280 + (opts.blackout ? 140 : 0));
+        this.humGain.gain.setTargetAtTime(target, now, 0.12);
+        if (this.humFilt) this.humFilt.frequency.setTargetAtTime(cutFreq, now, 0.12);
+        if (this.humHissGain) {
+          const hissTarget = (inPool ? 0.0018 : (0.0048 + tubeProx * 0.0055 + panelProx * 0.006)) * config.sfxVolume;
+          this.humHissGain.gain.setTargetAtTime(hissTarget, now, 0.15);
+        }
       }
       noise(dur) {
         const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
@@ -2193,6 +2243,61 @@
         o.type = 'sawtooth'; o.frequency.setValueAtTime(120, now + 0.01); o.frequency.exponentialRampToValueAtTime(34, now + 0.28);
         g.gain.setValueAtTime(this.v(0.14), now + 0.01); g.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
         o.connect(g).connect(this.ctx.destination); o.start(now + 0.01); o.stop(now + 0.32);
+      }
+      playElectricalBuzz(dist = 5, intense = false) {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
+        const atten = intense ? 1.0 : Math.max(0.08, Math.min(0.95, 1.0 / (1 + dist * 0.14)));
+        const bursts = intense ? 5 : (2 + Math.floor(Math.random() * 3));
+        for (let i = 0; i < bursts; i++) {
+          const t0 = now + i * (0.055 + Math.random() * 0.06);
+          const dur = 0.04 + Math.random() * 0.045;
+          const n = this.ctx.createBufferSource(); n.buffer = this.noise(dur);
+          const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(2400 + Math.random() * 2400, t0); bp.Q.setValueAtTime(3.2, t0);
+          const ng = this.ctx.createGain();
+          ng.gain.setValueAtTime(this.v((intense ? 0.24 : 0.14) * atten), t0);
+          ng.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          n.connect(bp).connect(ng).connect(out); n.start(t0);
+
+          const arc = this.ctx.createOscillator(), ag = this.ctx.createGain();
+          arc.type = 'sawtooth';
+          arc.frequency.setValueAtTime(120 + (i % 2) * 60, t0);
+          ag.gain.setValueAtTime(this.v((intense ? 0.15 : 0.085) * atten), t0);
+          ag.gain.exponentialRampToValueAtTime(0.001, t0 + dur + 0.03);
+          arc.connect(ag).connect(out); arc.start(t0); arc.stop(t0 + dur + 0.04);
+        }
+      }
+      playRelayClack(isPowerUp = true) {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
+        const cl = this.ctx.createOscillator(), cg = this.ctx.createGain();
+        cl.type = 'square';
+        cl.frequency.setValueAtTime(isPowerUp ? 280 : 190, now);
+        cl.frequency.exponentialRampToValueAtTime(isPowerUp ? 92 : 48, now + 0.09);
+        cg.gain.setValueAtTime(this.v(0.28), now); cg.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
+        cl.connect(cg).connect(out); cl.start(now); cl.stop(now + 0.11);
+
+        const sw = this.ctx.createOscillator(), sg = this.ctx.createGain();
+        sw.type = 'sawtooth';
+        sw.frequency.setValueAtTime(isPowerUp ? 60 : 180, now + 0.04);
+        sw.frequency.exponentialRampToValueAtTime(isPowerUp ? 120 : 42, now + 0.42);
+        sg.gain.setValueAtTime(this.v(0.14), now + 0.04); sg.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+        sw.connect(sg).connect(out); sw.start(now + 0.04); sw.stop(now + 0.46);
+      }
+      playPipeSteamHiss(dist = 7) {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
+        const atten = Math.max(0.10, Math.min(0.85, 1.0 / (1 + dist * 0.12)));
+        const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.95);
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(3400, now); bp.frequency.exponentialRampToValueAtTime(1150, now + 0.90);
+        bp.Q.setValueAtTime(1.5, now);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(this.v(0.13 * atten), now + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.94);
+        n.connect(bp).connect(g).connect(out); n.start(now);
       }
       playArmyRifle(dist = 10) {
         if (!this.ctx || config.sfxVolume <= 0) return;
@@ -3830,6 +3935,51 @@
         ctx.beginPath(); ctx.ellipse(68, 56, 22, 14, 0.1, 0, Math.PI * 2); ctx.fill();
       }, true);
 
+      // ROEaPaSSQRc 高壓電箱與 A門 / B門 / 樞紐地鐵指標貼圖
+      tex.elecPanel = makeTex(gl, 128, (ctx, s) => {
+        ctx.fillStyle = '#3f454d'; ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = '#1e242b'; ctx.lineWidth = 6; ctx.strokeRect(4, 4, s - 8, s - 8);
+        ctx.fillStyle = '#272c33'; ctx.fillRect(14, 14, s - 28, 36);
+        // kW 電錶與刻度
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(20, 20, 36, 22);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(38, 22, 2, 16);
+        // 黃黑高壓電條紋 + 閃電標誌
+        for (let x = 64; x < 108; x += 12) {
+          ctx.fillStyle = ((x / 12) | 0) % 2 === 0 ? '#facc15' : '#18181b';
+          ctx.fillRect(x, 20, 10, 22);
+        }
+        ctx.fillStyle = '#facc15'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('480V HV', s / 2, 68);
+        // 開關把手面板 + 通風百葉孔
+        ctx.fillStyle = '#18181b'; ctx.fillRect(22, 76, 84, 34);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(30, 82, 18, 12);
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(54, 82, 18, 12);
+        ctx.fillStyle = '#64748b';
+        for (let y = 100; y <= 106; y += 3) ctx.fillRect(28, y, 72, 2);
+      });
+
+      const makeDoorSign = (code, sub) => makeTex(gl, 128, (ctx, s) => {
+        ctx.fillStyle = '#18181b'; ctx.fillRect(0, 26, s, 76);
+        ctx.strokeStyle = '#d4c36a'; ctx.lineWidth = 4; ctx.strokeRect(4, 30, s - 8, 68);
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 28px monospace'; ctx.textAlign = 'center';
+        ctx.fillText(code, s / 2, 68);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 10px monospace';
+        ctx.fillText(sub, s / 2, 88);
+      });
+      tex.doorSignA = makeDoorSign('DOOR A', 'LEVEL 1 -> HUB');
+      tex.doorSignB = makeDoorSign('DOOR B', 'HUB -> LEVEL 2');
+      tex.hubSubwaySign = makeTex(gl, 128, (ctx, s) => {
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 18, s, 92);
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4; ctx.strokeRect(4, 22, s - 8, 84);
+        ctx.fillStyle = '#f97316'; ctx.fillRect(10, 28, s - 20, 18);
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('THE HUB', s / 2, 41);
+        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 16px monospace';
+        ctx.fillText('SUBWAY ->', s / 2, 70);
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 15px monospace';
+        ctx.fillText('LEVEL 11', s / 2, 92);
+      });
+
       // -------- MINECRAFT PIXEL ART FACES & BODIES (64x64 NEAREST) --------
       const px = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x * 8, y * 8, w * 8, h * 8); };
 
@@ -4438,6 +4588,13 @@
       clear: [0.038, 0.032, 0.014], grade: [1.10, 1.00, 0.74],
       fogDens: 0.0049, levelId: 'level0', lastTime: 0
     };
+    const elecPanels = [
+      { id: 'main', x: 13.45, z:  3.6,  yaw: -Math.PI / 2, isMain: true },
+      { id: 'lvl1', x: -10.48, z: -16.8, yaw: 0,           isMain: false },
+      { id: 'lvl2', x: -14.55, z: -6.0,  yaw: Math.PI / 2, isMain: false },
+      { id: 'fun',  x: -9.50,  z:  22.0, yaw: Math.PI / 2, isMain: false }
+    ];
+    const elecEvent = { stabilizedTimer: 0, sparkCD: 0.45, mainRewarded: false };
     const waterRipple = { x: 25, z: 15, age: 8.0, amp: 0.0 };
     const frozenHazmats = [];
 
@@ -4445,7 +4602,7 @@
       wave: 1, active: false, kills: 0, streak: 0, lastKillTime: 0,
       credits: 350, dmgLv: 0, relLv: 0, armLv: 0, breachSlowMo: 0, scareCD: 0,
       blackoutTimer: 0, nextBlackout: 18, ambientCD: 4.5, heartCD: 0, crowCD: 6.5, echoCD: 2.8,
-      waterEchoCD: 2.2, radioCD: 5.5, radioGlitchTimer: 0
+      waterEchoCD: 2.2, radioCD: 5.5, radioGlitchTimer: 0, elecBuzzCD: 1.6, pipeSteamCD: 4.0
     };
 
     const player = {
@@ -4907,6 +5064,25 @@
       });
       addSolidFootprint(-10.8, -1.2, 0, 0.68, 0.68, 2.6, '#16a34a');
 
+      // 5c. ROEaPaSSQRc 高壓配電箱、明裝電纜金屬線管與 A門／B門／樞紐地鐵標誌
+      if (typeof elecPanels !== 'undefined') {
+        elecPanels.forEach(ep => {
+          pushWreckBox('elecPanel', ep.x, ep.z, ep.yaw, 0, 1.48, 0, 0, 0, 0, 0.86, 1.15, 0.24, [1, 1, 1], 0.08);
+          // 頂部垂直與橫向明裝鍍鋅線管接駁至天花
+          pushWreckBox('white', ep.x, ep.z, ep.yaw, -0.18, 3.05, -0.02, 0, 0, 0, 0.07, 2.15, 0.07, [0.42, 0.45, 0.50]);
+          pushWreckBox('white', ep.x, ep.z, ep.yaw,  0.18, 3.05, -0.02, 0, 0, 0, 0.07, 2.15, 0.07, [0.42, 0.45, 0.50]);
+          addSolidFootprint(ep.x, ep.z, ep.yaw, 0.46, 0.16, 2.1, '#ef4444');
+        });
+      }
+      // 天花線管匯流橋架 (Level 0 黃牆沿線明裝鋼管)
+      pushWreckBox('white', 0.0,  -11.50, 0,           0, 4.02, 0, 0, 0, 0, 26.0, 0.08, 0.10, [0.36, 0.39, 0.44]);
+      pushWreckBox('white', -13.50, 0.0,  Math.PI / 2, 0, 4.02, 0, 0, 0, 0, 22.0, 0.08, 0.10, [0.36, 0.39, 0.44]);
+      pushWreckBox('white', 13.50,  0.0,  Math.PI / 2, 0, 4.02, 0, 0, 0, 0, 22.0, 0.08, 0.10, [0.36, 0.39, 0.44]);
+      // A門 (北門往 Level 1/141)、B門 (西門往 Level 2 樞紐) 與「樞紐 THE HUB -> 地鐵 Level 11」指標牌
+      pushWreckBox('doorSignA',     0.0,    -11.52, 0,           0, 3.36, 0, 0, 0, 0, 1.32, 0.48, 0.06, [1, 1, 1], 0.32);
+      pushWreckBox('doorSignB',    -13.52,   0.0,  -Math.PI / 2, 0, 3.36, 0, 0, 0, 0, 1.32, 0.48, 0.06, [1, 1, 1], 0.32);
+      pushWreckBox('hubSubwaySign', -14.54,  -1.8,  Math.PI / 2, 0, 2.72, 0, 0, 0, 0, 1.18, 0.72, 0.06, [1, 1, 1], 0.28);
+
       // 6. 大量靜止喺各區域（尤其泳池正中央水池群聚）嘅黃色防毒衣主角複製品 (ReturnToRender / Time-Loop 主角群)
       frozenHazmats.length = 0;
       const cloneLayouts = [
@@ -5077,11 +5253,13 @@
       run.wave = waveNum; run.active = true;
       run.blackoutTimer = 0; run.nextBlackout = diff.blackoutInt; run.crowCD = 5.5; run.echoCD = 2.6;
       run.waterEchoCD = 1.8; run.radioCD = 4.2; run.radioGlitchTimer = 0;
+      run.elecBuzzCD = 1.5; run.pipeSteamCD = 3.5;
       player.breachAnim = null; player.activeSlide = null; player.stoneTimer = 0; debrisCubes.length = 0;
       player.heldProp = null; player.throwCharge = 0; player.chargingThrow = false;
       if (typeof mysteryBtn !== 'undefined') { mysteryBtn.cooldown = 0; mysteryBtn.pressAnim = 0; mysteryBtn.pressCount = 0; }
       if (typeof elevatorEvent !== 'undefined') { elevatorEvent.resolved = false; elevatorEvent.sparkCD = 0.6; }
       if (typeof a24SetEvent !== 'undefined') { a24SetEvent.cavemanRewarded = false; a24SetEvent.cavemanCD = 0; a24SetEvent.backpackFound = false; }
+      if (typeof elecEvent !== 'undefined') { elecEvent.stabilizedTimer = 0; elecEvent.sparkCD = 0.45; elecEvent.mainRewarded = false; }
       curColorTone.levelId = '';
       applyBackroomsLevel(getBackroomsLevel(player.pos), false);
       flameParticles.length = 0; scorchMarks.length = 0; waterDroplets.length = 0;
@@ -6180,6 +6358,20 @@
           }
         }
       }
+      if (typeof elecPanels !== 'undefined' && typeof elecEvent !== 'undefined') {
+        const ep = elecPanels.find(p => Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 2.65);
+        if (ep) {
+          const stTxt = elecEvent.stabilizedTimer > 0
+            ? `（已穩壓 ${elecEvent.stabilizedTimer.toFixed(0)}s）`
+            : (!elecEvent.mainRewarded ? ' (穩壓 22s +$150)' : ' (穩壓 22s)');
+          return {
+            kind: 'breaker',
+            panel: ep,
+            btnLabel: '電閘',
+            hint: `<span style="color:#facc15;">[E]</span> 拉動高壓配電箱重啟電源${stTxt}`
+          };
+        }
+      }
       return null;
     }
 
@@ -6308,6 +6500,24 @@
         updateHUD();
         return true;
       }
+      if (lm.kind === 'breaker' && typeof elecEvent !== 'undefined') {
+        elecEvent.stabilizedTimer = 22.0;
+        run.blackoutTimer = 0;
+        run.nextBlackout = Math.max(run.nextBlackout, 22.0);
+        sfx.playRelayClack(true);
+        sfx.playElectricalBuzz(0.4, true);
+        let rewardTxt = '';
+        if (!elecEvent.mainRewarded) {
+          elecEvent.mainRewarded = true;
+          run.credits += 150;
+          sfx.playKillChime();
+          rewardTxt = ' +$150';
+          addKillFeed('⚡ 重啟 [高壓配電箱] 穩定走廊燈管電力 +$150');
+        }
+        showKillRewardBanner(`⚡ 高壓總電源重啟！${rewardTxt}`, '日光燈穩壓 22 秒 · 清除停電閃爍干擾');
+        updateHUD();
+        return true;
+      }
       return false;
     }
 
@@ -6318,6 +6528,24 @@
       }
       if (typeof a24SetEvent !== 'undefined' && a24SetEvent.cavemanCD > 0) {
         a24SetEvent.cavemanCD = Math.max(0, a24SetEvent.cavemanCD - rawDt);
+      }
+      if (typeof elecEvent !== 'undefined') {
+        if (elecEvent.stabilizedTimer > 0) elecEvent.stabilizedTimer = Math.max(0, elecEvent.stabilizedTimer - rawDt);
+        elecEvent.sparkCD -= rawDt;
+        if (elecEvent.sparkCD <= 0) {
+          elecEvent.sparkCD = 1.2 + Math.random() * 1.8;
+          if (typeof elecPanels !== 'undefined') {
+            elecPanels.forEach(ep => {
+              const d = Math.hypot(ep.x - player.pos.x, ep.z - player.pos.z);
+              if (d < 16 && elecEvent.stabilizedTimer <= 0) {
+                const sp = new Vec3(ep.x - Math.sin(ep.yaw) * 0.14, 1.55, ep.z + Math.cos(ep.yaw) * 0.14);
+                for (let k = 0; k < 3; k++) {
+                  spawnFlameParticle(sp, new Vec3((Math.random() - 0.5) * 2.2, 0.5 + Math.random() * 1.8, (Math.random() - 0.5) * 2.2), 'ember', 0.035, 0.28);
+                }
+              }
+            });
+          }
+        }
       }
       if (typeof elevatorEvent !== 'undefined' && !elevatorEvent.resolved) {
         elevatorEvent.sparkCD -= rawDt;
@@ -6381,14 +6609,50 @@
         }
       }
 
-      // 停電閃爍 & 後室陰森環境音效計時器
+      // 停電閃爍 & 後室陰森環境音效計時器 (含電流蜂鳴、故障放電與管道蒸氣)
+      const isStabPower = (typeof elecEvent !== 'undefined' && elecEvent.stabilizedTimer > 0);
       run.nextBlackout -= rawDt;
       if (run.nextBlackout <= 0) {
-        run.blackoutTimer = 2.0 + Math.random() * 1.8;
-        run.nextBlackout = 18 + Math.random() * 14;
-        sfx.playEerieCreak();
+        if (isStabPower) {
+          run.nextBlackout = 6.0;
+        } else {
+          run.blackoutTimer = 2.0 + Math.random() * 1.8;
+          run.nextBlackout = 18 + Math.random() * 14;
+          sfx.playRelayClack(false);
+          sfx.playElectricalBuzz(2.8, false);
+          sfx.playEerieCreak();
+        }
       }
       if (run.blackoutTimer > 0) run.blackoutTimer = Math.max(0, run.blackoutTimer - rawDt);
+
+      // 計算最近光管及配電箱距離，驅動高壓電流嗡響及電弧劈啪聲
+      let nearTubeDist = 12, nearPanelDist = 16;
+      for (let i = 0; i < lights.length; i++) {
+        const L = lights[i];
+        const d = Math.hypot(L.x - player.pos.x, L.z - player.pos.z);
+        if (d < nearTubeDist) nearTubeDist = d;
+      }
+      if (typeof elecPanels !== 'undefined') {
+        for (let i = 0; i < elecPanels.length; i++) {
+          const d = Math.hypot(elecPanels[i].x - player.pos.x, elecPanels[i].z - player.pos.z);
+          if (d < nearPanelDist) nearPanelDist = d;
+        }
+      }
+      run.elecBuzzCD -= rawDt * (nearPanelDist < 6.0 || run.blackoutTimer > 0 ? 2.1 : 1.0);
+      if (run.elecBuzzCD <= 0) {
+        run.elecBuzzCD = 3.2 + Math.random() * 4.5;
+        const dSpark = Math.min(nearPanelDist, Math.hypot(player.pos.x - 2.6, player.pos.z + 7.8));
+        if (dSpark < 14 || run.blackoutTimer > 0) {
+          sfx.playElectricalBuzz(dSpark, false);
+        }
+      }
+      if (player.pos.x < -14) {
+        run.pipeSteamCD -= rawDt;
+        if (run.pipeSteamCD <= 0) {
+          run.pipeSteamCD = 4.5 + Math.random() * 5.0;
+          sfx.playPipeSteamHiss(3.5 + Math.random() * 4.5);
+        }
+      }
 
       run.ambientCD -= rawDt;
       if (run.ambientCD <= 0) {
@@ -6540,7 +6804,13 @@
         sfx.playWaterSplash(0.24);
         player.wasInPool = player.inPool;
       }
-      sfx.updateHum(player.inPool, isPaused);
+      sfx.updateHum(player.inPool, isPaused, {
+        levelId: getBackroomsLevel(player.pos).id,
+        tubeDist: nearTubeDist,
+        panelDist: nearPanelDist,
+        blackout: run.blackoutTimer > 0,
+        boosted: isStabPower
+      });
       const groundLevel = player.inPool ? -0.35 : 0;
 
       const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
@@ -7988,6 +8258,27 @@
           drawBox(mProj, mView, tex.white,    Mat4.fromYXZ(bx, 0.45 + bobY, bz, 0.08, 0.35, 0, 0.14, 0.05, 0.05), [0.96, 0.78, 0.18], 1, 0.55);
         }
       }
+
+      // 7. 「ROEaPaSSQRc 高壓配電箱警示燈・重電閘刀 & 垂吊閃爍故障燈管」
+      if (typeof elecPanels !== 'undefined' && typeof elecEvent !== 'undefined') {
+        const isStab = elecEvent.stabilizedTimer > 0;
+        elecPanels.forEach((ep, idx) => {
+          const blink = isStab ? 0.92 : (Math.sin(elapsedTime * 16 + idx * 2.1) > 0 ? 0.95 : 0.14);
+          const col = isStab ? [0.22, 0.96, 0.48] : (ep.isMain ? [0.98, 0.25, 0.16] : [0.98, 0.65, 0.14]);
+          const ledM = Mat4.multiply(Mat4.fromYXZ(ep.x, 1.72, ep.z, 0, ep.yaw, 0), Mat4.fromYXZ(0, 0, 0.13, 0, 0, 0, 0.12, 0.08, 0.04));
+          drawBox(mProj, mView, tex.white, ledM, col, 1, blink);
+          if (ep.isMain) {
+            const lPitch = isStab ? -0.45 : 0.45;
+            const lvM = Mat4.multiply(Mat4.fromYXZ(ep.x, 1.38, ep.z, 0, ep.yaw, 0), Mat4.fromYXZ(0.45, 0, 0.14, lPitch, 0, 0, 0.06, 0.24, 0.06));
+            drawBox(mProj, mView, tex.white, lvM, isStab ? [0.96, 0.85, 0.22] : [0.85, 0.20, 0.18], 1, 0.25);
+          }
+        });
+      }
+      // Level 0 北區通道口半懸吊垂墜故障光管 (x = 2.6, y = 3.85, z = -7.8)
+      const hangFl = Math.sin(elapsedTime * 29) * Math.cos(elapsedTime * 47) > 0.35 ? 0.12 : 0.92;
+      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(1.9, 3.96, -7.8, 0, 0, 0, 0.02, 0.38, 0.02), [0.16, 0.16, 0.18], 1, 0);
+      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(2.6, 3.74, -7.8, 0, 0, 0.22, 1.65, 0.07, 0.14), [0.22, 0.24, 0.28], 1, 0);
+      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(2.6, 3.69, -7.8, 0, 0, 0.22, 1.56, 0.055, 0.09), [0.96 * hangFl + 0.12, 0.88 * hangFl + 0.12, 0.54 * hangFl + 0.08], 1, hangFl);
     }
 
     function drawViewmodelsAndLegs(mProj) {
@@ -8106,8 +8397,9 @@
       }
       curColorTone.fogDens += (tgtLvl.fogDens - curColorTone.fogDens) * tLerp;
 
-      // 陰森環境光 + 停電驟暗壓迫感
-      const surge = run.blackoutTimer > 0 ? (0.14 + Math.max(0, Math.sin(elapsedTime * 42)) * 0.28) : 1.0;
+      // 陰森環境光 + 停電驟暗壓迫感（重啟主配電箱後短暫強效穩壓增亮）
+      const stabBoost = (typeof elecEvent !== 'undefined' && elecEvent.stabilizedTimer > 0) ? 1.24 : 1.0;
+      const surge = run.blackoutTimer > 0 ? (0.14 + Math.max(0, Math.sin(elapsedTime * 42)) * 0.28) : stabBoost;
       gl.clearColor(curColorTone.clear[0] * surge, curColorTone.clear[1] * surge, curColorTone.clear[2] * surge, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
@@ -8199,10 +8491,13 @@
       bindBox(gl, unitBox);
       gl.uniform1f(loc.uIsPoolArea, 0);
 
-      // 動態閃爍/熄滅嘅天花板光管實體
+      // 動態閃爍/熄滅嘅天花板光管實體連金屬燈罩框架
       lights.forEach((L, i) => {
         const fb = tubeBright[i] !== undefined ? tubeBright[i] : 1;
-        const m = Mat4.fromYXZ(L.x, L.tubeY + 0.04, L.z, 0, 0, 0, L.tubeW, 0.08, L.tubeD);
+        const tilt = L.flicker > 0.78 ? 0.11 : 0;
+        const dy = L.flicker > 0.78 ? -0.10 : 0;
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(L.x, L.tubeY + 0.08 + dy, L.z, 0, 0, tilt, L.tubeW + 0.12, 0.05, L.tubeD + 0.10), [0.22, 0.24, 0.27], 1, 0);
+        const m = Mat4.fromYXZ(L.x, L.tubeY + 0.03 + dy, L.z, 0, 0, tilt, L.tubeW, 0.075, L.tubeD);
         drawBox(mProj, mView, tex.white, m, [L.r * (0.2 + 0.9 * fb), L.g * (0.2 + 0.9 * fb), L.b * (0.2 + 0.9 * fb)], 1, fb > 0.25 ? 0.95 : 0.15);
       });
 
@@ -8446,6 +8741,12 @@
           ctx.fillStyle = '#38bdf8';
           ctx.fillRect(toX(a24SetEvent.bx) - 2.2, toY(a24SetEvent.bz) - 2.2, 4.4, 4.4);
         }
+      }
+      if (typeof elecPanels !== 'undefined') {
+        ctx.fillStyle = (typeof elecEvent !== 'undefined' && elecEvent.stabilizedTimer > 0) ? '#22c55e' : '#f97316';
+        elecPanels.forEach(ep => {
+          ctx.fillRect(toX(ep.x) - 2.0, toY(ep.z) - 2.0, 4.0, 4.0);
+        });
       }
       armyFlags.forEach(f => {
         const fx = toX(f.x), fy = toY(f.z);
