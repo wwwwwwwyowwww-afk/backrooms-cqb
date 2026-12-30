@@ -1724,11 +1724,11 @@
       }
       playSplash() {
         if (!this.ctx || config.sfxVolume <= 0) return;
-        const now = this.ctx.currentTime;
-        const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.11);
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
+        const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.14);
         const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(920, now);
-        const g = this.ctx.createGain(); g.gain.setValueAtTime(this.v(0.08), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-        n.connect(f).connect(g).connect(this.ctx.destination); n.start(now);
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(this.v(0.09), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        n.connect(f).connect(g).connect(out); n.start(now);
       }
       playHit(isHead = false) {
         if (!this.ctx || config.sfxVolume <= 0) return;
@@ -1772,21 +1772,125 @@
       }
       playWaterSplash(vol = 0.22) {
         if (!this.ctx || config.sfxVolume <= 0) return;
-        const now = this.ctx.currentTime;
-        const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.28);
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
+        const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.32);
         const f = this.ctx.createBiquadFilter(); f.type = 'bandpass';
-        f.frequency.setValueAtTime(1350, now); f.frequency.exponentialRampToValueAtTime(420, now + 0.26);
-        const g = this.ctx.createGain(); g.gain.setValueAtTime(this.v(vol), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-        n.connect(f).connect(g).connect(this.ctx.destination); n.start(now);
+        f.frequency.setValueAtTime(1350, now); f.frequency.exponentialRampToValueAtTime(380, now + 0.30);
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(this.v(vol), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        n.connect(f).connect(g).connect(out); n.start(now);
       }
       playPoolDrip() {
         if (!this.ctx || config.sfxVolume <= 0) return;
         const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
-        const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
-        const base = 980 + Math.random() * 520;
-        osc.type = 'sine'; osc.frequency.setValueAtTime(base, now); osc.frequency.exponentialRampToValueAtTime(base * 1.65, now + 0.08);
-        g.gain.setValueAtTime(this.v(0.06), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-        osc.connect(g).connect(out); osc.start(now); osc.stop(now + 0.24);
+        const count = Math.random() < 0.45 ? 2 : 1;
+        for (let i = 0; i < count; i++) {
+          const t0 = now + i * (0.12 + Math.random() * 0.14);
+          const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+          const base = 920 + Math.random() * 640;
+          osc.type = 'sine'; osc.frequency.setValueAtTime(base, t0); osc.frequency.exponentialRampToValueAtTime(base * 1.75, t0 + 0.085);
+          g.gain.setValueAtTime(this.v(i === 0 ? 0.085 : 0.055), t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24);
+          osc.connect(g).connect(out); osc.start(t0); osc.stop(t0 + 0.26);
+        }
+      }
+      playLiminalWaterEcho(zone = 'distant') {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
+        const gainScale = zone === 'pool' ? 1.0 : 0.56;
+        const roll = Math.random();
+        if (roll < 0.42) {
+          // 連串空曠迴盪水滴聲（遠近交替）
+          const drops = zone === 'pool' ? 4 : 3;
+          for (let i = 0; i < drops; i++) {
+            const t0 = now + i * (0.18 + Math.random() * 0.22);
+            const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+            const f0 = 780 + Math.random() * 720;
+            osc.type = 'sine'; osc.frequency.setValueAtTime(f0, t0); osc.frequency.exponentialRampToValueAtTime(f0 * 1.85, t0 + 0.09);
+            g.gain.setValueAtTime(this.v(0.075 * gainScale), t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24);
+            osc.connect(g).connect(out); osc.start(t0); osc.stop(t0 + 0.26);
+          }
+        } else if (roll < 0.78) {
+          // 泳池水面輕拍瓷磚回音 (Soft Pool Lapping Wave)
+          const n = this.ctx.createBufferSource(); n.buffer = this.noise(1.15);
+          const lp = this.ctx.createBiquadFilter(); lp.type = 'bandpass'; lp.Q.setValueAtTime(2.6, now);
+          lp.frequency.setValueAtTime(340, now);
+          lp.frequency.linearRampToValueAtTime(780, now + 0.45);
+          lp.frequency.linearRampToValueAtTime(260, now + 1.10);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(this.v(0.095 * gainScale), now + 0.32);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 1.12);
+          n.connect(lp).connect(g).connect(out); n.start(now);
+        } else {
+          // 黑暗深處水管流水滲漏咕嚕回音
+          const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.95);
+          const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.setValueAtTime(6.0, now);
+          bp.frequency.setValueAtTime(240, now);
+          bp.frequency.linearRampToValueAtTime(520, now + 0.42);
+          bp.frequency.linearRampToValueAtTime(190, now + 0.90);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(this.v(0.08 * gainScale), now + 0.22);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.94);
+          n.connect(bp).connect(g).connect(out); n.start(now);
+        }
+      }
+      playRadioStatic(intensity = 1.0) {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
+        const dur = 0.85 + Math.random() * 0.85;
+        const sc = Math.min(1.4, Math.max(0.5, intensity));
+
+        // 1. 對講機／收音機開關 Squelch 喀嚓起音
+        const sq = this.ctx.createBufferSource(); sq.buffer = this.noise(0.045);
+        const sqHP = this.ctx.createBiquadFilter(); sqHP.type = 'highpass'; sqHP.frequency.setValueAtTime(1900, now);
+        const sqG = this.ctx.createGain(); sqG.gain.setValueAtTime(this.v(0.14 * sc), now); sqG.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        sq.connect(sqHP).connect(sqG).connect(out); sq.start(now);
+
+        // 2. 斷續訊號不良沙沙白噪音 (Chopper-gated Bandpass Static)
+        const n = this.ctx.createBufferSource(); n.buffer = this.noise(dur);
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.setValueAtTime(1.8, now);
+        bp.frequency.setValueAtTime(1650 + Math.random() * 900, now);
+        bp.frequency.linearRampToValueAtTime(1100 + Math.random() * 1400, now + dur * 0.6);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.001, now);
+        const chops = 5 + Math.floor(Math.random() * 5);
+        for (let i = 0; i < chops; i++) {
+          const t = now + 0.04 + (i / chops) * (dur - 0.1);
+          const pk = (Math.random() < 0.35 ? 0.015 : (0.08 + Math.random() * 0.06)) * sc;
+          g.gain.linearRampToValueAtTime(this.v(pk), t);
+        }
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        n.connect(bp).connect(g).connect(out); n.start(now);
+
+        // 3. 收音機無訊號偏移高頻嘯叫 + 斷續變調雜訊干擾音
+        const car = this.ctx.createOscillator(), carG = this.ctx.createGain();
+        car.type = 'sine';
+        const cf = 1350 + Math.random() * 950;
+        car.frequency.setValueAtTime(cf, now + 0.05);
+        car.frequency.linearRampToValueAtTime(cf * (0.72 + Math.random() * 0.52), now + dur * 0.75);
+        carG.gain.setValueAtTime(0.001, now);
+        carG.gain.linearRampToValueAtTime(this.v(0.022 * sc), now + 0.18);
+        carG.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.85);
+        car.connect(carG).connect(out); car.start(now + 0.05); car.stop(now + dur);
+
+        // 4. 模糊不清嘅雜訊殘響人聲調變 (Unintelligible Muffled Voice Burst)
+        if (Math.random() < 0.7) {
+          const vOsc = this.ctx.createOscillator(), vF = this.ctx.createBiquadFilter(), vG = this.ctx.createGain();
+          vOsc.type = 'sawtooth'; vOsc.frequency.setValueAtTime(115 + Math.random() * 55, now + 0.12);
+          vF.type = 'bandpass'; vF.Q.setValueAtTime(4.5, now + 0.12);
+          vF.frequency.setValueAtTime(750, now + 0.12);
+          vF.frequency.linearRampToValueAtTime(1450, now + 0.36);
+          vF.frequency.linearRampToValueAtTime(620, now + 0.62);
+          vG.gain.setValueAtTime(0.001, now + 0.12);
+          vG.gain.linearRampToValueAtTime(this.v(0.032 * sc), now + 0.24);
+          vG.gain.exponentialRampToValueAtTime(0.001, now + Math.min(dur - 0.05, 0.75));
+          vOsc.connect(vF).connect(vG).connect(out); vOsc.start(now + 0.12); vOsc.stop(now + dur);
+        }
+
+        // 5. 收音機收尾消音咔嗒聲
+        const sq2 = this.ctx.createBufferSource(); sq2.buffer = this.noise(0.035);
+        const sqG2 = this.ctx.createGain(); sqG2.gain.setValueAtTime(this.v(0.09 * sc), now + dur - 0.04); sqG2.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        sq2.connect(sqHP).connect(sqG2).connect(out); sq2.start(now + Math.max(0.05, dur - 0.04));
       }
       playEerieCreak() {
         if (!this.ctx || config.sfxVolume <= 0) return;
@@ -1841,6 +1945,29 @@
             osc.type = 'sine'; osc.frequency.setValueAtTime(175, t0); osc.frequency.exponentialRampToValueAtTime(58, t0 + 0.09);
             g.gain.setValueAtTime(this.v(0.16), t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
             osc.connect(g).connect(out); osc.start(t0); osc.stop(t0 + 0.12);
+          });
+        } else if (kind === 'steps') {
+          // 空曠陌生通道遠處傳來嘅緩慢迴盪腳步聲
+          [0, 0.44, 0.88, 1.34].forEach(off => {
+            const t0 = now + off;
+            const o = this.ctx.createOscillator(), n = this.ctx.createBufferSource();
+            n.buffer = this.noise(0.06);
+            const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(480, t0);
+            const g = this.ctx.createGain();
+            o.type = 'sine'; o.frequency.setValueAtTime(115, t0); o.frequency.exponentialRampToValueAtTime(42, t0 + 0.07);
+            g.gain.setValueAtTime(this.v(0.095), t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.09);
+            o.connect(g); n.connect(lp).connect(g); g.connect(out);
+            o.start(t0); n.start(t0); o.stop(t0 + 0.10);
+          });
+        } else if (kind === 'clang') {
+          // 遠處冷冽空洞金屬管線回音震鳴
+          [286, 442].forEach((fr, idx) => {
+            const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+            o.type = idx === 0 ? 'triangle' : 'sine';
+            o.frequency.setValueAtTime(fr, now);
+            o.frequency.exponentialRampToValueAtTime(fr * 0.94, now + 0.75);
+            g.gain.setValueAtTime(this.v(0.065), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.82);
+            o.connect(g).connect(out); o.start(now); o.stop(now + 0.84);
           });
         } else if (kind === 'clown') {
           // 詭異扭曲八音盒與空洞小丑冷笑回音
@@ -2131,23 +2258,26 @@
           delayLP.connect(delayOut).connect(this.bgmRevGain || this.bgmFilter);
         }
 
-        // 獨立恐怖走廊回音匯流排 (雀聲、耳語、敲牆、小丑笑聲與滴水回音)
+        // 獨立恐怖深層空間回音匯流排 (水聲、水池拍岸、收音機干擾、腳步、雀聲與走廊耳語回音)
         this.sfxEcho = ctx.createGain();
         this.sfxEcho.gain.setValueAtTime(1.0, now);
-        const echoDry = ctx.createGain(); echoDry.gain.setValueAtTime(0.68, now);
+        const echoDry = ctx.createGain(); echoDry.gain.setValueAtTime(0.62, now);
         this.sfxEcho.connect(echoDry).connect(ctx.destination);
         if (ctx.createDelay) {
-          const eD1 = ctx.createDelay(1.0); eD1.delayTime.setValueAtTime(0.24, now);
-          const eD2 = ctx.createDelay(1.0); eD2.delayTime.setValueAtTime(0.49, now);
-          const eLP = ctx.createBiquadFilter(); eLP.type = 'lowpass'; eLP.frequency.setValueAtTime(1150, now);
-          const eFB = ctx.createGain(); eFB.gain.setValueAtTime(0.44, now);
-          const eWet = ctx.createGain(); eWet.gain.setValueAtTime(0.58, now);
+          const eD1 = ctx.createDelay(1.5); eD1.delayTime.setValueAtTime(0.24, now);
+          const eD2 = ctx.createDelay(1.5); eD2.delayTime.setValueAtTime(0.53, now);
+          const eD3 = ctx.createDelay(1.5); eD3.delayTime.setValueAtTime(0.89, now);
+          const eLP = ctx.createBiquadFilter(); eLP.type = 'lowpass'; eLP.frequency.setValueAtTime(1280, now);
+          const eFB = ctx.createGain(); eFB.gain.setValueAtTime(0.56, now);
+          const eWet = ctx.createGain(); eWet.gain.setValueAtTime(0.78, now);
           this.sfxEcho.connect(eD1);
           eD1.connect(eLP);
           eLP.connect(eD2);
-          eD2.connect(eFB).connect(eD1);
+          eD2.connect(eD3);
+          eD3.connect(eFB).connect(eD1);
           eLP.connect(eWet).connect(ctx.destination);
           eD2.connect(eWet);
+          eD3.connect(eWet);
         }
 
         // 底層 1：溫暖又沉重嘅低頻記憶底音 (Sub Bass Bed)
@@ -3298,24 +3428,28 @@
       const tex = {};
       tex.white = makeTex(gl, 16, ctx => { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 16, 16); }, true);
 
-      // Level 0 Mono-Yellow Wallpaper with retro arrows/diamonds + damp base
+      // Level 0 Mono-Yellow Wallpaper with hypnotic repeating retro arrows/diamonds + damp base
       tex.yellowWall = makeTex(gl, 256, (ctx, s) => {
         ctx.fillStyle = '#d3be62'; ctx.fillRect(0, 0, s, s);
-        for (let x = 0; x < s; x += 32) {
-          ctx.fillStyle = '#c4ad50'; ctx.fillRect(x, 0, 6, s);
-          ctx.fillStyle = '#dec970'; ctx.fillRect(x + 14, 0, 4, s);
-          for (let y = 0; y < s; y += 32) {
-            ctx.fillStyle = 'rgba(155, 134, 52, 0.28)';
-            ctx.fillRect(x + 10, y + 8, 10, 10);
-            ctx.fillStyle = 'rgba(235, 220, 145, 0.24)';
-            ctx.fillRect(x + 12, y + 10, 6, 6);
+        for (let x = 0; x < s; x += 24) {
+          ctx.fillStyle = '#c1aa4d'; ctx.fillRect(x, 0, 5, s);
+          ctx.fillStyle = '#dec970'; ctx.fillRect(x + 11, 0, 3, s);
+          for (let y = 0; y < s; y += 24) {
+            ctx.fillStyle = 'rgba(148, 128, 46, 0.30)';
+            ctx.fillRect(x + 8, y + 6, 8, 9);
+            ctx.fillStyle = 'rgba(238, 224, 152, 0.25)';
+            ctx.fillRect(x + 10, y + 8, 4, 5);
+            ctx.fillStyle = 'rgba(120, 102, 34, 0.16)';
+            ctx.fillRect(x + 4, y + 18, 2, 4);
           }
         }
+        ctx.fillStyle = 'rgba(65, 56, 20, 0.22)';
+        ctx.fillRect(0, 0, 2, s); ctx.fillRect(128, 0, 2, s);
         for (let i = 0; i < 650; i++) {
           ctx.fillStyle = 'rgba(90,78,30,0.06)';
           ctx.fillRect(Math.random() * s, Math.random() * s, 3, 3);
         }
-        ctx.fillStyle = 'rgba(72, 62, 26, 0.35)';
+        ctx.fillStyle = 'rgba(72, 62, 26, 0.40)';
         ctx.fillRect(0, s - 16, s, 16);
       });
 
@@ -3342,18 +3476,22 @@
         }
       });
 
-      // Poolrooms Level 37 Ceramic Grid Tiles
+      // Poolrooms Level 37 Ceramic Grid Tiles (增加重複泳池裝飾條紋與地漏幾何感)
       tex.poolTile = makeTex(gl, 128, (ctx, s) => {
         ctx.fillStyle = '#e4f0f2'; ctx.fillRect(0, 0, s, s);
         for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
-          ctx.fillStyle = (x + y) % 2 === 0 ? '#ecf6f7' : '#dcecee';
+          ctx.fillStyle = (x + y) % 2 === 0 ? '#ecf6f7' : '#d6ebee';
           ctx.fillRect(x * 32 + 2, y * 32 + 2, 28, 28);
         }
-        ctx.strokeStyle = '#7db8c2'; ctx.lineWidth = 2;
+        ctx.fillStyle = 'rgba(20, 148, 168, 0.28)';
+        ctx.fillRect(0, 0, s, 6); ctx.fillRect(0, s - 6, s, 6);
+        ctx.strokeStyle = '#72b1bc'; ctx.lineWidth = 2;
         for (let i = 0; i <= 4; i++) {
           ctx.beginPath(); ctx.moveTo(i * 32, 0); ctx.lineTo(i * 32, s); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(0, i * 32); ctx.lineTo(s, i * 32); ctx.stroke();
         }
+        ctx.fillStyle = 'rgba(30, 80, 96, 0.22)';
+        ctx.fillRect(60, 60, 8, 8);
       });
 
       // Pool Water Caustics
@@ -3385,6 +3523,40 @@
         ctx.fillStyle = '#eab308'; ctx.fillRect(10, 62, s - 20, 10);
         ctx.fillStyle = '#a1a1aa'; ctx.fillRect(96, 54, 12, 26);
       }, true);
+
+      // 懸疑重複貼圖 1：成排複製空洞假門 (Repeated Faux Backrooms Office Doors)
+      tex.fakeDoorRepeat = makeTex(gl, 128, (ctx, s) => {
+        ctx.fillStyle = '#bca74d'; ctx.fillRect(0, 0, s, s);
+        for (let d = 0; d < 2; d++) {
+          const x0 = d * 64 + 6;
+          ctx.fillStyle = '#3b2c1b'; ctx.fillRect(x0 - 3, 6, 56, s - 6);
+          ctx.fillStyle = '#59422a'; ctx.fillRect(x0, 10, 50, s - 10);
+          ctx.fillStyle = '#18181b'; ctx.fillRect(x0 + 10, 22, 30, 26);
+          ctx.fillStyle = 'rgba(234,179,8,0.45)'; ctx.fillRect(x0 + 17, 56, 16, 7);
+          ctx.fillStyle = '#eab308'; ctx.fillRect(x0 + 5, 76, 40, 4);
+          ctx.fillStyle = '#a1a1aa'; ctx.fillRect(x0 + 38, 72, 6, 12);
+          ctx.fillStyle = '#09090b'; ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center';
+          ctx.fillText('101', x0 + 25, 62);
+        }
+        ctx.fillStyle = 'rgba(55,48,18,0.45)'; ctx.fillRect(0, s - 10, s, 10);
+      });
+
+      // 懸疑重複貼圖 2：詭異重複記憶警示牌與無盡廊道符號 (Repeated Liminal Archive Motif)
+      tex.liminalMotif = makeTex(gl, 128, (ctx, s) => {
+        ctx.fillStyle = 'rgba(32, 36, 40, 0.88)'; ctx.fillRect(0, 0, s, s);
+        for (let k = 0; k < 2; k++) {
+          const bx = k * 64 + 4;
+          ctx.fillStyle = '#d4c36a'; ctx.fillRect(bx, 12, 56, 98);
+          ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3; ctx.strokeRect(bx + 2, 14, 52, 94);
+          ctx.fillStyle = '#18181b'; ctx.fillRect(bx + 14, 24, 28, 34);
+          ctx.fillStyle = '#a16207'; ctx.fillRect(bx + 18, 28, 20, 26);
+          ctx.fillStyle = '#0f172a'; ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center';
+          ctx.fillText('NO EXIT', bx + 28, 72);
+          ctx.fillStyle = '#7f1d1d'; ctx.fillText('SIGNAL?', bx + 28, 84);
+          ctx.fillStyle = '#18181b'; ctx.fillRect(bx + 10, 92, 36, 5);
+        }
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, s, 8); ctx.fillRect(0, s - 8, s, 8);
+      });
 
       // -------- MINECRAFT PIXEL ART FACES & BODIES (64x64 NEAREST) --------
       const px = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x * 8, y * 8, w * 8, h * 8); };
@@ -3928,11 +4100,13 @@
     ];
     const elevatorEvent = { x: 13.4, z: -15.5, bx: 12.2, bz: -15.3, resolved: false, sparkCD: 0.6 };
     const waterRipple = { x: 25, z: 15, age: 8.0, amp: 0.0 };
+    const frozenHazmats = [];
 
     const run = {
       wave: 1, active: false, kills: 0, streak: 0, lastKillTime: 0,
       credits: 350, dmgLv: 0, relLv: 0, armLv: 0, breachSlowMo: 0, scareCD: 0,
-      blackoutTimer: 0, nextBlackout: 18, ambientCD: 4.5, heartCD: 0, crowCD: 6.5, echoCD: 3.5
+      blackoutTimer: 0, nextBlackout: 18, ambientCD: 4.5, heartCD: 0, crowCD: 6.5, echoCD: 2.8,
+      waterEchoCD: 2.2, radioCD: 5.5, radioGlitchTimer: 0
     };
 
     const player = {
@@ -3971,7 +4145,8 @@
 
       const batches = {
         yellowWall: [], carpet: [], ceiling: [],
-        poolTile: [], tunnel: [], pipe: []
+        poolTile: [], tunnel: [], pipe: [],
+        fakeDoorRepeat: [], liminalMotif: []
       };
       const waterVerts = [];
 
@@ -4085,6 +4260,18 @@
       addStatic('yellowWall', -18, 0, 26, 9, H, 0.8, true, '#475569');
       addStatic('yellowWall', -18, 0, -24, 9, H, 0.8, true, '#475569');
 
+      // --- 懸疑重複貼圖牆面（成排複製假門廊道＋重複泳池／管道警示圖騰） ---
+      addStatic('fakeDoorRepeat',  0,    0, -35.46, 24.0, 2.75, 0.06, false, '#ca8a04', 2.4);
+      addStatic('fakeDoorRepeat', -13.56, 0, -24.0, 0.06, 2.70, 18.0, false, '#ca8a04', 2.2);
+      addStatic('fakeDoorRepeat',  0,    0,  17.56, 11.2, 2.70, 0.06, false, '#ca8a04', 2.2);
+      addStatic('fakeDoorRepeat',  0,    0,  35.46, 22.0, 2.75, 0.06, false, '#ca8a04', 2.4);
+      addStatic('liminalMotif',   -7.8,  0, -11.55, 11.0, 2.2,  0.06, false, '#ca8a04', 2.4);
+      addStatic('liminalMotif',    7.8,  0, -11.55, 11.0, 2.2,  0.06, false, '#ca8a04', 2.4);
+      addStatic('liminalMotif',   35.46, 0.3, 0,    0.06, 2.6, 46.0, false, '#0ea5e9', 2.6);
+      addStatic('liminalMotif',   14.44, 0.6, -18.0, 0.06, 2.2, 20.0, false, '#0891b2', 2.5);
+      addStatic('liminalMotif',   14.44, 0.6,  18.0, 0.06, 2.2, 20.0, false, '#0891b2', 2.5);
+      addStatic('liminalMotif',  -35.46, 0.5, 0,    0.06, 2.4, 52.0, false, '#475569', 2.8);
+
       // --- 後室燈光與故障閃爍燈管（陰暗對比更強烈） ---
       // Level 0 昏黃日光燈
       addFluo(0, 4.1, 0, 1.8, 0.45, [0.78, 0.72, 0.44], 0.25);
@@ -4100,12 +4287,14 @@
 
       const gl = gfx.gl;
       mapBatches = [
-        { tex: tex.yellowWall, tint: [1, 1, 1], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.yellowWall) },
-        { tex: tex.carpet,     tint: [1, 1, 1], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.carpet) },
-        { tex: tex.ceiling,    tint: [1, 1, 1], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.ceiling) },
-        { tex: tex.poolTile,   tint: [1, 1, 1], em: 0, isPool: 1, buf: createBatchBuffer(gl, batches.poolTile) },
-        { tex: tex.tunnel,     tint: [1, 1, 1], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.tunnel) },
-        { tex: tex.white,      tint: [0.46, 0.50, 0.55], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.pipe) }
+        { tex: tex.yellowWall,     tint: [1, 1, 1], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.yellowWall) },
+        { tex: tex.carpet,         tint: [1, 1, 1], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.carpet) },
+        { tex: tex.ceiling,        tint: [1, 1, 1], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.ceiling) },
+        { tex: tex.poolTile,       tint: [1, 1, 1], em: 0, isPool: 1, buf: createBatchBuffer(gl, batches.poolTile) },
+        { tex: tex.tunnel,         tint: [1, 1, 1], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.tunnel) },
+        { tex: tex.fakeDoorRepeat, tint: [1, 1, 1], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.fakeDoorRepeat) },
+        { tex: tex.liminalMotif,   tint: [1, 1, 1], em: 0.04, isPool: 0, buf: createBatchBuffer(gl, batches.liminalMotif) },
+        { tex: tex.white,          tint: [0.46, 0.50, 0.55], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.pipe) }
       ];
       waterBatch = createBatchBuffer(gl, waterVerts);
 
@@ -4283,6 +4472,47 @@
       addBrokenSofa(-9.5, -8.0, 2.15, [0.68, 0.56, 0.46]);
       addBrokenSofa(3.2, 22.5, -0.45, [0.58, 0.64, 0.56]);
       addBrokenTableTV(-4.8, 22.0, 0.28);
+
+      // 6. 大量靜止喺各區域（尤其泳池正中央水池群聚）嘅黃色防毒衣主角複製品 (ReturnToRender / Time-Loop 主角群)
+      frozenHazmats.length = 0;
+      const cloneLayouts = [
+        // Level 37 北側大水池正中央（站立於半腰深冷青水池中）
+        { x: 25.4, y: -0.45, z: -14.8, yaw:  0.90, inPool: true, flickerLamp: true, headTiltZ: 0.08, lArmRx: 0.12, rArmRx: 0.08 },
+        { x: 26.9, y: -0.45, z: -15.6, yaw:  1.45, inPool: true, lArmRx: 0.42, rArmRx: 0.14 },
+        { x: 24.6, y: -0.45, z: -16.8, yaw: -0.35, inPool: true, headTiltZ: -0.14, headPitch: 0.06 },
+        { x: 27.8, y: -0.45, z: -13.9, yaw:  2.10, inPool: true, torsoRx: 0.07 },
+        { x: 23.8, y: -0.45, z: -13.6, yaw:  0.55, inPool: true, tint: [0.94, 0.94, 0.90] },
+        { x: 29.2, y: -0.45, z: -17.5, yaw: -1.80, inPool: true, headPitch: -0.26 },
+        { x: 26.2, y: -0.45, z: -19.2, yaw:  3.10, inPool: true, lArmRx: 0.08, rArmRx: 0.72 },
+        // Level 37 南側大水池正中央群聚
+        { x: 24.5, y: -0.45, z:  13.8, yaw: -2.40, inPool: true, flickerLamp: true, headTiltZ: 0.12 },
+        { x: 26.2, y: -0.45, z:  14.6, yaw:  1.90, inPool: true, lArmRx: 0.24 },
+        { x: 23.9, y: -0.45, z:  16.0, yaw:  0.15, inPool: true, headPitch: 0.18 },
+        { x: 27.4, y: -0.45, z:  16.8, yaw: -1.20, inPool: true, tint: [0.95, 0.94, 0.90] },
+        { x: 25.2, y: -0.45, z:  18.2, yaw:  2.80, inPool: true, headTiltZ: -0.11 },
+        { x: 28.5, y: -0.45, z:  12.6, yaw:  1.05, inPool: true, rArmRx: 0.85 },
+        // 泳池走道岸邊注視水面
+        { x: 29.6, y: 0.0,   z: -3.2,  yaw: -0.80, headPitch: -0.35 },
+        { x: 29.4, y: 0.0,   z:  3.6,  yaw: -2.30, headPitch: -0.32, flickerLamp: true },
+        // Level 0 黃牆大廳邊角與破損臥室／北區暗房集群
+        { x: -9.2, y: 0.0,   z: -9.8,  yaw: -0.65, headTiltZ: 0.10 },
+        { x: 11.8, y: 0.0,   z: -9.4,  yaw:  0.72, flickerLamp: true },
+        { x: 10.6, y: 0.0,   z:  8.8,  yaw:  2.45 },
+        { x: -9.4, y: 0.0,   z: -21.5, yaw:  3.10, headTiltZ: -0.12 },
+        { x: -8.1, y: 0.0,   z: -22.2, yaw: -2.95, tint: [0.93, 0.92, 0.88] },
+        { x: -10.2, y: 0.0,  z: -23.1, yaw:  0.25, flickerLamp: true },
+        { x: -2.8, y: 0.0,   z: -33.2, yaw:  0.05, headPitch: 0.12 },
+        // Level 2 維修管道隧道（等距站立於紅燈通道中央）
+        { x: -24.2, y: 0.0,  z: -17.5, yaw:  0.00 },
+        { x: -24.2, y: 0.0,  z: -6.5,  yaw:  3.14, flickerLamp: true, headTiltZ: 0.09 },
+        { x: -24.2, y: 0.0,  z:  7.5,  yaw:  3.14 },
+        { x: -24.2, y: 0.0,  z:  21.0, yaw:  0.00, headPitch: -0.22 },
+        // 南區暗黑隔間迷宮
+        { x:  4.2, y: 0.0,   z:  22.8, yaw:  1.57, headTiltZ: 0.12 },
+        { x:  5.6, y: 0.0,   z:  23.6, yaw:  1.48 },
+        { x:  3.8, y: 0.0,   z:  32.5, yaw:  3.10, flickerLamp: true }
+      ];
+      cloneLayouts.forEach((c, id) => frozenHazmats.push({ id, ...c }));
     }
 
     // =========================================================================
@@ -4411,7 +4641,8 @@
     function spawnWave(waveNum) {
       const diff = getDiff();
       run.wave = waveNum; run.active = true;
-      run.blackoutTimer = 0; run.nextBlackout = diff.blackoutInt; run.crowCD = 5.5; run.echoCD = 3.0;
+      run.blackoutTimer = 0; run.nextBlackout = diff.blackoutInt; run.crowCD = 5.5; run.echoCD = 2.6;
+      run.waterEchoCD = 1.8; run.radioCD = 4.2; run.radioGlitchTimer = 0;
       player.breachAnim = null; player.activeSlide = null; player.stoneTimer = 0; debrisCubes.length = 0;
       player.heldProp = null; player.throwCharge = 0; player.chargingThrow = false;
       if (typeof mysteryBtn !== 'undefined') { mysteryBtn.cooldown = 0; mysteryBtn.pressAnim = 0; mysteryBtn.pressCount = 0; }
@@ -5608,6 +5839,14 @@
       }
       const tcEl = document.getElementById('vhs-timecode');
       const stEl = document.getElementById('vhs-status');
+      if (run.radioGlitchTimer > 0) run.radioGlitchTimer = Math.max(0, run.radioGlitchTimer - rawDt);
+      let nearCloneDist = Infinity;
+      if (typeof frozenHazmats !== 'undefined') {
+        for (let i = 0; i < frozenHazmats.length; i++) {
+          const d = Math.hypot(frozenHazmats[i].x - player.pos.x, frozenHazmats[i].z - player.pos.z);
+          if (d < nearCloneDist) nearCloneDist = d;
+        }
+      }
       if (tcEl) {
         const secs = Math.floor(elapsedTime);
         const mins = String(Math.floor(secs / 60)).padStart(2, '0');
@@ -5616,9 +5855,19 @@
         tcEl.textContent = `1998-06-14  00:${mins}:${remS}:${frames}`;
       }
       if (stEl) {
-        const anomaly = run.blackoutTimer > 0 || player.stoneTimer > 0;
-        stEl.textContent = anomaly ? 'SIGNAL TRACKING // ANOMALY DETECTED' : 'TAPE 01 // BACKROOMS ARCHIVE';
-        stEl.style.color = anomaly ? '#fca5a5' : 'rgba(255,255,255,0.68)';
+        if (run.radioGlitchTimer > 0) {
+          stEl.textContent = nearCloneDist < 7.0 ? 'SIGNAL LOST // DUPLICATE STATIC [CH-04]' : 'SIGNAL LOST // RADIO INTERFERENCE';
+          stEl.style.color = '#67e8f9';
+        } else if (nearCloneDist < 6.5) {
+          stEl.textContent = 'ANOMALY // MOTIONLESS SUBJECT(S) DETECTED';
+          stEl.style.color = '#fde047';
+        } else if (run.blackoutTimer > 0 || player.stoneTimer > 0) {
+          stEl.textContent = 'SIGNAL TRACKING // ANOMALY DETECTED';
+          stEl.style.color = '#fca5a5';
+        } else {
+          stEl.textContent = 'TAPE 01 // BACKROOMS ARCHIVE';
+          stEl.style.color = 'rgba(255,255,255,0.68)';
+        }
       }
     }
 
@@ -5628,6 +5877,14 @@
     function updatePlayer(dt, rawDt) {
       if (!player.alive) return;
       if (run.scareCD > 0) run.scareCD = Math.max(0, run.scareCD - rawDt);
+
+      let nearCloneDist = Infinity;
+      if (typeof frozenHazmats !== 'undefined') {
+        for (let i = 0; i < frozenHazmats.length; i++) {
+          const d = Math.hypot(frozenHazmats[i].x - player.pos.x, frozenHazmats[i].z - player.pos.z);
+          if (d < nearCloneDist) nearCloneDist = d;
+        }
+      }
 
       // 停電閃爍 & 後室陰森環境音效計時器
       run.nextBlackout -= rawDt;
@@ -5640,12 +5897,35 @@
 
       run.ambientCD -= rawDt;
       if (run.ambientCD <= 0) {
-        run.ambientCD = player.pos.x > 14 ? (1.8 + Math.random() * 2.5) : (5.5 + Math.random() * 6.0);
+        run.ambientCD = player.pos.x > 14 ? (1.5 + Math.random() * 2.0) : (4.8 + Math.random() * 5.0);
         if (player.pos.x > 14) sfx.playPoolDrip();
         else sfx.playEerieCreak();
       }
 
-      // 詭異烏鴉叫聲（雀聲）與走廊回音耳語／敲牆聲
+      // 空間水聲回音（水池拍岸、迴盪滴水、深處排水管水響）
+      run.waterEchoCD -= rawDt;
+      if (run.waterEchoCD <= 0) {
+        const inPoolZone = player.pos.x > 13.5;
+        run.waterEchoCD = inPoolZone ? (2.0 + Math.random() * 2.2) : (4.5 + Math.random() * 4.5);
+        sfx.playLiminalWaterEcho(inPoolZone ? 'pool' : 'distant');
+        if (inPoolZone && typeof frozenHazmats !== 'undefined') {
+          const poolClones = frozenHazmats.filter(c => c.inPool);
+          if (poolClones.length) {
+            const pc = poolClones[Math.floor(Math.random() * poolClones.length)];
+            triggerWaterRipple(pc.x, pc.z, 0.52, 2);
+          }
+        }
+      }
+
+      // 周不時出現嘅收音機沙沙聲與訊號不良干擾
+      run.radioCD -= rawDt * ((nearCloneDist < 7.5 || run.blackoutTimer > 0) ? 1.85 : 1.0);
+      if (run.radioCD <= 0) {
+        run.radioCD = 6.8 + Math.random() * 7.2;
+        run.radioGlitchTimer = 1.55;
+        sfx.playRadioStatic(nearCloneDist < 7.5 ? 1.25 : 0.92);
+      }
+
+      // 詭異烏鴉叫聲（雀聲）與強烈迴音（耳語／敲牆／遠處空曠腳步／鐵管回音）
       run.crowCD -= rawDt;
       if (run.crowCD <= 0) {
         run.crowCD = 9.5 + Math.random() * 7.5;
@@ -5653,8 +5933,9 @@
       }
       run.echoCD -= rawDt;
       if (run.echoCD <= 0) {
-        run.echoCD = 7.0 + Math.random() * 6.5;
-        sfx.playHorrorEcho(Math.random() < 0.55 ? 'whisper' : 'knock');
+        run.echoCD = 4.2 + Math.random() * 4.2;
+        const echoKinds = ['whisper', 'knock', 'steps', 'clang'];
+        sfx.playHorrorEcho(echoKinds[Math.floor(Math.random() * echoKinds.length)]);
       }
       clownProps.forEach(c => {
         if (c.sfxCD > 0) c.sfxCD -= rawDt;
@@ -5807,6 +6088,19 @@
         player.pos.y = groundLevel; player.vel.y = 0; player.onGround = true;
       }
       resolveCollision(player.pos, 0.48);
+      if (typeof frozenHazmats !== 'undefined') {
+        for (let i = 0; i < frozenHazmats.length; i++) {
+          const cl = frozenHazmats[i];
+          if (Math.abs(player.pos.y - cl.y) > 1.35) continue;
+          const dx = player.pos.x - cl.x, dz = player.pos.z - cl.z;
+          const dSq = dx * dx + dz * dz, minR = 0.72;
+          if (dSq < minR * minR) {
+            const d = Math.sqrt(dSq) || 0.001;
+            player.pos.x += (dx / d) * (minR - d);
+            player.pos.z += (dz / d) * (minR - d);
+          }
+        }
+      }
 
       // 物理阻尼彈簧回復 (落地感)
       player.landVel += (-player.landDip * 85 - player.landVel * 14) * rawDt;
@@ -6667,12 +6961,99 @@
       };
     }
 
+    function drawHazmatActor(mProj, mView, o) {
+      const suitCol = o.suitTint || [1, 1, 1];
+      const base = Mat4.fromYXZ(o.x, o.y, o.z, 0, o.yaw, 0);
+
+      // 左右雙腿：黃色防毒衣褲管 + 黑色防水封口 + 黑色防水橡膠靴
+      const drawHazmatLeg = (hipX, legRx) => {
+        const hipMat = Mat4.multiply(base, Mat4.fromYXZ(hipX, 0.80, 0, legRx, 0, 0));
+        drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.28, 0, 0, 0, 0, 0.195, 0.56, 0.205)), suitCol, 1, 0);
+        drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.60, 0, 0, 0, 0, 0.205, 0.16, 0.22)),  suitCol, 1, 0);
+        drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.73, -0.045, 0, 0, 0, 0.215, 0.13, 0.30)), suitCol, 1, 0);
+      };
+      drawHazmatLeg(-0.135, o.leftLegRx || 0);
+      drawHazmatLeg( 0.135, o.rightLegRx || 0);
+
+      // 骨盆與黑色防水腰帶
+      const tr = o.torsoRx || 0;
+      drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(base, Mat4.fromYXZ(0, 0.84, 0, tr * 0.4, 0, 0, 0.46, 0.18, 0.27)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(base, Mat4.fromYXZ(0, 0.90, 0, tr * 0.4, 0, 0, 0.48, 0.065, 0.29)), suitCol, 1, 0);
+
+      // 上半身：黃色連身防毒服軀幹 + 背部空氣濾罐／噴火燃料背包
+      const upperMat = Mat4.multiply(base, Mat4.fromYXZ(0, 0.90, 0, tr, 0, 0));
+      drawBox(mProj, mView, tex.hazmatSuit, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.31, 0, 0, 0, 0, 0.50, 0.60, 0.29)), suitCol, 1, 0);
+      if (o.weapon === 8) {
+        drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ(-0.10, 0.32, 0.20, 0, 0, 0, 0.15, 0.44, 0.15)), [0.85, 0.22, 0.08], 1, 0);
+        drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ( 0.10, 0.32, 0.20, 0, 0, 0, 0.15, 0.44, 0.15)), [0.85, 0.22, 0.08], 1, 0);
+      } else {
+        drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.33, 0.18, 0, 0, 0, 0.28, 0.36, 0.11)), suitCol, 1, 0);
+        drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.33, 0.22, 0, 0, 0, 0.29, 0.07, 0.04)), suitCol, 1, 0);
+      }
+
+      // 頭部：黃色防毒連帽兜 + 黑色環頭面具束帶 + 黑色防毒面具 + 雙側濾毒罐 + 護目鏡 + 頭燈
+      const headMat = Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.78, 0, o.headPitch || 0, o.headYaw || 0, o.headTiltZ || 0));
+      drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(headMat, Mat4.fromYXZ(0, 0, 0.01, 0, 0, 0, 0.38, 0.37, 0.37)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.19, 0.01, 0, 0, 0, 0.35, 0.06, 0.34)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(headMat, Mat4.fromYXZ(0, -0.17, 0.01, 0, 0, 0, 0.38, 0.10, 0.34)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.025, 0.015, 0, 0, 0, 0.395, 0.052, 0.395)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.hazmatMask,   Mat4.multiply(headMat, Mat4.fromYXZ(0, -0.01, -0.18, 0, 0, 0, 0.34, 0.32, 0.04)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.white,        Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.055, -0.205, 0, 0, 0, 0.27, 0.09, 0.045)), [0.09, 0.16, 0.22], 1, 0.12);
+      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(headMat, Mat4.fromYXZ(0, -0.065, -0.22, 0, 0, 0, 0.11, 0.11, 0.09)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(headMat, Mat4.fromYXZ(-0.145, -0.075, -0.195, 0, -0.35, 0, 0.09, 0.09, 0.10)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(headMat, Mat4.fromYXZ( 0.145, -0.075, -0.195, 0,  0.35, 0, 0.09, 0.09, 0.10)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.white,        Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.145, -0.195, 0, 0, 0, 0.10, 0.05, 0.05)), [0.95, 0.96, 1.0], 1, o.lampEm !== undefined ? o.lampEm : (o.flashlight ? 0.92 : 0.06));
+
+      // 雙臂：黃色防毒衣長袖 + 黑色防水橡膠手套
+      const drawHazmatArm = (shX, armRx, armRy) => {
+        const am = Mat4.multiply(upperMat, Mat4.fromYXZ(shX, 0.50, -0.02, armRx, armRy, 0));
+        drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(am, Mat4.fromYXZ(0, -0.19, 0, 0, 0, 0, 0.165, 0.36, 0.165)), suitCol, 1, 0);
+        drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(am, Mat4.fromYXZ(0, -0.42, 0, 0, 0, 0, 0.155, 0.16, 0.155)), suitCol, 1, 0);
+      };
+      drawHazmatArm(-0.33, o.lArmRx || 0, o.lArmRy || 0);
+      drawHazmatArm( 0.33, o.rArmRx || 0, o.rArmRy || 0);
+
+      // 手中武器模型（限主角第三人稱）
+      if (o.weapon > 0) {
+        const gunAnchor = Mat4.multiply(upperMat, Mat4.fromYXZ(0.24, 0.42, -0.34, o.gunPitch || 0, -(o.knifeSlash || 0) * 0.45, 0));
+        const gPart = (lx, ly, lz, sx, sy, sz, col, em = 0) => {
+          drawBox(mProj, mView, tex.white, Mat4.multiply(gunAnchor, Mat4.fromYXZ(lx, ly, lz, 0, 0, 0, sx, sy, sz)), col, 1, em);
+        };
+        const blk = [0.12, 0.14, 0.17], mtl = [0.25, 0.29, 0.34], odg = [0.24, 0.34, 0.20], brn = [0.42, 0.26, 0.14];
+        if (o.weapon === 1) {
+          gPart(0, 0, -0.10, 0.07, 0.09, 0.42, blk); gPart(0, 0.02, -0.36, 0.032, 0.032, 0.22, mtl);
+          gPart(0, 0.06, -0.10, 0.038, 0.035, 0.06, [1, 0.2, 0.2], 0.5);
+        } else if (o.weapon === 2) {
+          gPart(0, 0, -0.12, 0.07, 0.09, 0.48, mtl); gPart(0, 0.02, -0.46, 0.03, 0.03, 0.36, blk);
+        } else if (o.weapon === 3) {
+          gPart(0, 0, -0.12, 0.075, 0.09, 0.36, blk); gPart(0, 0.02, -0.42, 0.04, 0.04, 0.48, mtl);
+          gPart(0, -0.02, -0.34, 0.065, 0.055, 0.20, brn);
+        } else if (o.weapon === 4) {
+          gPart(0, 0, -0.16, 0.07, 0.09, 0.52, odg); gPart(0, 0.02, -0.60, 0.032, 0.032, 0.56, blk);
+          gPart(0, 0.07, -0.18, 0.055, 0.055, 0.28, blk);
+        } else if (o.weapon === 5) {
+          gPart(0, 0, -0.10, 0.048, 0.058, 0.26, mtl);
+        } else if (o.weapon === 6) {
+          gPart(0, 0, -0.14, 0.02, 0.05, 0.28, [0.82, 0.90, 0.96]);
+        } else if (o.weapon === 7) {
+          gPart(0, 0.02, -0.18, 0.095, 0.095, 0.88, brn); gPart(0, 0.02, -0.66, 0.13, 0.13, 0.22, odg);
+        } else if (o.weapon === 8) {
+          gPart(0, 0, -0.14, 0.085, 0.105, 0.48, blk); gPart(0, 0.02, -0.46, 0.055, 0.055, 0.38, mtl);
+          gPart(0, 0.02, -0.68, 0.065, 0.065, 0.08, [0.78, 0.56, 0.20]);
+          gPart(0, 0.05, -0.73, 0.025, 0.035, 0.025, [0.35, 0.85, 1.0], 1);
+          if (o.flameTimer > 0) gPart(0, 0.02, -0.88, 0.12, 0.12, 0.32, [1.0, 0.52, 0.08], 1);
+        }
+        if (o.muzzleFlashTimer > 0 && o.weapon !== 6 && o.weapon !== 8) {
+          gPart(0, 0.02, -0.62, 0.12, 0.12, 0.12, [1.0, 0.90, 0.42], 1);
+        }
+      }
+    }
+
     function drawPlayerCharacter(mProj, mView) {
       const ba = player.breachAnim;
       const tps = player.tpsLerp || 0;
       if (!ba && tps <= 0.10) return;
 
-      // 計算腿部、軀幹、雙臂與武器姿態（支援門踢動畫、滑鏟、走動奔跑、跳躍及持物／肉盾）
       let rightLegRx = 0, leftLegRx = 0, torsoRx = 0, bodyDrop = 0;
       let lArmRx = 1.15, lArmRy = -0.34, rArmRx = 1.28, rArmRy = 0.08;
       let charYaw = player.yaw;
@@ -6686,7 +7067,7 @@
           lArmRx = 0.85; rArmRx = 0.95;
         } else if (p < 0.30) {
           const t = (p - 0.16) / 0.14;
-          rightLegRx = -0.55 + t * 2.02; // 猛力向前踹門 (+1.47 rad -> -Z)
+          rightLegRx = -0.55 + t * 2.02;
           torsoRx = 0.26 * t;
           lArmRx = 0.65; rArmRx = 0.85;
         } else if (p < 0.52) {
@@ -6699,19 +7080,15 @@
           lArmRx = 0.65 + 0.50 * t; rArmRx = 0.85 + 0.43 * t;
         }
       } else if (player.sliding) {
-        bodyDrop = -0.52;
-        torsoRx = 0.44;
-        rightLegRx = 1.30;
-        leftLegRx = 0.82;
-        rArmRx = 1.22 + player.pitch * 0.78;
-        lArmRx = 1.10 + player.pitch * 0.72;
+        bodyDrop = -0.52; torsoRx = 0.44;
+        rightLegRx = 1.30; leftLegRx = 0.82;
+        rArmRx = 1.22 + player.pitch * 0.78; lArmRx = 1.10 + player.pitch * 0.72;
       } else {
         const hSpd = Math.hypot(player.vel.x, player.vel.z);
         const moveRatio = Math.min(1, hSpd / 5.2);
         const phase = player.moveDist * 3.2;
         const swing = player.onGround ? Math.sin(phase) * 0.62 * moveRatio : 0.34;
-        leftLegRx = swing;
-        rightLegRx = -swing;
+        leftLegRx = swing; rightLegRx = -swing;
         bodyDrop = (player.onGround ? Math.abs(Math.sin(phase)) * 0.032 * moveRatio : 0.04) + (player.inPool && player.pos.y < -0.1 ? -0.12 : 0);
         const aimPitch = player.pitch * 0.85;
         torsoRx = player.pitch * 0.14 + Math.sin(elapsedTime * 2.2) * 0.015;
@@ -6721,104 +7098,56 @@
         } else if (player.weapon === 5 || player.weapon === 6) {
           rArmRx = 1.32 + aimPitch + player.recoilKick * 1.1 - player.knifeSlash * 0.8;
           rArmRy = 0.06 - player.knifeSlash * 0.45;
-          lArmRx = 0.35 - swing * 0.45;
-          lArmRy = 0.0;
+          lArmRx = 0.35 - swing * 0.45; lArmRy = 0.0;
         } else {
           rArmRx = 1.30 + aimPitch + player.recoilKick * 0.85;
           lArmRx = 1.18 + aimPitch * 0.90;
           lArmRy = player.shieldEnemy ? 0.25 : -0.36;
-          if (player.reloading) {
-            rArmRx -= 0.32; lArmRx -= 0.28;
-          }
+          if (player.reloading) { rArmRx -= 0.32; lArmRx -= 0.28; }
         }
       }
 
-      const suitCol = [1, 1, 1];
-      const base = Mat4.fromYXZ(player.pos.x, player.pos.y + bodyDrop, player.pos.z, 0, charYaw, 0);
+      drawHazmatActor(mProj, mView, {
+        x: player.pos.x, y: player.pos.y + bodyDrop, z: player.pos.z,
+        yaw: charYaw, torsoRx, headPitch: ba ? 0 : player.pitch * 0.55,
+        leftLegRx, rightLegRx, lArmRx, lArmRy, rArmRx, rArmRy,
+        flashlight: player.flashlight,
+        weapon: (!ba && !player.heldProp) ? player.weapon : 0,
+        gunPitch: player.pitch * 0.88 + player.recoilKick * 0.95 - player.knifeSlash * 0.75,
+        knifeSlash: player.knifeSlash,
+        muzzleFlashTimer: player.muzzleFlashTimer,
+        flameTimer: player.flameTimer
+      });
+    }
 
-      // 左右雙腿：黃色防毒衣褲管 + 黑色防水封口 + 黑色防水橡膠靴
-      const drawHazmatLeg = (hipX, legRx) => {
-        const hipMat = Mat4.multiply(base, Mat4.fromYXZ(hipX, 0.80, 0, legRx, 0, 0));
-        drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.28, 0, 0, 0, 0, 0.195, 0.56, 0.205)), suitCol, 1, 0);
-        drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.60, 0, 0, 0, 0, 0.205, 0.16, 0.22)),  suitCol, 1, 0);
-        drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.73, -0.045, 0, 0, 0, 0.215, 0.13, 0.30)), suitCol, 1, 0);
-      };
-      drawHazmatLeg(-0.135, leftLegRx);
-      drawHazmatLeg( 0.135, rightLegRx);
-
-      // 骨盆與黑色防水腰帶
-      drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(base, Mat4.fromYXZ(0, 0.84, 0, torsoRx * 0.4, 0, 0, 0.46, 0.18, 0.27)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(base, Mat4.fromYXZ(0, 0.90, 0, torsoRx * 0.4, 0, 0, 0.48, 0.065, 0.29)), suitCol, 1, 0);
-
-      // 上半身：黃色連身防毒服軀幹 + 背部空氣濾罐／噴火燃料背包
-      const upperMat = Mat4.multiply(base, Mat4.fromYXZ(0, 0.90, 0, torsoRx, 0, 0));
-      drawBox(mProj, mView, tex.hazmatSuit, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.31, 0, 0, 0, 0, 0.50, 0.60, 0.29)), suitCol, 1, 0);
-      if (player.weapon === 8) {
-        drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ(-0.10, 0.32, 0.20, 0, 0, 0, 0.15, 0.44, 0.15)), [0.85, 0.22, 0.08], 1, 0);
-        drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ( 0.10, 0.32, 0.20, 0, 0, 0, 0.15, 0.44, 0.15)), [0.85, 0.22, 0.08], 1, 0);
-      } else {
-        drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.33, 0.18, 0, 0, 0, 0.28, 0.36, 0.11)), suitCol, 1, 0);
-        drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.33, 0.22, 0, 0, 0, 0.29, 0.07, 0.04)), suitCol, 1, 0);
-      }
-
-      // 頭部：黃色防毒連帽兜 + 黑色環頭面具束帶 + 黑色防毒面具 + 雙側濾毒罐 + 護目鏡 + 頭燈
-      const headPitch = ba ? 0 : player.pitch * 0.55;
-      const headMat = Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.78, 0, headPitch, 0, 0));
-      drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(headMat, Mat4.fromYXZ(0, 0, 0.01, 0, 0, 0, 0.38, 0.37, 0.37)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.19, 0.01, 0, 0, 0, 0.35, 0.06, 0.34)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(headMat, Mat4.fromYXZ(0, -0.17, 0.01, 0, 0, 0, 0.38, 0.10, 0.34)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.025, 0.015, 0, 0, 0, 0.395, 0.052, 0.395)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.hazmatMask,   Mat4.multiply(headMat, Mat4.fromYXZ(0, -0.01, -0.18, 0, 0, 0, 0.34, 0.32, 0.04)), suitCol, 1, 0);
-      // 3D 立體黑色防毒面具護目鏡框、呼氣口與左右濾毒罐
-      drawBox(mProj, mView, tex.white,        Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.055, -0.205, 0, 0, 0, 0.27, 0.09, 0.045)), [0.09, 0.16, 0.22], 1, 0.12);
-      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(headMat, Mat4.fromYXZ(0, -0.065, -0.22, 0, 0, 0, 0.11, 0.11, 0.09)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(headMat, Mat4.fromYXZ(-0.145, -0.075, -0.195, 0, -0.35, 0, 0.09, 0.09, 0.10)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(headMat, Mat4.fromYXZ( 0.145, -0.075, -0.195, 0,  0.35, 0, 0.09, 0.09, 0.10)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.white,        Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.145, -0.195, 0, 0, 0, 0.10, 0.05, 0.05)), [0.95, 0.96, 1.0], 1, player.flashlight ? 0.92 : 0.06);
-
-      // 雙臂：黃色防毒衣長袖 + 黑色防水橡膠手套
-      const drawHazmatArm = (shX, armRx, armRy) => {
-        const am = Mat4.multiply(upperMat, Mat4.fromYXZ(shX, 0.50, -0.02, armRx, armRy, 0));
-        drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(am, Mat4.fromYXZ(0, -0.19, 0, 0, 0, 0, 0.165, 0.36, 0.165)), suitCol, 1, 0);
-        drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(am, Mat4.fromYXZ(0, -0.42, 0, 0, 0, 0, 0.155, 0.16, 0.155)), suitCol, 1, 0);
-        return am;
-      };
-      drawHazmatArm(-0.33, lArmRx, lArmRy);
-      drawHazmatArm( 0.33, rArmRx, rArmRy);
-
-      // 第三人稱手中武器模型（配合視線仰俯角度與射擊火光）
-      if (!ba && !player.heldProp) {
-        const gunPitch = player.pitch * 0.88 + player.recoilKick * 0.95 - player.knifeSlash * 0.75;
-        const gunAnchor = Mat4.multiply(upperMat, Mat4.fromYXZ(0.24, 0.42, -0.34, gunPitch, -player.knifeSlash * 0.45, 0));
-        const gPart = (lx, ly, lz, sx, sy, sz, col, em = 0) => {
-          drawBox(mProj, mView, tex.white, Mat4.multiply(gunAnchor, Mat4.fromYXZ(lx, ly, lz, 0, 0, 0, sx, sy, sz)), col, 1, em);
-        };
-        const blk = [0.12, 0.14, 0.17], mtl = [0.25, 0.29, 0.34], odg = [0.24, 0.34, 0.20], brn = [0.42, 0.26, 0.14];
-        if (player.weapon === 1) {
-          gPart(0, 0, -0.10, 0.07, 0.09, 0.42, blk); gPart(0, 0.02, -0.36, 0.032, 0.032, 0.22, mtl);
-          gPart(0, 0.06, -0.10, 0.038, 0.035, 0.06, [1, 0.2, 0.2], 0.5);
-        } else if (player.weapon === 2) {
-          gPart(0, 0, -0.12, 0.07, 0.09, 0.48, mtl); gPart(0, 0.02, -0.46, 0.03, 0.03, 0.36, blk);
-        } else if (player.weapon === 3) {
-          gPart(0, 0, -0.12, 0.075, 0.09, 0.36, blk); gPart(0, 0.02, -0.42, 0.04, 0.04, 0.48, mtl);
-          gPart(0, -0.02, -0.34, 0.065, 0.055, 0.20, brn);
-        } else if (player.weapon === 4) {
-          gPart(0, 0, -0.16, 0.07, 0.09, 0.52, odg); gPart(0, 0.02, -0.60, 0.032, 0.032, 0.56, blk);
-          gPart(0, 0.07, -0.18, 0.055, 0.055, 0.28, blk);
-        } else if (player.weapon === 5) {
-          gPart(0, 0, -0.10, 0.048, 0.058, 0.26, mtl);
-        } else if (player.weapon === 6) {
-          gPart(0, 0, -0.14, 0.02, 0.05, 0.28, [0.82, 0.90, 0.96]);
-        } else if (player.weapon === 7) {
-          gPart(0, 0.02, -0.18, 0.095, 0.095, 0.88, brn); gPart(0, 0.02, -0.66, 0.13, 0.13, 0.22, odg);
-        } else if (player.weapon === 8) {
-          gPart(0, 0, -0.14, 0.085, 0.105, 0.48, blk); gPart(0, 0.02, -0.46, 0.055, 0.055, 0.38, mtl);
-          gPart(0, 0.02, -0.68, 0.065, 0.065, 0.08, [0.78, 0.56, 0.20]);
-          gPart(0, 0.05, -0.73, 0.025, 0.035, 0.025, [0.35, 0.85, 1.0], 1);
-          if (player.flameTimer > 0) gPart(0, 0.02, -0.88, 0.12, 0.12, 0.32, [1.0, 0.52, 0.08], 1);
+    function drawFrozenHazmats(mProj, mView) {
+      if (typeof frozenHazmats === 'undefined' || !frozenHazmats.length) return;
+      for (let i = 0; i < frozenHazmats.length; i++) {
+        const cl = frozenHazmats[i];
+        let lampEm = 0.02;
+        if (cl.flickerLamp) {
+          const fl = Math.sin(elapsedTime * 11.5 + cl.id * 4.3) * Math.cos(elapsedTime * 5.7 + cl.id);
+          lampEm = fl > 0.35 ? 0.75 : 0.03;
         }
-        if (player.muzzleFlashTimer > 0 && player.weapon !== 6 && player.weapon !== 8) {
-          gPart(0, 0.02, -0.62, 0.12, 0.12, 0.12, [1.0, 0.90, 0.42], 1);
+        drawHazmatActor(mProj, mView, {
+          x: cl.x, y: cl.y, z: cl.z, yaw: cl.yaw,
+          suitTint: cl.tint,
+          torsoRx: cl.torsoRx || 0,
+          headPitch: cl.headPitch || 0,
+          headYaw: cl.headYaw || 0,
+          headTiltZ: cl.headTiltZ || 0,
+          leftLegRx: cl.leftLegRx || 0,
+          rightLegRx: cl.rightLegRx || 0,
+          lArmRx: cl.lArmRx || 0.05,
+          lArmRy: cl.lArmRy || 0,
+          rArmRx: cl.rArmRx || 0.05,
+          rArmRy: cl.rArmRy || 0,
+          lampEm,
+          weapon: 0
+        });
+        if (cl.inPool) {
+          const ringScale = 0.62 + 0.08 * Math.sin(elapsedTime * 2.1 + cl.id * 1.4);
+          drawBox(mProj, mView, tex.white, Mat4.fromYXZ(cl.x, -0.072, cl.z, 0, cl.yaw, 0, ringScale, 0.014, ringScale), [0.58, 0.90, 0.96], 0.34, 0.14);
         }
       }
     }
@@ -7345,6 +7674,7 @@
       });
 
       drawReturnToRenderLandmarks(mProj, mView);
+      drawFrozenHazmats(mProj, mView);
 
       // 牆壁與地下小小像素血跡（含牆面血手印，靠 Alpha Cutout 去背）
       bloodDecals.forEach(d => {
