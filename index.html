@@ -95,9 +95,9 @@
       pointer-events: none;
       z-index: 12;
       background:
-        repeating-linear-gradient(to bottom, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 1px, transparent 1px, transparent 3px),
-        radial-gradient(circle at center, rgba(0,0,0,0) 42%, rgba(4,4,2,0.72) 100%);
-      opacity: 0.72;
+        repeating-linear-gradient(to bottom, rgba(0,0,0,0.03) 0px, rgba(0,0,0,0.03) 1px, transparent 1px, transparent 4px),
+        radial-gradient(circle at center, rgba(0,0,0,0) 58%, rgba(4,4,2,0.42) 100%);
+      opacity: 0.24;
       transition: opacity 0.35s ease, backdrop-filter 0.25s ease;
     }
     #horror-vignette.stone {
@@ -3588,15 +3588,15 @@
             vec3 viewDir = normalize(uCamPos - vWorldPos);
             float fresnel = pow(1.0 - max(dot(wn, viewDir), 0.0), 3.0);
 
-            vec3 waterLit = underWater * (uAmbient + vec3(0.10, 0.20, 0.24));
+            vec3 waterLit = underWater * (uAmbient + vec3(0.18, 0.30, 0.34));
             vec3 specAccum = vec3(0.0);
             for (int i = 0; i < 12; i++) {
               vec3 toL = uLightPos[i] - vWorldPos;
               float d2 = dot(toL, toL) + 0.8;
               vec3 L = normalize(toL);
-              float atten = 1.0 / (1.0 + 0.038 * d2);
-              float diff = max(dot(wn, L), 0.22);
-              waterLit += underWater * uLightCol[i] * diff * atten * 0.75;
+              float atten = 1.0 / (1.0 + 0.016 * d2);
+              float diff = max(dot(wn, L), 0.32);
+              waterLit += underWater * uLightCol[i] * diff * atten * 0.95;
               vec3 H = normalize(L + viewDir);
               float sp = pow(max(dot(wn, H), 0.0), 42.0);
               specAccum += uLightCol[i] * sp * atten * 1.4;
@@ -3605,19 +3605,19 @@
               vec3 fromCam = vWorldPos - uCamPos;
               float dist = length(fromCam);
               vec3 dir = fromCam / max(dist, 0.001);
-              float spot = smoothstep(0.83, 0.975, dot(dir, uCamDir));
-              float sAtt = (spot * uFlashFlicker) / (1.0 + 0.012 * dist * dist);
-              waterLit += underWater * vec3(0.95, 1.0, 0.96) * sAtt * 1.35;
+              float spot = smoothstep(0.76, 0.96, dot(dir, uCamDir));
+              float sAtt = (spot * uFlashFlicker) / (1.0 + 0.0065 * dist * dist);
+              waterLit += underWater * vec3(0.96, 1.0, 0.96) * sAtt * 1.55;
               vec3 Hf = normalize(-dir + viewDir);
               specAccum += vec3(0.92, 0.99, 1.0) * pow(max(dot(wn, Hf), 0.0), 48.0) * sAtt * 1.85;
             }
-            vec3 reflCol = vec3(0.12, 0.34, 0.40) + specAccum;
+            vec3 reflCol = vec3(0.16, 0.38, 0.45) + specAccum;
             float crestFoam = smoothstep(0.042, 0.092, vWaterH) * 0.24;
             vec3 finalWater = (mix(waterLit, reflCol, clamp(fresnel * 0.72 + 0.08, 0.0, 0.82)) + vec3(0.75, 0.96, 1.0) * crestFoam) * uColorGrade;
             float dist = length(vWorldPos - uCamPos);
             float fog = 1.0 - exp(-uFogDensity * dist * dist);
             float wAlpha = clamp(uAlpha + fresnel * 0.26, 0.52, 0.92);
-            gl_FragColor = vec4(mix(finalWater, uFogColor, clamp(fog, 0.0, 0.96)), wAlpha);
+            gl_FragColor = vec4(mix(finalWater, uFogColor, clamp(fog, 0.0, 0.94)), wAlpha);
             return;
           }
 
@@ -3630,12 +3630,12 @@
           }
           if (uIsViewmodel > 0.5) {
             float vmDiff = max(dot(n, normalize(vec3(0.35, 0.85, 0.45))), 0.35);
-            gl_FragColor = vec4(texCol * (0.45 + 0.65 * vmDiff), uAlpha);
+            gl_FragColor = vec4(texCol * (0.58 + 0.52 * vmDiff), uAlpha);
             return;
           }
 
-          // 牆角/地面陰森壓迫暗影梯度
-          float heightShade = 0.76 + 0.24 * clamp(vWorldPos.y / 2.8, 0.0, 1.0);
+          // 柔和高度陰影保留地面立體層次同時確保全場景明亮清晰
+          float heightShade = 0.86 + 0.14 * clamp(vWorldPos.y / 2.8, 0.0, 1.0);
           vec3 lit = texCol * uAmbient * heightShade;
           vec3 viewDir = normalize(uCamPos - vWorldPos);
           vec3 wetSpec = vec3(0.0);
@@ -3643,9 +3643,9 @@
           for (int i = 0; i < 12; i++) {
             vec3 toL = uLightPos[i] - vWorldPos;
             float d2 = dot(toL, toL) + 0.65;
-            float atten = 1.0 / (1.0 + 0.048 * d2);
+            float atten = 1.0 / (1.0 + 0.014 * d2);
             vec3 L = normalize(toL);
-            float diff = max(dot(n, L), 0.14);
+            float diff = max(dot(n, L), 0.28);
             lit += texCol * uLightCol[i] * diff * atten;
             if (uIsPoolArea > 0.5) {
               vec3 H = normalize(L + viewDir);
@@ -3657,7 +3657,7 @@
           if (uIsPoolArea > 0.5 && vWorldPos.y < 2.3) {
             float caus = caustics(vWorldPos.xz + vec2(vWorldPos.y * 0.42), uTime);
             float submerged = vWorldPos.y < -0.05 ? 1.0 : clamp(1.0 - vWorldPos.y / 2.3, 0.0, 1.0) * 0.55;
-            lit += texCol * vec3(0.24, 0.86, 0.96) * caus * submerged * 0.82;
+            lit += texCol * vec3(0.24, 0.86, 0.96) * caus * submerged * 0.85;
           }
 
           if (uFlashOn > 0.5) {
@@ -3665,20 +3665,22 @@
             float dist = length(fromCam);
             vec3 dir = fromCam / max(dist, 0.001);
             float dDot = dot(dir, uCamDir);
-            float coreSpot = smoothstep(0.925, 0.985, dDot);
-            float wideSpot = smoothstep(0.815, 0.935, dDot) * 0.46;
-            float spotAtten = (coreSpot + wideSpot) * uFlashFlicker / (1.0 + 0.013 * dist * dist);
-            lit += texCol * vec3(1.0, 0.96, 0.84) * spotAtten * 1.65;
+            float coreSpot = smoothstep(0.915, 0.982, dDot);
+            float wideSpot = smoothstep(0.74, 0.935, dDot) * 0.65;
+            float spotAtten = (coreSpot + wideSpot) * uFlashFlicker / (1.0 + 0.0065 * dist * dist);
+            lit += texCol * vec3(1.0, 0.96, 0.86) * spotAtten * 1.35;
             if (uIsPoolArea > 0.5) {
               vec3 Hf = normalize(-dir + viewDir);
               wetSpec += vec3(0.88, 0.98, 1.0) * pow(max(dot(n, Hf), 0.0), 32.0) * spotAtten * 0.35;
             }
           }
 
-          lit = mix(lit + wetSpec, texCol, uEmissive) * uColorGrade;
+          vec3 hdrLit = lit + wetSpec;
+          hdrLit = hdrLit / (vec3(1.0) + hdrLit * 0.22);
+          lit = mix(hdrLit, texCol, uEmissive) * uColorGrade;
           float dist = length(vWorldPos - uCamPos);
           float fog = 1.0 - exp(-uFogDensity * dist * dist);
-          gl_FragColor = vec4(mix(lit, uFogColor, clamp(fog, 0.0, 0.98)), uAlpha * texSample.a);
+          gl_FragColor = vec4(mix(lit, uFogColor, clamp(fog, 0.0, 0.94)), uAlpha * texSample.a);
         }
       `;
 
@@ -4723,44 +4725,44 @@
       level0: {
         id: 'level0', num: 'LEVEL 0', scene: '無盡黃牆大廳 · The Lobby', radar: 'LEVEL 0 黃牆大廳',
         toneLabel: '暖黃調', accent: '#fde047', badgeBg: 'rgba(250,204,21,0.22)', border: 'rgba(250,204,21,0.55)',
-        trackIdx: 10, amb: [0.092, 0.082, 0.042], fog: [0.052, 0.044, 0.018], clear: [0.038, 0.032, 0.014],
-        grade: [1.10, 1.00, 0.74], fogDens: 0.0049, zone: 'lobby'
+        trackIdx: 10, amb: [0.30, 0.27, 0.16], fog: [0.16, 0.14, 0.065], clear: [0.12, 0.10, 0.048],
+        grade: [1.10, 1.02, 0.78], fogDens: 0.0022, zone: 'lobby'
       },
       level141: {
         id: 'level141', num: 'LEVEL 141', scene: '潮濕廢棄隔間 · Oshkosh', radar: 'LEVEL 141 濕地暗房',
         toneLabel: '陰冷綠', accent: '#86efac', badgeBg: 'rgba(34,197,94,0.20)', border: 'rgba(74,222,128,0.52)',
-        trackIdx: 2, amb: [0.068, 0.084, 0.066], fog: [0.026, 0.038, 0.026], clear: [0.020, 0.030, 0.020],
-        grade: [0.84, 0.98, 0.86], fogDens: 0.0056, zone: 'lobby'
+        trackIdx: 2, amb: [0.24, 0.28, 0.23], fog: [0.10, 0.13, 0.10], clear: [0.075, 0.10, 0.075],
+        grade: [0.88, 1.02, 0.90], fogDens: 0.0026, zone: 'lobby'
       },
       level1: {
         id: 'level1', num: 'LEVEL 1', scene: '宜居帶暗房 · Habitable Zone', radar: 'LEVEL 1 宜居帶',
         toneLabel: '冷鋼藍', accent: '#93c5fd', badgeBg: 'rgba(59,130,246,0.22)', border: 'rgba(96,165,250,0.55)',
-        trackIdx: 5, amb: [0.068, 0.074, 0.092], fog: [0.024, 0.032, 0.046], clear: [0.018, 0.024, 0.034],
-        grade: [0.85, 0.94, 1.08], fogDens: 0.0053, zone: 'lobby'
+        trackIdx: 5, amb: [0.23, 0.25, 0.30], fog: [0.095, 0.115, 0.155], clear: [0.07, 0.088, 0.12],
+        grade: [0.90, 0.98, 1.12], fogDens: 0.0025, zone: 'lobby'
       },
       level2: {
         id: 'level2', num: 'LEVEL 2', scene: '高壓維修管道 · Pipe Dreams', radar: 'LEVEL 2 維修隧道',
         toneLabel: '鏽紅暖調', accent: '#fca5a5', badgeBg: 'rgba(239,68,68,0.22)', border: 'rgba(248,113,113,0.58)',
-        trackIdx: 9, amb: [0.102, 0.046, 0.034], fog: [0.050, 0.018, 0.014], clear: [0.036, 0.014, 0.010],
-        grade: [1.18, 0.80, 0.70], fogDens: 0.0062, zone: 'tunnel'
+        trackIdx: 9, amb: [0.27, 0.16, 0.12], fog: [0.13, 0.065, 0.045], clear: [0.095, 0.045, 0.032],
+        grade: [1.18, 0.85, 0.74], fogDens: 0.0028, zone: 'tunnel'
       },
       level188: {
         id: 'level188', num: 'LEVEL 188', scene: '天井窗格中庭 · The Windows', radar: 'LEVEL 188 窗格天井',
         toneLabel: '陰灰冷白', accent: '#e2e8f0', badgeBg: 'rgba(148,163,184,0.26)', border: 'rgba(203,213,225,0.62)',
-        trackIdx: 3, amb: [0.118, 0.128, 0.146], fog: [0.042, 0.054, 0.068], clear: [0.032, 0.042, 0.054],
-        grade: [0.92, 0.98, 1.15], fogDens: 0.0040, zone: 'pool'
+        trackIdx: 3, amb: [0.34, 0.36, 0.40], fog: [0.14, 0.17, 0.21], clear: [0.11, 0.135, 0.165],
+        grade: [0.96, 1.02, 1.16], fogDens: 0.0018, zone: 'pool'
       },
       level37: {
         id: 'level37', num: 'LEVEL 37', scene: '夢核無盡泳池 · The Poolrooms', radar: 'LEVEL 37 泳池房',
         toneLabel: '冷青水藍', accent: '#67e8f9', badgeBg: 'rgba(6,182,212,0.24)', border: 'rgba(34,211,238,0.62)',
-        trackIdx: 1, amb: [0.086, 0.158, 0.184], fog: [0.020, 0.074, 0.098], clear: [0.016, 0.058, 0.078],
-        grade: [0.74, 1.06, 1.20], fogDens: 0.0038, zone: 'pool'
+        trackIdx: 1, amb: [0.26, 0.42, 0.48], fog: [0.085, 0.21, 0.27], clear: [0.065, 0.165, 0.215],
+        grade: [0.80, 1.08, 1.20], fogDens: 0.0018, zone: 'pool'
       },
       levelFun: {
         id: 'levelFun', num: 'LEVEL FUN =)', scene: '派對狂黑房迷宮 · Party Mazes', radar: 'LEVEL FUN =) 迷宮',
         toneLabel: '霓虹紫紅', accent: '#f472b6', badgeBg: 'rgba(236,72,153,0.24)', border: 'rgba(244,114,182,0.60)',
-        trackIdx: 4, amb: [0.106, 0.054, 0.090], fog: [0.048, 0.020, 0.042], clear: [0.034, 0.014, 0.028],
-        grade: [1.14, 0.82, 1.08], fogDens: 0.0056, zone: 'lobby'
+        trackIdx: 4, amb: [0.28, 0.18, 0.26], fog: [0.12, 0.065, 0.115], clear: [0.09, 0.048, 0.085],
+        grade: [1.14, 0.88, 1.10], fogDens: 0.0026, zone: 'lobby'
       }
     };
     function getBackroomsLevel(pos) {
@@ -4773,9 +4775,9 @@
       return BACKROOMS_LEVELS.level0;
     }
     const curColorTone = {
-      amb: [0.092, 0.082, 0.042], fog: [0.052, 0.044, 0.018],
-      clear: [0.038, 0.032, 0.014], grade: [1.10, 1.00, 0.74],
-      fogDens: 0.0049, levelId: 'level0', lastTime: 0
+      amb: [0.30, 0.27, 0.16], fog: [0.16, 0.14, 0.065],
+      clear: [0.12, 0.10, 0.048], grade: [1.10, 1.02, 0.78],
+      fogDens: 0.0022, levelId: 'level0', lastTime: 0
     };
     const elecPanels = [
       { id: 'main', x: 13.45, z:  3.6,  yaw: -Math.PI / 2, isMain: true },
@@ -4974,19 +4976,19 @@
       addStatic('level188Grid', 35.42, 0.15,   0.0, 0.08, 4.0, 22.0, false, '#94a3b8', 3.8);
       pushBoxWorldUV(batches.ceiling, 17.6, 14.0, -12.4, 32.4, 14.4, 12.4, 3.0);
 
-      // --- 後室燈光與故障閃爍燈管（陰暗對比更強烈） ---
+      // --- 後室天花板日光燈與區域照明 ---
       // Level 0 昏黃日光燈
-      addFluo(0, 4.1, 0, 1.8, 0.45, [0.78, 0.72, 0.44], 0.25);
-      addFluo(0, 4.1, -18, 1.8, 0.45, [0.76, 0.68, 0.40], 0.82); // 嚴重故障閃爍
-      addFluo(-6, 4.1, -28, 1.8, 0.45, [0.58, 0.52, 0.30], 0.95);
-      addFluo(0, 4.1, 22, 1.8, 0.45, [0.64, 0.58, 0.34], 0.72);
-      // Level 37 泳池區冷青幽光 & Level 188 天井天窗漫射光
-      addFluo(25, 4.1, -15, 2.2, 1.0, [0.38, 0.84, 0.94], 0.08);
-      addFluo(25, 4.1,  15, 2.2, 1.0, [0.38, 0.84, 0.94], 0.20);
-      addFluo(25, 13.6,  0, 5.2, 5.2, [0.68, 0.82, 0.94], 0.05);
-      // Level 2 暗道暗紅緊急燈
-      addFluo(-24, 3.2, -13, 1.4, 0.35, [0.85, 0.24, 0.14], 0.62);
-      addFluo(-24, 3.2,  13, 1.4, 0.35, [0.85, 0.38, 0.14], 0.38);
+      addFluo(0, 4.1, 0, 1.8, 0.45, [1.08, 0.98, 0.62], 0.14);
+      addFluo(0, 4.1, -18, 1.8, 0.45, [0.98, 0.88, 0.56], 0.65); // 故障閃爍燈管
+      addFluo(-6, 4.1, -28, 1.8, 0.45, [0.88, 0.78, 0.48], 0.80);
+      addFluo(0, 4.1, 22, 1.8, 0.45, [0.96, 0.86, 0.52], 0.48);
+      // Level 37 泳池區冷青漫射光 & Level 188 天井天窗明亮冷光
+      addFluo(25, 4.1, -15, 2.2, 1.0, [0.58, 1.05, 1.15], 0.05);
+      addFluo(25, 4.1,  15, 2.2, 1.0, [0.58, 1.05, 1.15], 0.12);
+      addFluo(25, 13.6,  0, 5.2, 5.2, [0.92, 1.04, 1.18], 0.03);
+      // Level 2 暗道紅色緊急作業燈
+      addFluo(-24, 3.2, -13, 1.4, 0.35, [1.12, 0.42, 0.24], 0.42);
+      addFluo(-24, 3.2,  13, 1.4, 0.35, [1.12, 0.56, 0.24], 0.24);
 
       const gl = gfx.gl;
       mapBatches = [
@@ -7026,8 +7028,8 @@
       player.tpsLerp += (_wantTps - (player.tpsLerp || 0)) * Math.min(1, rawDt * 12);
       const hv = document.getElementById('horror-vignette');
       if (hv) {
-        const darkScore = (!player.flashlight ? 0.20 : 0) + (run.blackoutTimer > 0 ? 0.18 : 0) + (player.hp < 45 ? 0.15 : 0);
-        hv.style.opacity = String(Math.min(0.96, 0.68 + darkScore));
+        const darkScore = (!player.flashlight ? 0.16 : 0) + (run.blackoutTimer > 0 ? 0.28 : 0) + (player.hp < 45 ? 0.20 : 0);
+        hv.style.opacity = String(Math.min(0.75, 0.20 + darkScore));
         hv.classList.toggle('stone', player.stoneTimer > 0);
       }
 
@@ -8972,9 +8974,9 @@
       }
       curColorTone.fogDens += (tgtLvl.fogDens - curColorTone.fogDens) * tLerp;
 
-      // 陰森環境光 + 停電驟暗壓迫感（重啟主配電箱後短暫強效穩壓增亮）
-      const stabBoost = (typeof elecEvent !== 'undefined' && elecEvent.stabilizedTimer > 0) ? 1.24 : 1.0;
-      const surge = run.blackoutTimer > 0 ? (0.14 + Math.max(0, Math.sin(elapsedTime * 42)) * 0.28) : stabBoost;
+      // 環境光 + 停電警示（重啟主配電箱後短暫強效穩壓增亮）
+      const stabBoost = (typeof elecEvent !== 'undefined' && elecEvent.stabilizedTimer > 0) ? 1.25 : 1.0;
+      const surge = run.blackoutTimer > 0 ? (0.32 + Math.max(0, Math.sin(elapsedTime * 42)) * 0.28) : stabBoost;
       gl.clearColor(curColorTone.clear[0] * surge, curColorTone.clear[1] * surge, curColorTone.clear[2] * surge, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
@@ -8988,7 +8990,7 @@
       const nearHorror = enemies.some(e => e.alive && (e.kind === 'smiler' || e.kind === 'enderman' || e.kind === 'stillLife') && e.pos.distanceTo(camPos) < 10.5);
       let flashFlicker = 1.0;
       if (nearHorror || run.blackoutTimer > 0) {
-        if (Math.sin(elapsedTime * 37) * Math.cos(elapsedTime * 53) > 0.72) flashFlicker = 0.28;
+        if (Math.sin(elapsedTime * 37) * Math.cos(elapsedTime * 53) > 0.78) flashFlicker = 0.42;
       }
 
       gl.useProgram(prog);
@@ -8998,7 +9000,7 @@
       gl.uniform4f(loc.uRipple, waterRipple.x, waterRipple.z, waterRipple.age, waterRipple.amp);
       gl.uniform3fv(loc.uAmbient, [curColorTone.amb[0] * surge, curColorTone.amb[1] * surge, curColorTone.amb[2] * surge]);
       gl.uniform3fv(loc.uFogColor, curColorTone.fog);
-      gl.uniform1f(loc.uFogDensity, run.blackoutTimer > 0 ? Math.max(curColorTone.fogDens, 0.0068) : curColorTone.fogDens);
+      gl.uniform1f(loc.uFogDensity, run.blackoutTimer > 0 ? Math.max(curColorTone.fogDens, 0.0044) : curColorTone.fogDens);
       gl.uniform3fv(loc.uColorGrade, curColorTone.grade);
       gl.uniform3fv(loc.uCamPos, [camPos.x, camPos.y, camPos.z]);
       gl.uniform3fv(loc.uCamDir, [camDir.x, camDir.y, camDir.z]);
@@ -9007,19 +9009,19 @@
 
       const lPosArr = new Float32Array(36), lColArr = new Float32Array(36);
       const tubeBright = [];
-      for (let i = 0; i < 8 && i < lights.length; i++) {
+      for (let i = 0; i < 9 && i < lights.length; i++) {
         const L = lights[i];
         lPosArr[i * 3] = L.x; lPosArr[i * 3 + 1] = L.y; lPosArr[i * 3 + 2] = L.z;
-        let f = (i >= 6) ? Math.max(0.45, surge) : surge;
+        let f = (i >= 6) ? Math.max(0.58, surge) : surge;
         if (L.flicker > 0) {
           const n = Math.sin(elapsedTime * 19 + i * 3) * Math.cos(elapsedTime * 31 + i);
-          if (n > 1 - L.flicker * 0.55) f *= 0.15;
+          if (n > 1 - L.flicker * 0.55) f *= 0.25;
         }
         tubeBright[i] = f;
         lColArr[i * 3] = L.r * f; lColArr[i * 3 + 1] = L.g * f; lColArr[i * 3 + 2] = L.b * f;
       }
-      // 動態火光點光源 (Slot 8..11): 噴火槍焰流 + 著火中的敵人 / 爆炸火光
-      let dynIdx = 8;
+      // 動態火光點光源 (Slot 9..11): 噴火槍焰流 + 著火中的敵人 / 爆炸火光
+      let dynIdx = 9;
       if (player.flameTimer > 0 && dynIdx < 12) {
         const fl = 1.25 + Math.sin(elapsedTime * 42) * 0.3;
         lPosArr[dynIdx * 3] = player.flameLightPos.x;
