@@ -739,22 +739,28 @@
 
     .diff-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
       margin: 12px 0 14px;
     }
+    @media (max-width: 560px) { .diff-grid { grid-template-columns: repeat(2, 1fr); } }
     .diff-btn {
-      padding: 13px 10px;
+      padding: 11px 8px;
       border-radius: 12px;
       border: 1px solid rgba(255,255,255,0.16);
       background: rgba(255,255,255,0.04);
       color: #d4d4d8;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 800;
       font-family: inherit;
       cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       transition: border-color 0.15s, background 0.15s, transform 0.1s;
     }
+    .diff-sub { font-size: 9.5px; font-weight: 600; opacity: 0.78; margin-top: 2px; line-height: 1.2; }
     .diff-btn:hover { background: rgba(255,255,255,0.08); }
     .diff-btn:active { transform: scale(0.97); }
     .diff-btn.active {
@@ -762,6 +768,17 @@
       background: rgba(234,179,8,0.20);
       color: #fde047;
       box-shadow: 0 0 16px rgba(234,179,8,0.18);
+    }
+    .diff-btn.army-btn {
+      border-color: rgba(96, 165, 250, 0.45);
+      background: linear-gradient(135deg, rgba(30, 58, 138, 0.25), rgba(153, 27, 27, 0.25));
+      color: #e0f2fe;
+    }
+    .diff-btn.army-btn.active {
+      border: 2px solid #60a5fa;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.42), rgba(220, 38, 38, 0.42));
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.35);
     }
 
     .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -1089,6 +1106,14 @@
         <button id="btn-close-settings" class="btn-sm">返回遊戲</button>
       </div>
 
+      <div style="font-size:12px;font-weight:700;color:#a1a1aa;margin-bottom:6px;">難度 / 模式 (更改後按重新開局生效)</div>
+      <div class="diff-grid" style="margin:6px 0 12px;">
+        <button data-diff="easy" class="diff-btn" style="padding:9px 6px;font-size:13px;">簡單</button>
+        <button data-diff="normal" class="diff-btn" style="padding:9px 6px;font-size:13px;">中等</button>
+        <button data-diff="hard" class="diff-btn" style="padding:9px 6px;font-size:13px;">困難</button>
+        <button data-diff="army" class="diff-btn army-btn" style="padding:9px 6px;font-size:13px;">🇺🇸 軍隊</button>
+      </div>
+
       <div style="font-size:12px;font-weight:700;color:#a1a1aa;margin-bottom:8px;">控制裝置模式 (<span id="set-active-mode-lbl" style="color:#fde047;">自動</span>)</div>
       <div class="cmode-grid">
         <button data-cmode="auto" class="cmode-btn">自動偵測</button>
@@ -1153,6 +1178,7 @@
         <button data-diff="easy" class="diff-btn">簡單</button>
         <button data-diff="normal" class="diff-btn active">中等</button>
         <button data-diff="hard" class="diff-btn">困難</button>
+        <button data-diff="army" class="diff-btn army-btn">🇺🇸 軍隊<span class="diff-sub">20美軍 AR15/M4 攻佔插旗</span></button>
       </div>
 
       <div class="feature-grid">
@@ -1231,9 +1257,10 @@
     function deepCopy(o) { return JSON.parse(JSON.stringify(o)); }
 
     const DIFFICULTIES = {
-      easy:   { label: '簡單', hpMult: 0.72, spdMult: 0.82, dmgMult: 0.65, armorStart: 75, blackoutInt: 26 },
-      normal: { label: '中等', hpMult: 1.0,  spdMult: 1.0,  dmgMult: 1.0,  armorStart: 50, blackoutInt: 18 },
-      hard:   { label: '困難', hpMult: 1.40, spdMult: 1.22, dmgMult: 1.45, armorStart: 25, blackoutInt: 11 }
+      easy:   { label: '簡單', hpMult: 0.72, spdMult: 0.82, dmgMult: 0.65, armorStart: 75,  blackoutInt: 26 },
+      normal: { label: '中等', hpMult: 1.0,  spdMult: 1.0,  dmgMult: 1.0,  armorStart: 50,  blackoutInt: 18 },
+      hard:   { label: '困難', hpMult: 1.40, spdMult: 1.22, dmgMult: 1.45, armorStart: 25,  blackoutInt: 11 },
+      army:   { label: '🇺🇸 軍隊', hpMult: 1.45, spdMult: 1.15, dmgMult: 0.75, armorStart: 100, blackoutInt: 32, isArmy: true }
     };
     let config = {
       controlMode: 'auto', mouseSens: 1.0, touchSens: 1.2, sfxVolume: 1.0,
@@ -1358,6 +1385,124 @@
       }
     ];
 
+    // 美國國歌純音樂鋼琴版 (The Star-Spangled Banner - Rachmaninoff 風格宏大鋼琴獨奏譜, Bb 大調 3/4 拍)
+    const STAR_SPANGLED_PIANO = [
+      // Pickup: O say
+      { b: 0.75, mel: [349.23], harm: [233.08], v: 0.75 },
+      { b: 0.25, mel: [293.66], v: 0.72 },
+      // Bar 1: can you see
+      { b: 1.00, mel: [233.08], bass: 58.27, harm: [174.61, 233.08], v: 0.85 },
+      { b: 1.00, mel: [293.66], harm: [174.61, 233.08], v: 0.80 },
+      { b: 1.00, mel: [349.23], harm: [233.08, 293.66], v: 0.82 },
+      // Bar 2: by the dawn's
+      { b: 2.00, mel: [466.16, 233.08], bass: 98.00, harm: [293.66, 392.00], v: 0.90 },
+      { b: 0.75, mel: [587.33], v: 0.88 },
+      { b: 0.25, mel: [523.25], v: 0.84 },
+      // Bar 3: early light
+      { b: 1.00, mel: [466.16], bass: 77.78, harm: [196.00, 311.13], v: 0.86 },
+      { b: 1.00, mel: [293.66], harm: [196.00, 233.08], v: 0.78 },
+      { b: 1.00, mel: [329.63], bass: 65.41, harm: [196.00, 233.08], v: 0.80 },
+      // Bar 4: What so proud-
+      { b: 2.00, mel: [349.23], bass: 87.31, harm: [220.00, 261.63, 349.23], v: 0.88 },
+      { b: 0.50, mel: [349.23], v: 0.78 },
+      { b: 0.50, mel: [349.23], v: 0.80 },
+      // Bar 5: -ly we hailed
+      { b: 1.50, mel: [587.33, 293.66], bass: 58.27, harm: [174.61, 233.08, 349.23], v: 0.92 },
+      { b: 0.50, mel: [523.25], v: 0.84 },
+      { b: 1.00, mel: [466.16], harm: [293.66, 349.23], v: 0.86 },
+      // Bar 6: at the twi-
+      { b: 2.00, mel: [440.00], bass: 87.31, harm: [261.63, 311.13, 440.00], v: 0.86 },
+      { b: 0.50, mel: [392.00], v: 0.76 },
+      { b: 0.50, mel: [440.00], v: 0.78 },
+      // Bar 7: -light's last gleam-
+      { b: 1.00, mel: [466.16], bass: 98.00, harm: [293.66, 392.00], v: 0.85 },
+      { b: 1.00, mel: [466.16], harm: [233.08, 293.66], v: 0.84 },
+      { b: 1.00, mel: [349.23], harm: [174.61, 233.08], v: 0.80 },
+      // Bar 8: -ing? Whose broad
+      { b: 1.00, mel: [293.66], bass: 58.27, harm: [174.61, 233.08], v: 0.82 },
+      { b: 1.00, mel: [233.08], harm: [174.61, 233.08], v: 0.78 },
+      { b: 0.75, mel: [349.23], v: 0.78 },
+      { b: 0.25, mel: [293.66], v: 0.74 },
+      // Phrase 2 (Bars 9-16): stripes and bright stars...
+      { b: 1.00, mel: [233.08], bass: 58.27, harm: [174.61, 233.08], v: 0.86 },
+      { b: 1.00, mel: [293.66], harm: [174.61, 233.08], v: 0.82 },
+      { b: 1.00, mel: [349.23], harm: [233.08, 293.66], v: 0.84 },
+      { b: 2.00, mel: [466.16, 233.08], bass: 98.00, harm: [293.66, 392.00], v: 0.92 },
+      { b: 0.75, mel: [587.33], v: 0.90 },
+      { b: 0.25, mel: [523.25], v: 0.85 },
+      { b: 1.00, mel: [466.16], bass: 77.78, harm: [196.00, 311.13], v: 0.86 },
+      { b: 1.00, mel: [293.66], harm: [196.00, 233.08], v: 0.80 },
+      { b: 1.00, mel: [329.63], bass: 65.41, harm: [196.00, 233.08], v: 0.82 },
+      { b: 2.00, mel: [349.23], bass: 87.31, harm: [220.00, 261.63, 349.23], v: 0.90 },
+      { b: 0.50, mel: [349.23], v: 0.82 },
+      { b: 0.50, mel: [349.23], v: 0.84 },
+      { b: 1.50, mel: [587.33, 293.66], bass: 58.27, harm: [233.08, 349.23], v: 0.95 },
+      { b: 0.50, mel: [523.25], v: 0.86 },
+      { b: 1.00, mel: [466.16], harm: [293.66, 349.23], v: 0.88 },
+      { b: 2.00, mel: [440.00], bass: 87.31, harm: [261.63, 311.13, 440.00], v: 0.88 },
+      { b: 0.50, mel: [392.00], v: 0.78 },
+      { b: 0.50, mel: [440.00], v: 0.80 },
+      { b: 1.00, mel: [466.16], bass: 98.00, harm: [293.66, 392.00], v: 0.88 },
+      { b: 1.00, mel: [466.16], harm: [233.08, 293.66], v: 0.84 },
+      { b: 1.00, mel: [349.23], harm: [174.61, 233.08], v: 0.82 },
+      { b: 1.00, mel: [293.66], bass: 58.27, harm: [174.61, 233.08], v: 0.84 },
+      { b: 1.00, mel: [233.08], harm: [174.61, 233.08], v: 0.82 },
+      // Bridge: And the rockets' red glare...
+      { b: 0.50, mel: [587.33], v: 0.86 },
+      { b: 0.50, mel: [587.33], v: 0.88 },
+      { b: 1.00, mel: [587.33], bass: 58.27, harm: [233.08, 349.23], v: 0.92 },
+      { b: 1.00, mel: [622.25], harm: [233.08, 392.00], v: 0.94 },
+      { b: 1.00, mel: [698.46, 349.23], bass: 73.42, harm: [233.08, 293.66], v: 0.96 },
+      { b: 2.00, mel: [698.46, 349.23], bass: 77.78, harm: [196.00, 233.08, 311.13], v: 0.98 },
+      { b: 0.50, mel: [622.25], v: 0.88 },
+      { b: 0.50, mel: [587.33], v: 0.86 },
+      { b: 1.00, mel: [523.25], bass: 87.31, harm: [220.00, 311.13], v: 0.88 },
+      { b: 1.00, mel: [587.33], harm: [220.00, 261.63], v: 0.90 },
+      { b: 1.00, mel: [622.25], harm: [261.63, 311.13], v: 0.92 },
+      { b: 2.00, mel: [622.25, 311.13], bass: 65.41, harm: [196.00, 261.63, 311.13], v: 0.95 },
+      { b: 1.00, mel: [622.25], harm: [220.00, 311.13], v: 0.90 },
+      { b: 1.50, mel: [587.33, 293.66], bass: 58.27, harm: [233.08, 349.23], v: 0.94 },
+      { b: 0.50, mel: [523.25], v: 0.86 },
+      { b: 1.00, mel: [466.16], harm: [293.66, 349.23], v: 0.88 },
+      { b: 2.00, mel: [440.00], bass: 87.31, harm: [261.63, 311.13, 440.00], v: 0.88 },
+      { b: 0.50, mel: [392.00], v: 0.78 },
+      { b: 0.50, mel: [440.00], v: 0.82 },
+      { b: 1.00, mel: [466.16], bass: 98.00, harm: [293.66, 392.00], v: 0.88 },
+      { b: 1.00, mel: [293.66], bass: 65.41, harm: [196.00, 233.08], v: 0.82 },
+      { b: 1.00, mel: [329.63], harm: [196.00, 233.08], v: 0.84 },
+      { b: 2.00, mel: [349.23], bass: 87.31, harm: [220.00, 261.63, 349.23], v: 0.90 },
+      { b: 1.00, mel: [349.23], harm: [220.00, 261.63], v: 0.84 },
+      // Finale: O say does that star-spangled banner yet wave...
+      { b: 1.00, mel: [466.16, 233.08], bass: 58.27, harm: [174.61, 293.66], v: 0.92 },
+      { b: 1.00, mel: [466.16], harm: [293.66, 349.23], v: 0.90 },
+      { b: 0.50, mel: [466.16], v: 0.86 },
+      { b: 0.50, mel: [440.00], v: 0.84 },
+      { b: 1.00, mel: [392.00], bass: 77.78, harm: [233.08, 311.13], v: 0.88 },
+      { b: 1.00, mel: [392.00], harm: [196.00, 311.13], v: 0.86 },
+      { b: 1.00, mel: [392.00], harm: [233.08, 311.13], v: 0.88 },
+      { b: 1.00, mel: [523.25, 261.63], bass: 65.41, harm: [196.00, 311.13], v: 0.94 },
+      { b: 0.50, mel: [622.25], v: 0.90 },
+      { b: 0.50, mel: [587.33], v: 0.88 },
+      { b: 0.50, mel: [523.25], v: 0.86 },
+      { b: 0.50, mel: [466.16], v: 0.86 },
+      { b: 1.00, mel: [466.16], bass: 87.31, harm: [293.66, 349.23], v: 0.90 },
+      { b: 1.00, mel: [440.00], harm: [261.63, 311.13], v: 0.88 },
+      { b: 0.50, mel: [349.23], v: 0.82 },
+      { b: 0.50, mel: [349.23], v: 0.86 },
+      { b: 1.50, mel: [466.16, 233.08], bass: 58.27, harm: [174.61, 293.66], v: 0.96 },
+      { b: 0.50, mel: [523.25], v: 0.90 },
+      { b: 0.50, mel: [587.33], v: 0.92 },
+      { b: 0.50, mel: [622.25], v: 0.94 },
+      { b: 2.00, mel: [698.46, 349.23], bass: 77.78, harm: [196.00, 233.08, 311.13], v: 1.00 },
+      { b: 0.50, mel: [466.16], harm: [293.66], v: 0.90 },
+      { b: 0.50, mel: [523.25], harm: [311.13], v: 0.92 },
+      { b: 1.50, mel: [587.33, 293.66], bass: 87.31, harm: [233.08, 349.23], v: 0.98 },
+      { b: 0.50, mel: [622.25], v: 0.94 },
+      { b: 1.00, mel: [523.25], bass: 87.31, harm: [220.00, 311.13], v: 0.94 },
+      // Grand Rachmaninoff Final Chord (Home of the Brave!)
+      { b: 3.40, mel: [932.33, 466.16], bass: 58.27, harm: [174.61, 233.08, 293.66, 349.23], v: 1.00 }
+    ];
+
     class SoundFX {
       constructor() {
         this.ctx = null; this.humGain = null; this.flamerLast = 0; this.burnLast = 0;
@@ -1368,6 +1513,7 @@
         this.sfxEcho = null;
         this.bgmTrackIdx = 0; this.bgmChordLoops = 0;
         this.bgmStep = 0; this.bgmChordIdx = 0; this.bgmTimer = 0.18; this.bgmTension = 0.12;
+        this.anthemIdx = 0; this.anthemTimer = 0.04; this.armyFireLast = 0; this._wasArmyBGM = false;
       }
       init() {
         if (!this.ctx) {
@@ -1759,6 +1905,42 @@
         o.type = 'sawtooth'; o.frequency.setValueAtTime(120, now + 0.01); o.frequency.exponentialRampToValueAtTime(34, now + 0.28);
         g.gain.setValueAtTime(this.v(0.14), now + 0.01); g.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
         o.connect(g).connect(this.ctx.destination); o.start(now + 0.01); o.stop(now + 0.32);
+      }
+      playArmyRifle(dist = 10) {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        if (now - this.armyFireLast < 0.045) return;
+        this.armyFireLast = now;
+        const atten = Math.min(0.45, 0.42 / (1 + dist * 0.14));
+        if (atten < 0.04) return;
+        const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.09);
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass';
+        f.frequency.setValueAtTime(1450 + Math.random() * 350, now); f.Q.setValueAtTime(1.1, now);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(this.v(atten * 0.65), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        n.connect(f).connect(g).connect(this.ctx.destination); n.start(now);
+        const o = this.ctx.createOscillator(), og = this.ctx.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(195, now); o.frequency.exponentialRampToValueAtTime(58, now + 0.06);
+        og.gain.setValueAtTime(this.v(atten * 0.35), now); og.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        o.connect(og).connect(this.ctx.destination); o.start(now); o.stop(now + 0.07);
+      }
+      playFlagPlant() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(125, now); o.frequency.exponentialRampToValueAtTime(38, now + 0.18);
+        g.gain.setValueAtTime(this.v(0.32), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        o.connect(g).connect(this.ctx.destination); o.start(now); o.stop(now + 0.20);
+        // 勝利插旗美軍星條和弦（Bb Major Fanfare: Bb4 - D5 - F5 - Bb5）
+        [466.16, 587.33, 698.46, 932.33].forEach((fr, i) => {
+          const osc = this.ctx.createOscillator(), fg = this.ctx.createGain();
+          const t0 = now + i * 0.06;
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(fr, t0);
+          fg.gain.setValueAtTime(0.001, t0); fg.gain.linearRampToValueAtTime(this.v(0.16), t0 + 0.015);
+          fg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.65);
+          osc.connect(fg).connect(this.ctx.destination); osc.start(t0); osc.stop(t0 + 0.68);
+        });
       }
 
       // --- Backrooms 夢核／記憶衰敗懸疑配樂引擎 (Slowed Felt-Piano + Vinyl Crackle + VHS Wow/Flutter + Dread Morphing) ---
@@ -2245,7 +2427,47 @@
         }
       }
 
+      playGrandPiano(freq, dur = 1.65, amp = 0.22, vel = 0.85, delayOff = 0) {
+        if (!this.bgmBus || !this.ctx) return;
+        const ctx = this.ctx, t0 = ctx.currentTime + delayOff;
+        const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), o3 = ctx.createOscillator();
+        o1.type = 'triangle'; o1.frequency.setValueAtTime(freq, t0);
+        o2.type = 'sine';     o2.frequency.setValueAtTime(freq * 2.001, t0);
+        o3.type = 'sawtooth'; o3.frequency.setValueAtTime(freq * 3.004, t0);
+        o1.detune.setValueAtTime(-2.5, t0); o2.detune.setValueAtTime(2.5, t0);
+
+        const filt = ctx.createBiquadFilter();
+        filt.type = 'lowpass'; filt.Q.setValueAtTime(0.9, t0);
+        filt.frequency.setValueAtTime(Math.min(7200, freq * (3.6 + vel * 2.4)), t0);
+        filt.frequency.exponentialRampToValueAtTime(Math.max(260, freq * 1.15), t0 + Math.min(dur, 1.9));
+
+        const g = ctx.createGain(), g2 = ctx.createGain(), g3 = ctx.createGain();
+        const peak = amp * (0.65 + 0.35 * vel);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(peak, t0 + 0.008);
+        g.gain.exponentialRampToValueAtTime(peak * 0.38, t0 + 0.16);
+        g.gain.exponentialRampToValueAtTime(0.0008, t0 + Math.max(0.45, dur));
+        g2.gain.setValueAtTime(0.28 + vel * 0.18, t0);
+        g3.gain.setValueAtTime(0.07 + vel * 0.08, t0);
+
+        o1.connect(filt); o2.connect(g2).connect(filt); o3.connect(g3).connect(filt);
+        filt.connect(g).connect(this.bgmBus);
+        o1.start(t0); o2.start(t0); o3.start(t0);
+        const endT = t0 + Math.max(0.55, dur) + 0.08;
+        o1.stop(endT); o2.stop(endT); o3.stop(endT);
+      }
+
+      resetAnthem() {
+        this.anthemIdx = 0;
+        this.anthemTimer = 0.03;
+      }
+
       nextTrack() {
+        if (config.difficulty === 'army') {
+          this.resetAnthem();
+          if (this.onTrackChange) this.onTrackChange({ title: '🇺🇸 美國國歌 · 純音樂鋼琴版 (Rachmaninoff)' });
+          return { title: '🇺🇸 美國國歌 · 純音樂鋼琴版 (Rachmaninoff)' };
+        }
         this.bgmTrackIdx = (this.bgmTrackIdx + 1) % LIMINAL_SUITE.length;
         this.bgmChordIdx = 0;
         this.bgmChordLoops = 0;
@@ -2262,13 +2484,50 @@
         this.bgmTension += (tTarget - this.bgmTension) * Math.min(1, dt * 2.0);
         const ten = this.bgmTension;
 
+        const isArmy = config.difficulty === 'army';
+        if (isArmy && !this._wasArmyBGM) this.resetAnthem();
+        this._wasArmyBGM = isArmy;
+
         const paused = !!(state && state.paused);
         const muted = config.bgmMuted || config.bgmVolume <= 0;
-        const activeMul = (!state || !state.active) ? 0.36 : (paused ? 0.28 : 0.50);
+        const activeMul = isArmy ? (paused ? 0.34 : 0.68) : ((!state || !state.active) ? 0.36 : (paused ? 0.28 : 0.50));
         const masterTarget = muted ? 0 : activeMul * config.bgmVolume;
         this.bgmMaster.gain.setTargetAtTime(masterTarget, now, 0.20);
 
         if (muted) return;
+
+        if (isArmy && STAR_SPANGLED_PIANO.length) {
+          this.bgmFilter.frequency.setTargetAtTime(paused ? 3200 : 8800, now, 0.18);
+          if (this.bgmRevGain) this.bgmRevGain.gain.setTargetAtTime(0.95, now, 0.25);
+          if (this.crackleGain) this.crackleGain.gain.setTargetAtTime(0.002, now, 0.2);
+          this.subGain.gain.setTargetAtTime(0.008, now, 0.25);
+          this.windGain.gain.setTargetAtTime(0.006, now, 0.25);
+
+          this.anthemTimer -= dt;
+          if (this.anthemTimer <= 0) {
+            const ev = STAR_SPANGLED_PIANO[this.anthemIdx % STAR_SPANGLED_PIANO.length];
+            this.anthemIdx = (this.anthemIdx + 1) % STAR_SPANGLED_PIANO.length;
+            const beatSec = paused ? 0.72 : 0.64;
+            const dur = Math.max(0.28, ev.b * beatSec);
+            this.anthemTimer = dur;
+            const v = paused ? 0.55 : (ev.v || 0.85);
+            if (ev.bass) {
+              this.playGrandPiano(ev.bass, Math.max(1.8, dur * 2.1), 0.15, v * 0.85, 0);
+              this.playGrandPiano(ev.bass * 2, Math.max(1.6, dur * 1.9), 0.125, v * 0.80, 0.025);
+            }
+            if (ev.harm) {
+              ev.harm.forEach((hf, hi) => {
+                this.playGrandPiano(hf, Math.max(1.2, dur * 1.6), 0.095, v * 0.68, 0.03 + hi * 0.024);
+              });
+            }
+            if (ev.mel) {
+              ev.mel.forEach((mf, mi) => {
+                this.playGrandPiano(mf, Math.max(0.85, dur * 1.7), mi === 0 ? 0.20 : 0.14, v, 0.045);
+              });
+            }
+          }
+          return;
+        }
 
         let track = LIMINAL_SUITE[this.bgmTrackIdx % LIMINAL_SUITE.length];
         let chord = track.chords[this.bgmChordIdx % track.chords.length];
@@ -3097,6 +3356,47 @@
         px(ctx,0,6,8,2,'#36302a');
       }, true);
 
+      // 美國星條旗、美軍迷彩作戰服與戰術護目鏡面容貼圖
+      tex.usFlag = makeTex(gl, 128, (ctx, s) => {
+        // 13 道紅白相間橫條
+        const stripeH = s / 13;
+        for (let i = 0; i < 13; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#b91c1c' : '#f8fafc';
+          ctx.fillRect(0, i * stripeH, s, stripeH + 1);
+        }
+        // 左上角深藍星區 + 星點矩陣
+        const cw = Math.round(s * 0.44), ch = Math.round(stripeH * 7);
+        ctx.fillStyle = '#1e3a8a'; ctx.fillRect(0, 0, cw, ch);
+        ctx.fillStyle = '#ffffff';
+        for (let row = 0; row < 5; row++) {
+          const cols = row % 2 === 0 ? 5 : 4;
+          const xOff = row % 2 === 0 ? 5 : 10;
+          for (let col = 0; col < cols; col++) {
+            ctx.fillRect(xOff + col * 10, 5 + row * 11, 3, 3);
+          }
+        }
+      });
+
+      tex.armyCamo = makeTex(gl, 64, ctx => {
+        const pals = ['#4b5d33', '#364725', '#766b4c', '#29301e'];
+        for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+          px(ctx, x, y, 1, 1, pals[(x * 5 + y * 3 + (x & 1)) % 4]);
+        }
+        // 右胸美軍戰術小國旗臂章徽章
+        ctx.fillStyle = '#1e3a8a'; ctx.fillRect(6, 10, 8, 6);
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(14, 10, 8, 3);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(14, 13, 8, 3);
+        ctx.fillStyle = '#262b1c'; ctx.fillRect(10, 28, 44, 6); // 戰術腰帶
+      }, true);
+
+      tex.armyFace = makeTex(gl, 64, ctx => {
+        ctx.fillStyle = '#d4a37a'; ctx.fillRect(0, 0, 64, 64);
+        px(ctx,0,0,8,2,'#364725'); px(ctx,0,1,1,2,'#262b1c'); px(ctx,7,1,1,2,'#262b1c'); // 軍用迷彩頭盔邊
+        px(ctx,1,2,6,2,'#0f172a'); // 戰術防彈護目鏡
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(12, 20, 12, 4); ctx.fillRect(40, 20, 12, 4);
+        px(ctx,3,5,2,1,'#7c4a32');
+      }, true);
+
       // 物理木箱 & 危險燃料桶貼圖
       tex.crate = makeTex(gl, 128, (ctx, s) => {
         ctx.fillStyle = '#8d6438'; ctx.fillRect(0, 0, s, s);
@@ -3356,6 +3656,35 @@
     const clownProps = [];
     const redBalloons = [];
     const staticWrecks = [];
+    const armyUnits = [];
+    const armyFlags = [];
+    const armySectors = [];
+    const ARMY_SECTOR_DEFS = [
+      { id: 'lobby',   name: 'Level 0 黃牆大廳',     x: 0,     z: -3.5,  rx: 11.5, rz: 8.5,  fx: 1.6,   fz: -6.2 },
+      { id: 'bedroom', name: 'Level 0 廢棄臥室區',   x: 9.5,   z: -7.5,  rx: 6.2,  rz: 5.5,  fx: 8.4,   fz: -5.2 },
+      { id: 'north',   name: 'Level 0 北區暗房',     x: 0,     z: -23.5, rx: 14.0, rz: 12.0, fx: 0.4,   fz: -24.0 },
+      { id: 'pool',    name: 'Level 37 泳池房',      x: 24.5,  z: 0,     rx: 11.0, rz: 24.0, fx: 16.4,  fz: 0.2 },
+      { id: 'tunnel',  name: 'Level 2 維修管道暗道', x: -24.5, z: 0,     rx: 10.5, rz: 28.0, fx: -23.8, fz: -3.4 },
+      { id: 'maze',    name: 'Level 0 暗黑迷宮',     x: 0,     z: 23.5,  rx: 14.0, rz: 12.0, fx: 0.0,   fz: 22.0 }
+    ];
+    const ARMY_EXTRA_SPAWN_ZONES = [
+      { x: -8.5,  z: -6.5,  kind: 'zombie',    ambush: false },
+      { x:  7.2,  z: -7.2,  kind: 'skeleton',  ambush: false },
+      { x: -2.8,  z: -9.8,  kind: 'stillLife', ambush: false },
+      { x:  9.8,  z: -8.8,  kind: 'smiler',    ambush: false },
+      { x: 11.2,  z: -5.2,  kind: 'zombie',    ambush: false },
+      { x: -9.5,  z: -24.5, kind: 'zombie',    ambush: false },
+      { x:  9.5,  z: -25.5, kind: 'creeper',   ambush: false },
+      { x:  0.0,  z: -28.0, kind: 'stillLife', ambush: false },
+      { x: 16.2,  z: -12.0, kind: 'skeleton',  ambush: false },
+      { x: 22.5,  z:  0.5,  kind: 'zombie',    ambush: false },
+      { x: 20.5,  z: -15.5, kind: 'enderman',  ambush: false },
+      { x: 22.5,  z: 16.5,  kind: 'spider',    ambush: false },
+      { x: -24.5, z: -14.0, kind: 'spider',    ambush: false },
+      { x: -24.5, z: 14.0,  kind: 'stillLife', ambush: false },
+      { x: -6.5,  z: 24.5,  kind: 'smiler',    ambush: false },
+      { x:  6.5,  z: 26.5,  kind: 'creeper',   ambush: false }
+    ];
     const waterRipple = { x: 25, z: 15, age: 8.0, amp: 0.0 };
 
     const run = {
@@ -3837,6 +4166,7 @@
       flameParticles.length = 0; scorchMarks.length = 0; waterDroplets.length = 0;
       enemies.forEach(e => { if (e.hpEl) e.hpEl.remove(); });
       enemies.length = 0; pickups.length = 0; bloodSplats.length = 0;
+      armyUnits.length = 0; armyFlags.length = 0; armySectors.length = 0;
       redBalloons.forEach(b => { b.alive = true; b.pos.set(b.x, b.baseY, b.z); });
       clownProps.forEach(c => { c.sfxCD = 0; });
       spawnPhysicsProps();
@@ -3846,6 +4176,9 @@
         d.pos.copy(d.originPos); d.rotY = d.originRotY; d.rotX = 0; d.rotZ = 0;
         d.vel.set(0, 0, 0); d.rotVel.set(0, 0, 0);
       });
+
+      const _baseZoneLen = SPAWN_ZONES.length;
+      if (getDiff().isArmy) ARMY_EXTRA_SPAWN_ZONES.forEach(zpt => SPAWN_ZONES.push(zpt));
 
       const uiLayer = document.getElementById('world-ui-layer');
       SPAWN_ZONES.forEach((pt, idx) => {
@@ -3878,7 +4211,26 @@
         });
       });
 
-      document.getElementById('hud-wave').textContent = `第 ${run.wave} 波 · ${diff.label}`;
+      SPAWN_ZONES.length = _baseZoneLen;
+      if (diff.isArmy) {
+        initArmySquad();
+        if (player.ammo && player.ammo[2]) {
+          if ('mag' in player.ammo[2]) player.ammo[2].mag = WEAPONS[2].mag;
+          else if ('cur' in player.ammo[2]) player.ammo[2].cur = WEAPONS[2].mag;
+          player.ammo[2].res = Math.max(player.ammo[2].res || 0, 600);
+          if (typeof switchWeapon === 'function') switchWeapon(2);
+          else player.weapon = 2;
+          player.reloading = false;
+        }
+        enemies.forEach(e => resolveCollision(e.pos, 0.45));
+        updateArmySectorCaptures(false);
+        const capCount = armySectors.filter(x => x.captured).length;
+        document.getElementById('hud-wave').textContent = `第 ${run.wave} 波 · 🇺🇸 軍隊 (${capCount}/${armySectors.length} 旗)`;
+        showKillRewardBanner('🇺🇸 美軍 20 人部隊突入後室！', 'AR-15 / M4A1 全力掃射・攻佔各區插上美國國旗');
+        addKillFeed('🇺🇸 美軍 20 人突擊隊已空降後室各戰區');
+      } else {
+        document.getElementById('hud-wave').textContent = `第 ${run.wave} 波 · ${diff.label}`;
+      }
       document.getElementById('hud-enemies').textContent = enemies.length;
       document.getElementById('result-overlay').classList.add('hidden');
       updateHUD();
@@ -4455,6 +4807,7 @@
 
       const rem = enemies.filter(x => x.alive).length;
       document.getElementById('hud-enemies').textContent = rem;
+      updateArmySectorCaptures(rem === 0);
       updateHUD();
       if (rem === 0 && run.active) {
         run.active = false;
@@ -5205,7 +5558,7 @@
               detonateBlast(e.pos.clone().add(new Vec3(0, 0.8, 0)), 6.2, 160, '苦力怕自爆', true);
               e.alive = false; e.hpEl.style.display = 'none';
               document.getElementById('hud-enemies').textContent = enemies.filter(x => x.alive).length;
-              if (enemies.filter(x => x.alive).length === 0 && run.active) { run.active = false; showResult(true); }
+              if (enemies.filter(x => x.alive).length === 0 && run.active) { updateArmySectorCaptures(true); run.active = false; showResult(true); }
               return;
             }
           } else {
@@ -5304,6 +5657,29 @@
           e.walkCycle += dt * 9;
         } else {
           e.hpEl.style.display = 'none';
+          if (armyUnits.length > 0 && !e.ambushDormant) {
+            let nearS = null, bestSD = 10.5;
+            for (let si = 0; si < armyUnits.length; si++) {
+              const s = armyUnits[si];
+              if (!s.alive) continue;
+              const ds = e.pos.distanceTo(s.pos);
+              if (ds < bestSD) { bestSD = ds; nearS = s; }
+            }
+            if (nearS) {
+              const dx = nearS.pos.x - e.pos.x, dz = nearS.pos.z - e.pos.z;
+              const len = Math.hypot(dx, dz) || 1;
+              e.yaw = Math.atan2(-dx, -dz);
+              const spd = e.spec.speed * getDiff().spdMult * 0.72;
+              if (len > 1.55) { e.pos.x += (dx / len) * spd * dt; e.pos.z += (dz / len) * spd * dt; }
+              e.fireCD -= dt;
+              if (e.fireCD <= 0 && len < Math.max(2.1, Math.min(8, e.spec.range))) {
+                e.fireCD = 0.95;
+                nearS.hp -= Math.round(e.spec.dmg * 0.55);
+                if (nearS.hp <= 0) nearS.alive = false;
+              }
+              e.walkCycle += dt * 8;
+            }
+          }
         }
         // 物理物件阻擋與塞住門口（重量越大越難推開；靜物雖會猛撞路障但重型鐵球可大幅拖慢牠）
         for (let pi = 0; pi < physProps.length; pi++) {
@@ -5340,6 +5716,274 @@
         }
         resolveCollision(e.pos, 0.45);
       });
+    }
+
+    const ARMY_CALLSIGNS = [
+      'US-Alpha 1', 'US-Alpha 2', 'US-Alpha 3', 'US-Alpha 4',
+      'US-Bravo 1', 'US-Bravo 2', 'US-Bravo 3', 'US-Bravo 4',
+      'US-Charlie 1', 'US-Charlie 2', 'US-Charlie 3', 'US-Charlie 4',
+      'US-Delta 1', 'US-Delta 2', 'US-Delta 3', 'US-Delta 4',
+      'US-Echo 1', 'US-Echo 2', 'US-Echo 3', 'US-Echo 4'
+    ];
+
+    function initArmySquad() {
+      armyUnits.length = 0;
+      armyFlags.length = 0;
+      armySectors.length = 0;
+      ARMY_SECTOR_DEFS.forEach(def => {
+        armySectors.push({ ...def, captured: false, flagObj: null });
+      });
+      for (let i = 0; i < 20; i++) {
+        const col = i % 5;
+        const row = Math.floor(i / 5);
+        const sx = (col - 2) * 2.4 + (row % 2 === 0 ? -0.4 : 0.4);
+        const sz = -0.8 + row * 2.1;
+        const pos = new Vec3(sx, 0, sz);
+        resolveCollision(pos, 0.42);
+        const rifle = (i % 2 === 0) ? 'AR-15' : 'M4A1';
+        armyUnits.push({
+          id: i,
+          callsign: ARMY_CALLSIGNS[i] || `US-${i + 1}`,
+          rifle,
+          hp: 260,
+          maxHp: 260,
+          alive: true,
+          pos,
+          vel: new Vec3(),
+          yaw: 0,
+          moving: false,
+          walkCycle: i * 0.7,
+          fireCD: 0.05 + (i % 5) * 0.04,
+          muzzleFlash: 0,
+          scanCD: (i % 4) * 0.03,
+          cachedVis: null,
+          sectorIdx: i % armySectors.length,
+          strafeDir: (i % 2 === 0 ? 1 : -1),
+          strafeCD: 0.8 + (i % 5) * 0.25,
+          splashCD: 0.3,
+          speed: 5.0 + (i % 4) * 0.25,
+          dmg: rifle === 'M4A1' ? 16 : 19
+        });
+      }
+    }
+
+    function updateArmySectorCaptures(forceAll = false) {
+      if (!getDiff().isArmy || armySectors.length === 0) return;
+      const totalAlive = enemies.reduce((acc, e) => acc + (e.alive ? 1 : 0), 0);
+      let newCapCount = 0;
+      armySectors.forEach(sec => {
+        if (sec.captured) return;
+        let hasEnemyInside = false;
+        for (let i = 0; i < enemies.length; i++) {
+          const e = enemies[i];
+          if (!e.alive) continue;
+          if (Math.abs(e.pos.x - sec.x) <= sec.rx && Math.abs(e.pos.z - sec.z) <= sec.rz) {
+            hasEnemyInside = true; break;
+          }
+        }
+        if (hasEnemyInside && !forceAll && totalAlive > 0) return;
+
+        let occupied = forceAll || totalAlive === 0;
+        if (!occupied && player.alive) {
+          if (Math.abs(player.pos.x - sec.x) <= sec.rx && Math.abs(player.pos.z - sec.z) <= sec.rz) occupied = true;
+        }
+        if (!occupied) {
+          for (let i = 0; i < armyUnits.length; i++) {
+            const s = armyUnits[i];
+            if (!s.alive) continue;
+            if (Math.abs(s.pos.x - sec.x) <= sec.rx && Math.abs(s.pos.z - sec.z) <= sec.rz) { occupied = true; break; }
+          }
+        }
+        if (!occupied) return;
+
+        sec.captured = true;
+        newCapCount++;
+        const fPos = new Vec3(sec.fx, 0, sec.fz);
+        if (pools.some(pl => fPos.x > pl.minX - 0.5 && fPos.x < pl.maxX + 0.5 && fPos.z > pl.minZ - 0.5 && fPos.z < pl.maxZ + 0.5)) {
+          fPos.x = 16.4; fPos.z = 0.2;
+        }
+        resolveCollision(fPos, 0.45);
+        const flagObj = { x: fPos.x, z: fPos.z, name: sec.name, plantAnim: 0.02, phase: armyFlags.length * 1.3 };
+        sec.flagObj = flagObj;
+        armyFlags.push(flagObj);
+        explosions.push({ pos: new Vec3(fPos.x, 1.4, fPos.z), life: 0.40, maxLife: 0.40, col: [0.28, 0.62, 1.0] });
+        sfx.playFlagPlant();
+        run.credits += 200;
+        const capNow = armySectors.filter(x => x.captured).length;
+        showKillRewardBanner(`🇺🇸 已攻佔：${sec.name}！`, `插上美國國旗 (${capNow}/${armySectors.length}) · 戰區獎勵 +$200`);
+        addKillFeed(`🇺🇸 美軍插旗攻佔 [${sec.name}] (${capNow}/${armySectors.length})`);
+      });
+
+      if (newCapCount > 0) {
+        const capNow = armySectors.filter(x => x.captured).length;
+        const wEl = document.getElementById('hud-wave');
+        if (wEl) wEl.textContent = `第 ${run.wave} 波 · 🇺🇸 軍隊 (${capNow}/${armySectors.length} 旗)`;
+      }
+    }
+
+    function pickArmyWaypoint(fromPos, goalPos) {
+      const fx = fromPos.x, fz = fromPos.z, gx = goalPos.x, gz = goalPos.z;
+      const inLobby = Math.abs(fx) < 13.4 && Math.abs(fz) < 11.4;
+      const gPool = gx > 14.2, gTunnel = gx < -14.2, gNorth = gz < -12.2 && Math.abs(gx) < 13.8, gMaze = gz > 12.2 && Math.abs(gx) < 13.8;
+      if (fx > 14.2 && !gPool) return new Vec3(14.0, 0, Math.abs(fz) > 10 ? (fz < 0 ? -16 : 16) : 0);
+      if (fx < -14.2 && !gTunnel) return new Vec3(-14.0, 0, Math.abs(fz) > 10 ? (fz < 0 ? -16 : 16) : 0);
+      if (fz < -12.2 && Math.abs(fx) < 13.8 && !gNorth) return new Vec3(0, 0, -11.5);
+      if (fz > 12.2 && Math.abs(fx) < 13.8 && !gMaze) return new Vec3(0, 0, 11.5);
+      if (inLobby) {
+        if (gPool) return new Vec3(14.8, 0, 0);
+        if (gTunnel) return new Vec3(-14.8, 0, 0);
+        if (gNorth) return new Vec3(0, 0, -12.6);
+        if (gMaze) return new Vec3(0, 0, 12.6);
+      }
+      return goalPos;
+    }
+
+    function updateArmyUnits(dt) {
+      if (!getDiff().isArmy || armyUnits.length === 0) return;
+
+      for (let i = 0; i < armyFlags.length; i++) {
+        const fl = armyFlags[i];
+        if (fl.plantAnim < 1) fl.plantAnim = Math.min(1, fl.plantAnim + dt * 2.2);
+      }
+
+      const aliveEnemies = enemies.filter(e => e.alive && !e.heldAsShield);
+
+      for (let i = 0; i < armyUnits.length; i++) {
+        const s = armyUnits[i];
+        if (!s.alive) continue;
+        if (s.muzzleFlash > 0) s.muzzleFlash = Math.max(0, s.muzzleFlash - dt);
+        if (s.fireCD > 0) s.fireCD -= dt;
+        if (s.strafeCD > 0) s.strafeCD -= dt;
+        else { s.strafeDir *= -1; s.strafeCD = 0.8 + Math.random() * 0.9; }
+
+        s.scanCD -= dt;
+        const sEye = new Vec3(s.pos.x, 1.48, s.pos.z);
+        if (s.scanCD <= 0 || !s.cachedVis || !s.cachedVis.alive || s.cachedVis.heldAsShield) {
+          s.scanCD = 0.14;
+          s.cachedVis = null;
+          const cands = [];
+          for (let ei = 0; ei < aliveEnemies.length; ei++) {
+            const e = aliveEnemies[ei];
+            const d = s.pos.distanceTo(e.pos);
+            if (d < 36) cands.push({ e, d });
+          }
+          cands.sort((a, b) => a.d - b.d);
+          for (let ci = 0; ci < Math.min(4, cands.length); ci++) {
+            const cand = cands[ci].e;
+            const mEye = new Vec3(cand.pos.x, cand.kind === 'enderman' ? 2.0 : (cand.kind === 'spider' ? 0.5 : 1.4), cand.pos.z);
+            if (hasLOS(sEye, mEye)) {
+              s.cachedVis = cand;
+              if (cand.ambushDormant) cand.ambushDormant = false;
+              break;
+            }
+          }
+        }
+
+        for (let di = 0; di < doors.length; di++) {
+          const door = doors[di];
+          if (!door.breached && s.pos.distanceTo(door.originPos) < 2.65) {
+            breachDoor(door, s.pos, true);
+          }
+        }
+
+        s.moving = false;
+        const target = s.cachedVis;
+        if (target) {
+          const dx = target.pos.x - s.pos.x, dz = target.pos.z - s.pos.z;
+          const dist = Math.hypot(dx, dz) || 0.01;
+          s.yaw = Math.atan2(-dx, -dz);
+
+          let mx = 0, mz = 0;
+          if (dist > 8.5) { mx += (dx / dist) * 0.72; mz += (dz / dist) * 0.72; }
+          else if (dist < 4.2) { mx -= (dx / dist) * 0.55; mz -= (dz / dist) * 0.55; }
+          mx += (-dz / dist) * s.strafeDir * 0.55;
+          mz += (dx / dist) * s.strafeDir * 0.55;
+          const mLen = Math.hypot(mx, mz);
+          if (mLen > 0.05) {
+            s.pos.x += (mx / mLen) * s.speed * 0.78 * dt;
+            s.pos.z += (mz / mLen) * s.speed * 0.78 * dt;
+            s.moving = true;
+          }
+
+          if (s.fireCD <= 0) {
+            s.fireCD = s.rifle === 'M4A1' ? (0.105 + Math.random() * 0.055) : (0.135 + Math.random() * 0.065);
+            s.muzzleFlash = 0.06;
+            const bStart = new Vec3(
+              s.pos.x + Math.cos(s.yaw) * 0.14 - Math.sin(s.yaw) * 0.85,
+              1.25,
+              s.pos.z - Math.sin(s.yaw) * 0.14 - Math.cos(s.yaw) * 0.85
+            );
+            const aimY = target.kind === 'enderman' ? 1.85 : (target.kind === 'spider' ? 0.45 : 1.38);
+            const hitPt = new Vec3(
+              target.pos.x + (Math.random() - 0.5) * 0.34,
+              aimY + (Math.random() - 0.5) * 0.28,
+              target.pos.z + (Math.random() - 0.5) * 0.34
+            );
+            tracers.push({ a: bStart, b: hitPt, life: 0.055, col: s.rifle === 'M4A1' ? [1.0, 0.84, 0.28] : [0.98, 0.68, 0.22] });
+            sfx.playArmyRifle(s.pos.distanceTo(player.pos));
+            const accuracy = dist < 14 ? 0.84 : 0.66;
+            if (Math.random() < accuracy) {
+              const isHead = Math.random() < 0.17;
+              const dmg = isHead ? Math.round(s.dmg * 1.85) : s.dmg;
+              const silent = s.pos.distanceTo(player.pos) > 17;
+              applyDamageToEnemy(target, dmg, hitPt, isHead, s.rifle, { silentNumber: silent });
+            }
+          }
+        } else {
+          let goalPt = null, bestED = Infinity;
+          for (let ei = 0; ei < aliveEnemies.length; ei++) {
+            const e = aliveEnemies[ei];
+            const d = s.pos.distanceTo(e.pos);
+            if (d < bestED) { bestED = d; goalPt = e.pos; }
+          }
+          if (!goalPt) {
+            const uncap = armySectors.find(sec => !sec.captured) || armySectors[s.sectorIdx];
+            if (uncap) goalPt = new Vec3(uncap.fx, 0, uncap.fz);
+          }
+          if (goalPt) {
+            const spreadGoal = new Vec3(
+              goalPt.x + Math.cos(s.id * 1.9) * 1.8,
+              0,
+              goalPt.z + Math.sin(s.id * 1.9) * 1.8
+            );
+            const wp = pickArmyWaypoint(s.pos, spreadGoal);
+            const dx = wp.x - s.pos.x, dz = wp.z - s.pos.z;
+            const d = Math.hypot(dx, dz);
+            if (d > 0.7) {
+              s.yaw = Math.atan2(-dx, -dz);
+              s.pos.x += (dx / d) * s.speed * dt;
+              s.pos.z += (dz / d) * s.speed * dt;
+              s.moving = true;
+            }
+          }
+        }
+
+        for (let j = i + 1; j < armyUnits.length; j++) {
+          const o = armyUnits[j];
+          if (!o.alive) continue;
+          const dx = s.pos.x - o.pos.x, dz = s.pos.z - o.pos.z;
+          const dSq = dx * dx + dz * dz;
+          if (dSq > 0.0001 && dSq < 0.92) {
+            const d = Math.sqrt(dSq);
+            const push = (0.96 - d) * 0.45;
+            const nx = dx / d, nz = dz / d;
+            s.pos.x += nx * push; s.pos.z += nz * push;
+            o.pos.x -= nx * push; o.pos.z -= nz * push;
+          }
+        }
+
+        if (s.moving) s.walkCycle += dt * 11;
+        if (s.moving && pools.some(pl => s.pos.x > pl.minX && s.pos.x < pl.maxX && s.pos.z > pl.minZ && s.pos.z < pl.maxZ)) {
+          s.splashCD -= dt;
+          if (s.splashCD <= 0) {
+            s.splashCD = 0.48;
+            triggerWaterRipple(s.pos.x, s.pos.z, 0.52, 2);
+          }
+        }
+        resolveCollision(s.pos, 0.40);
+      }
+
+      updateArmySectorCaptures(false);
     }
 
     function damagePlayer(dmg, attPos) {
@@ -5595,6 +6239,58 @@
       }
       drawBox(mProj, mView, faceTex, partMat(0, 1.68, 0, 0.44, 0.44, 0.44), bodyTint, 1, e.kind === 'smiler' ? 0.95 : burnGlow);
       drawAttachedFlames();
+    }
+
+    function drawArmySoldier(mProj, mView, s) {
+      if (!s.alive) return;
+      const swing = s.moving ? Math.sin(s.walkCycle) * 0.44 : 0;
+      const recoil = Math.min(1, s.muzzleFlash * 14) * 0.05;
+      const base = Mat4.fromYXZ(s.pos.x, s.pos.y, s.pos.z, 0, s.yaw, 0, 1, 1, 1);
+      const pm = (lx, ly, lz, sx, sy, sz, rx = 0, ry = 0, rz = 0) =>
+        Mat4.multiply(base, Mat4.fromYXZ(lx, ly, lz, rx, ry, rz, sx, sy, sz));
+      const od = [0.42, 0.48, 0.34], dark = [0.16, 0.17, 0.19], vest = [0.34, 0.38, 0.28];
+      drawBox(mProj, mView, tex.armyCamo, pm(-0.14, 0.38, 0, 0.22, 0.72, 0.22, swing), [0.85, 0.88, 0.82], 1, 0);
+      drawBox(mProj, mView, tex.armyCamo, pm( 0.14, 0.38, 0, 0.22, 0.72, 0.22, -swing), [0.85, 0.88, 0.82], 1, 0);
+      drawBox(mProj, mView, tex.white,    pm(-0.14, 0.09, -0.04, 0.23, 0.18, 0.30, swing), dark, 1, 0);
+      drawBox(mProj, mView, tex.white,    pm( 0.14, 0.09, -0.04, 0.23, 0.18, 0.30, -swing), dark, 1, 0);
+      drawBox(mProj, mView, tex.armyCamo, pm(0, 1.08, 0, 0.54, 0.72, 0.30), [0.95, 1.0, 0.92], 1, 0);
+      drawBox(mProj, mView, tex.white,    pm(0, 1.11, -0.02, 0.56, 0.52, 0.34), vest, 1, 0);
+      drawBox(mProj, mView, tex.white,    pm(0, 1.04, 0.19, 0.38, 0.42, 0.16), od, 1, 0);
+      drawBox(mProj, mView, tex.armyCamo, pm(-0.37, 1.24, -0.18 + recoil, 0.18, 0.18, 0.48, 0.08, -0.25), [0.92, 0.96, 0.88], 1, 0);
+      drawBox(mProj, mView, tex.armyCamo, pm( 0.36, 1.24, -0.16 + recoil, 0.18, 0.18, 0.46, 0.06,  0.18), [0.92, 0.96, 0.88], 1, 0);
+      drawBox(mProj, mView, tex.usFlag,   pm(-0.46, 1.29, -0.02, 0.03, 0.12, 0.20), [1, 1, 1], 1, 0.18);
+      drawBox(mProj, mView, tex.armyFace, pm(0, 1.66, 0, 0.42, 0.42, 0.42), [1, 1, 1], 1, 0.06);
+      drawBox(mProj, mView, tex.armyCamo, pm(0, 1.84, 0, 0.47, 0.20, 0.47), [0.88, 0.95, 0.82], 1, 0);
+      drawBox(mProj, mView, tex.white,    pm(0, 1.85, -0.25, 0.12, 0.10, 0.08), dark, 1, 0);
+      const isM4 = s.rifle === 'M4A1';
+      drawBox(mProj, mView, tex.white,    pm(0.14, 1.22, -0.34 + recoil, 0.075, 0.10, 0.46), dark, 1, 0);
+      drawBox(mProj, mView, tex.white,    pm(0.14, 1.24, -0.68 + recoil, 0.042, 0.042, isM4 ? 0.36 : 0.48), [0.10, 0.11, 0.13], 1, 0);
+      drawBox(mProj, mView, tex.white,    pm(0.14, 1.11, -0.38 + recoil, 0.044, 0.17, 0.075, 0.18), [0.22, 0.22, 0.24], 1, 0);
+      drawBox(mProj, mView, tex.white,    pm(0.14, 1.29, -0.26 + recoil, 0.046, 0.052, 0.08), isM4 ? [0.18, 0.20, 0.22] : [0.14, 0.14, 0.16], 1, 0);
+      drawBox(mProj, mView, tex.white,    pm(0.14, 1.295, -0.26 + recoil, 0.015, 0.015, 0.015), [1.0, 0.18, 0.15], 1, 0.9);
+      if (s.muzzleFlash > 0) {
+        const bLen = isM4 ? -0.92 : -0.98;
+        drawBox(mProj, mView, tex.white,  pm(0.14, 1.24, bLen, 0.16, 0.16, 0.18), [1.0, 0.88, 0.35], 0.95, 1.0);
+        drawBox(mProj, mView, tex.white,  pm(0.14, 1.24, bLen - 0.10, 0.09, 0.22, 0.09), [1.0, 0.62, 0.12], 0.85, 1.0);
+      }
+    }
+
+    function drawUsFlag(mProj, mView, fl) {
+      const p = Math.min(1, fl.plantAnim);
+      const drop = (1 - p) * (1 - p) * 2.2;
+      const bounce = (p > 0.72 && p < 1.0) ? Math.sin((p - 0.72) / 0.28 * Math.PI) * 0.12 : 0;
+      const yBase = drop + bounce;
+      const brass = [0.92, 0.76, 0.22], steel = [0.80, 0.84, 0.90];
+      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(fl.x, 0.08 + yBase, fl.z, 0, 0, 0, 0.44, 0.16, 0.44), [0.18, 0.20, 0.24], 1, 0.05);
+      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(fl.x, 0.19 + yBase, fl.z, 0, 0, 0, 0.26, 0.08, 0.26), brass, 1, 0.15);
+      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(fl.x, 1.82 + yBase, fl.z, 0, 0, 0, 0.075, 3.45, 0.075), steel, 1, 0.12);
+      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(fl.x, 3.58 + yBase, fl.z, 0, elapsedTime * 1.4, 0, 0.18, 0.18, 0.18), brass, 1, 0.35);
+      const ry = Math.sin(elapsedTime * 4.4 + fl.phase) * 0.22;
+      const rx = Math.sin(elapsedTime * 6.0 + fl.phase) * 0.04;
+      const halfSpan = 0.76;
+      const fx = fl.x + 0.04 + Math.cos(ry) * halfSpan;
+      const fz = fl.z - Math.sin(ry) * halfSpan;
+      drawBox(mProj, mView, tex.usFlag, Mat4.fromYXZ(fx, 2.98 + yBase, fz, rx, ry, 0, 1.48, 0.88, 0.045), [1, 1, 1], 1, 0.25);
     }
 
     function drawViewmodelsAndLegs(mProj) {
@@ -5875,6 +6571,8 @@
         drawBox(mProj, mView, tex.white, Mat4.fromYXZ(s.x, 0.018, s.z, 0, s.ry, 0, s.sx, 0.02, s.sz), [0.09, 0.08, 0.07], 0.85, 0);
       });
       enemies.forEach(e => drawMob(mProj, mView, e));
+      armyFlags.forEach(fl => drawUsFlag(mProj, mView, fl));
+      armyUnits.forEach(s => drawArmySoldier(mProj, mView, s));
       pickups.forEach(p => {
         drawBox(mProj, mView, tex.white, Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, 0, p.rotY, 0, 0.42, 0.42, 0.42), p.tint, 1, 0.55);
       });
@@ -5981,6 +6679,21 @@
         }
       });
       pickups.forEach(p => { ctx.fillStyle = '#38bdf8'; ctx.fillRect(toX(p.pos.x) - 2, toY(p.pos.z) - 2, 4, 4); });
+      armyFlags.forEach(f => {
+        const fx = toX(f.x), fy = toY(f.z);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(fx - 1, fy - 7, 1.8, 9);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(fx + 0.5, fy - 7, 7, 4.8);
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(fx + 0.5, fy - 7, 3.2, 2.6);
+      });
+      armyUnits.forEach(s => {
+        if (!s.alive) return;
+        const sx = toX(s.pos.x), sy = toY(s.pos.z);
+        ctx.fillStyle = s.muzzleFlash > 0 ? '#fde047' : '#38bdf8';
+        ctx.beginPath(); ctx.arc(sx, sy, 2.4, 0, Math.PI * 2); ctx.fill();
+      });
       enemies.forEach(e => {
         if (!e.alive) return;
         if (e.ambushDormant && e.pos.distanceTo(player.pos) > 8) return;
@@ -6154,6 +6867,7 @@
         const dt = rawDt * ((player.slowMo || run.breachSlowMo > 0) ? 0.35 : 1.0);
         updatePlayer(dt, rawDt);
         updateEnemies(dt);
+        updateArmyUnits(dt);
         updatePhysicsProps(dt);
         doors.forEach(d => {
           if (!d.breached) {
@@ -6434,7 +7148,9 @@
       const tLbl = document.getElementById('set-bgm-track-lbl');
       if (tLbl && LIMINAL_SUITE.length) {
         const curT = LIMINAL_SUITE[sfx.bgmTrackIdx % LIMINAL_SUITE.length];
-        tLbl.textContent = curT.title;
+        tLbl.textContent = config.difficulty === 'army'
+          ? '🇺🇸 美國國歌 · 純音樂鋼琴版 (Rachmaninoff)'
+          : curT.title;
       }
       document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', b.dataset.diff === config.difficulty));
       document.getElementById('btn-ads-mode').textContent = config.adsToggle ? '開鏡：點擊切換' : '開鏡：長按';
@@ -6587,9 +7303,11 @@
       });
 
       document.querySelectorAll('.diff-btn').forEach(b => b.addEventListener('click', () => {
+        const prev = config.difficulty;
         config.difficulty = b.dataset.diff; saveConfig(); syncSettingsUI();
+        if (config.difficulty === 'army' && prev !== 'army') sfx.resetAnthem();
       }));
-      document.getElementById('btn-start-game').addEventListener('click', () => { sfx.init(); if (!gameStarted) { gameStarted = true; player.armor = getDiff().armorStart; spawnWave(1); } resumeGame(); });
+      document.getElementById('btn-start-game').addEventListener('click', () => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); if (!gameStarted) { gameStarted = true; player.armor = getDiff().armorStart; spawnWave(1); } resumeGame(); });
       document.getElementById('btn-start-gear').addEventListener('click', openSettings);
       document.getElementById('btn-start-editor').addEventListener('click', openLayoutEditor);
       document.getElementById('btn-hud-gear').addEventListener('click', openSettings);
@@ -6600,8 +7318,8 @@
       document.getElementById('btn-close-armory').addEventListener('click', resumeGame);
       document.getElementById('btn-close-settings').addEventListener('click', () => { if (gameStarted) resumeGame(); else { document.getElementById('settings-modal').classList.add('hidden'); document.getElementById('start-overlay').classList.remove('hidden'); } });
       document.getElementById('btn-open-editor').addEventListener('click', openLayoutEditor);
-      document.getElementById('btn-reset-arena').addEventListener('click', () => { sfx.init(); gameStarted = true; run.kills = 0; run.streak = 0; run.credits = 350; player.hp = 100; player.armor = getDiff().armorStart; player.alive = true; player.pos.set(0, 0, 2); spawnWave(1); resumeGame(); });
-      document.getElementById('btn-next-wave').addEventListener('click', e => { sfx.init(); player.hp = 100; player.alive = true; player.pos.set(0, 0, 2); spawnWave(parseInt(e.target.dataset.next || '1', 10)); resumeGame(); });
+      document.getElementById('btn-reset-arena').addEventListener('click', () => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); gameStarted = true; run.kills = 0; run.streak = 0; run.credits = 350; player.hp = 100; player.armor = getDiff().armorStart; player.alive = true; player.pos.set(0, 0, 2); spawnWave(1); resumeGame(); });
+      document.getElementById('btn-next-wave').addEventListener('click', e => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); player.hp = 100; player.alive = true; player.pos.set(0, 0, 2); spawnWave(parseInt(e.target.dataset.next || '1', 10)); resumeGame(); });
 
       document.querySelectorAll('.armory-buy').forEach(btn => {
         btn.addEventListener('click', () => {
