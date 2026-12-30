@@ -1714,6 +1714,52 @@
         g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
         osc.connect(g).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.14);
       }
+      playDoorKnock() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
+        // 沉重急促嘅木門拍擊聲（似《Found Footage 3》靜物敲門）
+        [0, 0.16].forEach((off, idx) => {
+          const t0 = now + off;
+          const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(idx === 0 ? 155 : 132, t0);
+          osc.frequency.exponentialRampToValueAtTime(42, t0 + 0.12);
+          g.gain.setValueAtTime(this.v(0.32), t0);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14);
+          osc.connect(g).connect(out); osc.start(t0); osc.stop(t0 + 0.15);
+          const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.06);
+          const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(620, t0);
+          const ng = this.ctx.createGain(); ng.gain.setValueAtTime(this.v(0.16), t0); ng.gain.exponentialRampToValueAtTime(0.001, t0 + 0.055);
+          n.connect(bp).connect(ng).connect(out); n.start(t0);
+        });
+      }
+      playStillLifeGroan() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
+        [108, 164].forEach((fr, i) => {
+          const o = this.ctx.createOscillator(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+          o.type = i === 0 ? 'sawtooth' : 'triangle';
+          o.frequency.setValueAtTime(fr, now);
+          o.frequency.linearRampToValueAtTime(fr * 0.72, now + 0.78);
+          f.type = 'bandpass'; f.frequency.setValueAtTime(420, now); f.Q.setValueAtTime(4.2, now);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(this.v(i === 0 ? 0.14 : 0.10), now + 0.10);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+          o.connect(f).connect(g).connect(out); o.start(now); o.stop(now + 0.88);
+        });
+      }
+      playLightShutoff() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.04);
+        const f = this.ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.setValueAtTime(1100, now);
+        const ng = this.ctx.createGain(); ng.gain.setValueAtTime(this.v(0.24), now); ng.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+        n.connect(f).connect(ng).connect(this.ctx.destination); n.start(now);
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(120, now + 0.01); o.frequency.exponentialRampToValueAtTime(34, now + 0.28);
+        g.gain.setValueAtTime(this.v(0.14), now + 0.01); g.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+        o.connect(g).connect(this.ctx.destination); o.start(now + 0.01); o.stop(now + 0.32);
+      }
 
       // --- Backrooms 夢核／記憶衰敗懸疑配樂引擎 (Slowed Felt-Piano + Vinyl Crackle + VHS Wow/Flutter + Dread Morphing) ---
       makeHorrorIR(dur = 3.4) {
@@ -3030,6 +3076,27 @@
         px(ctx,2,6,4,1,'#ffffff');
       }, true);
 
+      // 後室靜物 (Still Life)：不對稱畸形複製人臉＋破爛白色填充絮胸腹紋理
+      tex.stillLifeFace = makeTex(gl, 64, ctx => {
+        ctx.fillStyle = '#cbb9a1'; ctx.fillRect(0, 0, 64, 64);
+        px(ctx,0,0,8,2,'#3a2c24'); px(ctx,0,1,2,2,'#4a372d'); // 歪斜亂髮塊
+        px(ctx,1,2,2,2,'#110c0e'); px(ctx,5,3,2,2,'#110c0e'); // 高低不對稱空洞黑眼眶
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(14, 22, 4, 4); ctx.fillRect(46, 30, 4, 4); // 針孔白瞳
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(15, 23, 2, 2); ctx.fillRect(47, 31, 2, 2);
+        px(ctx,2,5,4,2,'#260c0d'); px(ctx,4,6,3,1,'#451212'); // 歪裂巨口與裂縫
+        ctx.fillStyle = '#e7e2d8'; ctx.fillRect(22, 42, 4, 5); ctx.fillRect(34, 46, 5, 4);
+        ctx.fillStyle = '#7f1d1d'; ctx.fillRect(8, 38, 6, 12); ctx.fillRect(50, 18, 4, 14);
+      }, true);
+
+      tex.stillLifeBody = makeTex(gl, 64, ctx => {
+        ctx.fillStyle = '#6c6052'; ctx.fillRect(0, 0, 64, 64);
+        px(ctx,0,0,8,1,'#54493e'); px(ctx,1,2,6,1,'#4a3f35');
+        ctx.fillStyle = '#ece6db'; // 胸口被撕開露出的白色棉絮填充物
+        ctx.fillRect(14, 16, 14, 14); ctx.fillRect(18, 12, 8, 22);
+        ctx.fillStyle = '#450a0a'; ctx.fillRect(28, 22, 8, 24); ctx.fillRect(10, 32, 6, 16);
+        px(ctx,0,6,8,2,'#36302a');
+      }, true);
+
       // 物理木箱 & 危險燃料桶貼圖
       tex.crate = makeTex(gl, 128, (ctx, s) => {
         ctx.fillStyle = '#8d6438'; ctx.fillRect(0, 0, s, s);
@@ -3649,11 +3716,13 @@
       skeleton: { label: 'MC 骷髏射手',   hp: 95,  speed: 3.1, dmg: 13, reward: 180, grabbable: true,  range: 24.0, scale: 1.0,  face: 'skeletonFace', body: 'skeletonBody', tint: [0.80, 0.80, 0.80] },
       creeper:  { label: 'MC 苦力怕',     hp: 90,  speed: 3.8, dmg: 38, reward: 220, grabbable: true,  range: 3.8,  scale: 0.96, face: 'creeperFace',  body: 'creeperBody',  tint: [0.30, 0.65, 0.30] },
       enderman: { label: 'MC 終界使者',   hp: 180, speed: 4.5, dmg: 22, reward: 320, grabbable: false, range: 2.1,  scale: 1.25, face: 'endermanFace', body: 'white',        tint: [0.07, 0.06, 0.09] },
-      spider:   { label: 'MC 暗影蜘蛛',   hp: 80,  speed: 5.2, dmg: 11, reward: 170, grabbable: false, range: 1.7,  scale: 0.95, face: 'spiderFace',   body: 'white',        tint: [0.11, 0.09, 0.12] },
-      smiler:   { label: '後室 Smiler',   hp: 210, speed: 4.1, dmg: 20, reward: 350, grabbable: true,  range: 1.85, scale: 1.15, face: 'smilerFace',   body: 'white',        tint: [0.03, 0.03, 0.04] }
+      spider:    { label: 'MC 暗影蜘蛛',   hp: 80,  speed: 5.2, dmg: 11, reward: 170, grabbable: false, range: 1.7,  scale: 0.95, face: 'spiderFace',    body: 'white',         tint: [0.11, 0.09, 0.12] },
+      smiler:    { label: '後室 Smiler',   hp: 210, speed: 4.1, dmg: 20, reward: 350, grabbable: true,  range: 1.85, scale: 1.15, face: 'smilerFace',    body: 'white',         tint: [0.03, 0.03, 0.04] },
+      stillLife: { label: '後室靜物',      hp: 225, speed: 4.35,dmg: 23, reward: 380, grabbable: true,  range: 1.90, scale: 1.12, face: 'stillLifeFace', body: 'stillLifeBody', tint: [0.70, 0.62, 0.53] }
     };
 
     const SPAWN_ZONES = [
+      { x: 0.4, z: -15.8, kind: 'stillLife', ambush: false },
       { x: -6, z: -17, kind: 'zombie', ambush: true },
       { x:  6, z: -22, kind: 'creeper', ambush: true },
       { x: -8, z: -30, kind: 'skeleton', ambush: false },
@@ -3773,7 +3842,7 @@
       spawnPhysicsProps();
 
       doors.forEach(d => {
-        d.breached = false; d.collider.active = true; d.scorch = 0;
+        d.breached = false; d.collider.active = true; d.scorch = 0; d.knockShake = 0;
         d.pos.copy(d.originPos); d.rotY = d.originRotY; d.rotX = 0; d.rotZ = 0;
         d.vel.set(0, 0, 0); d.rotVel.set(0, 0, 0);
       });
@@ -3782,6 +3851,7 @@
       SPAWN_ZONES.forEach((pt, idx) => {
         let kind = pt.kind;
         if (waveNum >= 2 && idx % 5 === 0) kind = 'enderman';
+        if (waveNum >= 2 && idx === 9) kind = 'stillLife';
         if (waveNum >= 3 && idx % 6 === 2) kind = 'smiler';
         const cfg = MOB_SPECS[kind];
         const maxHp = Math.round(cfg.hp * diff.hpMult * (1 + (waveNum - 1) * 0.16));
@@ -3802,6 +3872,8 @@
           fireCD: 0.9 + Math.random() * 0.7, flashTimer: 0, tpCD: 4 + Math.random() * 3,
           strafeDir: Math.random() < 0.5 ? -1 : 1, strafeTimer: 1 + Math.random(),
           burnTimer: 0, burnTickCD: 0.35, burnLevel: 0, charred: 0,
+          doorKnockTarget: null, doorKnockTimer: 0, knockTickCD: 0, knockAnim: 0,
+          shutoffCD: 4.5 + Math.random() * 4.5, shoveCD: 0,
           deathAnim: 0, walkCycle: Math.random() * 6
         });
       });
@@ -3825,12 +3897,13 @@
         resolveCollision(tryPos, 0.5);
         if (tryPos.distanceTo(player.pos) > 3.2) e.pos.copy(tryPos);
       }
-      if (e.kind === 'smiler' || e.kind === 'enderman') {
-        run.blackoutTimer = Math.max(run.blackoutTimer, 1.35);
+      if (e.kind === 'smiler' || e.kind === 'enderman' || e.kind === 'stillLife') {
+        run.blackoutTimer = Math.max(run.blackoutTimer, e.kind === 'stillLife' ? 2.4 : 1.35);
       }
 
       if (run.scareCD <= 0) {
         run.scareCD = 3.2;
+        if (e.kind === 'stillLife') { sfx.playLightShutoff(); sfx.playStillLifeGroan(); }
         sfx.playScare(e.kind);
         const sf = document.getElementById('scare-flash');
         sf.style.opacity = '1'; setTimeout(() => sf.style.opacity = '0', 180);
@@ -4586,17 +4659,23 @@
       explosions.push({ pos: new Vec3(pos.x, 1.45, pos.z), life: 0.26, maxLife: 0.26, col: [1.0, 0.78, 0.28] });
     }
 
-    function breachDoor(d, fromPos) {
+    function breachDoor(d, fromPos, byMonster = false) {
       if (d.breached) return;
-      d.breached = true; d.collider.active = false;
+      d.breached = true; d.collider.active = false; d.knockShake = 0;
       const dir = new Vec3().subVectors(d.originPos, fromPos).setY(0).normalize();
-      d.vel.copy(dir).multiplyScalar(15.5); d.vel.y = 3.6;
+      d.vel.copy(dir).multiplyScalar(byMonster ? 13.5 : 15.5); d.vel.y = byMonster ? 2.8 : 3.6;
       d.rotVel.set(4.5, 8.5, 4.5);
       sfx.playThud(); sfx.playExplosion();
       spawnDoorDebris(d.originPos, dir);
-      player.shakeAmt = Math.max(player.shakeAmt, 0.085);
-      run.breachSlowMo = 0.45;
+      player.shakeAmt = Math.max(player.shakeAmt, byMonster ? 0.068 : 0.085);
+      if (!byMonster) run.breachSlowMo = 0.45;
       enemies.forEach(e => {
+        if (byMonster && e.kind === 'stillLife') {
+          e.doorKnockTarget = null;
+          e.doorKnockTimer = 0;
+          e.lungeTimer = Math.max(e.lungeTimer, 1.0);
+          return;
+        }
         if (e.alive && e.pos.distanceTo(d.originPos) < 6.5) {
           e.ambushDormant = false;
           e.stunTimer = 2.8;
@@ -5065,18 +5144,41 @@
         const dist = e.pos.distanceTo(player.pos);
         const canSee = player.alive && dist < 32 && hasLOS(myEye, pEye);
 
-        // 突然彈出驚嚇觸發：怪物原本躲在轉角或暗處，玩家走近看到時突然衝出！
-        if (e.ambushDormant && canSee && dist < 13.5) {
+        if (e.knockAnim > 0) e.knockAnim = Math.max(0, e.knockAnim - dt * 2.6);
+        if (e.shoveCD > 0) e.shoveCD -= dt;
+
+        // 突然彈出驚嚇觸發：怪物原本躲在轉角或暗處，玩家走近看到時突然衝出！（靜物會對聲響與近距離玩家驚醒）
+        if (e.ambushDormant && ((canSee && dist < 13.5) || (e.kind === 'stillLife' && player.alive && dist < 16.5 && (player.firing || dist < 11.5)))) {
           triggerAmbush(e);
         }
 
-        if (canSee) {
-          const headPos = Mat4.project(mVP, new Vec3(e.pos.x, e.kind === 'enderman' ? 2.65 : (e.kind === 'spider' ? 1.0 : 2.2), e.pos.z));
-          if (headPos && headPos.z <= 1) {
-            e.hpEl.style.display = 'flex';
-            e.hpEl.style.left = `${(headPos.x * 0.5 + 0.5) * window.innerWidth}px`;
-            e.hpEl.style.top = `${(-headPos.y * 0.5 + 0.5) * window.innerHeight}px`;
-          } else e.hpEl.style.display = 'none';
+        const isStillHunt = e.kind === 'stillLife' && !e.ambushDormant && player.alive && dist < 26;
+        if (isStillHunt) {
+          e.shutoffCD -= dt;
+          if (e.shutoffCD <= 0 && dist < 22) {
+            e.shutoffCD = 9.5 + Math.random() * 5.0;
+            run.blackoutTimer = Math.max(run.blackoutTimer, 3.2);
+            sfx.playLightShutoff();
+            sfx.playStillLifeGroan();
+            const alertEl = document.getElementById('ambush-alert');
+            alertEl.textContent = '⚠ 燈光驟滅：後室靜物正喺暗處逼近！';
+            alertEl.classList.remove('hidden');
+            clearTimeout(alertEl._t);
+            alertEl._t = setTimeout(() => alertEl.classList.add('hidden'), 1800);
+          }
+        }
+
+        if (canSee || isStillHunt) {
+          if (canSee) {
+            const headPos = Mat4.project(mVP, new Vec3(e.pos.x, e.kind === 'enderman' ? 2.65 : (e.kind === 'spider' ? 1.0 : 2.2), e.pos.z));
+            if (headPos && headPos.z <= 1) {
+              e.hpEl.style.display = 'flex';
+              e.hpEl.style.left = `${(headPos.x * 0.5 + 0.5) * window.innerWidth}px`;
+              e.hpEl.style.top = `${(-headPos.y * 0.5 + 0.5) * window.innerHeight}px`;
+            } else e.hpEl.style.display = 'none';
+          } else {
+            e.hpEl.style.display = 'none';
+          }
 
           e.yaw = Math.atan2(-(player.pos.x - e.pos.x), -(player.pos.z - e.pos.z));
           if (e.lungeTimer > 0) e.lungeTimer -= dt;
@@ -5107,7 +5209,7 @@
               return;
             }
           } else {
-            // Skeleton 遠程射擊；其餘怪物追擊
+            // Skeleton 遠程射擊；Still Life 尋門敲門破門；其餘怪物追擊
             const diff = getDiff();
             const moveSpd = e.spec.speed * diff.spdMult * (e.lungeTimer > 0 ? 1.55 : 1.0);
             const hitDmg = Math.round((e.spec.dmg + run.wave * 2) * diff.dmgMult);
@@ -5122,17 +5224,80 @@
                 tracers.push({ a: myEye, b: pEye.clone().add(new Vec3((Math.random()-0.5)*0.4, 0, (Math.random()-0.5)*0.4)), life: 0.09, col: [0.95, 0.95, 0.85] });
                 if (Math.random() < (player.sliding ? 0.16 : 0.38) * Math.max(0.3, 1 - dist / 40)) damagePlayer(hitDmg, e.pos);
               }
-            } else {
-              const toP = new Vec3().subVectors(player.pos, e.pos).setY(0);
-              const d2 = toP.length();
-              if (d2 > 1.35) {
-                toP.multiplyScalar(1 / d2);
-                e.pos.addScaledVector(toP, moveSpd * dt);
+            } else if (e.kind === 'stillLife' && e.doorKnockTarget) {
+              const kd = e.doorKnockTarget;
+              if (kd.breached) {
+                e.doorKnockTarget = null;
+              } else {
+                e.yaw = Math.atan2(-(kd.originPos.x - e.pos.x), -(kd.originPos.z - e.pos.z));
+                e.doorKnockTimer -= dt;
+                e.knockTickCD -= dt;
+                if (e.knockTickCD <= 0) {
+                  e.knockTickCD = 0.46;
+                  e.knockAnim = 1.0;
+                  kd.knockShake = 1.0;
+                  sfx.playDoorKnock();
+                  if (dist < 16) player.shakeAmt = Math.max(player.shakeAmt, 0.015);
+                  for (let di = 0; di < 4; di++) {
+                    if (debrisCubes.length > 140) debrisCubes.shift();
+                    debrisCubes.push({
+                      pos: new Vec3(kd.originPos.x + (Math.random() - 0.5) * 1.2, 1.0 + Math.random() * 1.0, kd.originPos.z + (Math.random() - 0.5) * 1.2),
+                      scale: 0.06 + Math.random() * 0.05,
+                      tint: [0.42, 0.30, 0.18],
+                      vel: new Vec3((Math.random() - 0.5) * 3.5, 1.2 + Math.random() * 2.5, (Math.random() - 0.5) * 3.5),
+                      rx: 0, ry: 0, rvx: (Math.random() - 0.5) * 10, rvy: (Math.random() - 0.5) * 10,
+                      life: 0.9 + Math.random() * 0.5
+                    });
+                  }
+                }
+                if (e.doorKnockTimer <= 0) {
+                  breachDoor(kd, e.pos, true);
+                }
               }
-              e.fireCD -= dt;
-              if (d2 <= e.spec.range + 0.35 && e.fireCD <= 0) {
-                e.fireCD = 0.85;
-                damagePlayer(hitDmg, e.pos);
+            } else {
+              let blockDoor = null;
+              if (e.kind === 'stillLife' && !canSee) {
+                let bestDoorD = Infinity;
+                for (let di = 0; di < doors.length; di++) {
+                  const dObj = doors[di];
+                  if (dObj.breached) continue;
+                  const de = e.pos.distanceTo(dObj.originPos);
+                  const dp = player.pos.distanceTo(dObj.originPos);
+                  if (de < dist + 2.0 && dp < dist + 2.0 && de < bestDoorD) {
+                    bestDoorD = de; blockDoor = dObj;
+                  }
+                }
+              }
+              if (blockDoor) {
+                const toD = new Vec3().subVectors(blockDoor.originPos, e.pos).setY(0);
+                const dDoor = toD.length();
+                e.yaw = Math.atan2(-toD.x, -toD.z);
+                if (dDoor > 1.95) {
+                  toD.multiplyScalar(1 / dDoor);
+                  e.pos.addScaledVector(toD, moveSpd * dt);
+                } else {
+                  e.doorKnockTarget = blockDoor;
+                  e.doorKnockTimer = config.difficulty === 'hard' ? 1.25 : 1.75;
+                  e.knockTickCD = 0.04;
+                  sfx.playStillLifeGroan();
+                  const alertEl = document.getElementById('ambush-alert');
+                  alertEl.textContent = `⚠ ${blockDoor.label} 傳來急促敲門聲：後室靜物正在破門！`;
+                  alertEl.classList.remove('hidden');
+                  clearTimeout(alertEl._t);
+                  alertEl._t = setTimeout(() => alertEl.classList.add('hidden'), 1900);
+                }
+              } else {
+                const toP = new Vec3().subVectors(player.pos, e.pos).setY(0);
+                const d2 = toP.length();
+                if (d2 > 1.35) {
+                  toP.multiplyScalar(1 / d2);
+                  e.pos.addScaledVector(toP, moveSpd * dt);
+                }
+                e.fireCD -= dt;
+                if (canSee && d2 <= e.spec.range + 0.35 && e.fireCD <= 0) {
+                  e.fireCD = 0.85;
+                  damagePlayer(hitDmg, e.pos);
+                }
               }
             }
           }
@@ -5140,7 +5305,7 @@
         } else {
           e.hpEl.style.display = 'none';
         }
-        // 物理物件阻擋與塞住門口（重量越大越難推開，卡在牆邊或門框可直接攔住怪物）
+        // 物理物件阻擋與塞住門口（重量越大越難推開；靜物雖會猛撞路障但重型鐵球可大幅拖慢牠）
         for (let pi = 0; pi < physProps.length; pi++) {
           const p = physProps[pi];
           if (!p.alive || p.held) continue;
@@ -5162,6 +5327,15 @@
             e.pos.z += nz * remOv;
             p.vel.x -= nx * (pushShare * 0.85) * dt * 8;
             p.vel.z -= nz * (pushShare * 0.85) * dt * 8;
+            if (e.kind === 'stillLife' && e.shoveCD <= 0) {
+              e.knockAnim = 1.0;
+              e.shoveCD = Math.min(1.15, 0.30 + p.mass * 0.30);
+              sfx.playDoorKnock();
+              p.vel.x -= nx * (8.5 / (p.mass + 0.6));
+              p.vel.z -= nz * (8.5 / (p.mass + 0.6));
+              p.vel.y += 1.2 / (p.mass + 0.5);
+              p.rotVel.y += (Math.random() - 0.5) * 6;
+            }
           }
         }
         resolveCollision(e.pos, 0.45);
@@ -5384,6 +5558,30 @@
         return;
       }
 
+      if (e.kind === 'stillLife') {
+        const base = Mat4.fromYXZ(e.pos.x, e.pos.y + fallY, e.pos.z, fallRot, e.yaw, stunTilt, sc, sc, sc);
+        const pRot = (lx, ly, lz, rx, ry, rz, sx, sy, sz) => Mat4.multiply(base, Mat4.fromYXZ(lx, ly, lz, rx, ry, rz, sx, sy, sz));
+        const limpBounce = Math.abs(Math.sin(e.walkCycle)) * 0.08;
+        const bash = e.knockAnim > 0 ? Math.sin(e.knockAnim * Math.PI) * 1.15 : 0;
+        const headTwitchZ = 0.24 + Math.sin(elapsedTime * 7.5 + e.pos.x) * 0.09;
+        const headTwitchY = Math.sin(elapsedTime * 5.2 + e.pos.z) * 0.14;
+        const eyeEm = Math.max(burnGlow, run.blackoutTimer > 0 ? 0.34 : 0.06);
+        // 畸形一短一長不對稱雙腳（拐行步態）
+        drawBox(mProj, mView, tex.white, pRot(-0.14, 0.32 + limpBounce, 0, swing * 1.1, 0, 0.06, 0.16, 0.64, 0.17), [0.28 * charK, 0.25 * charK, 0.23 * charK], 1, burnGlow);
+        drawBox(mProj, mView, tex.white, pRot( 0.14, 0.42, 0, -swing * 0.9, 0, -0.04, 0.19, 0.84, 0.19), [0.24 * charK, 0.22 * charK, 0.20 * charK], 1, burnGlow);
+        // 扭曲傾斜軀幹 ＋ 撕裂外露白色填充棉絮團塊
+        drawBox(mProj, mView, bodyTex, pRot(0.02, 1.14, 0, 0.14, 0.10, 0.09, 0.50, 0.72, 0.28), bodyTint, 1, burnGlow);
+        drawBox(mProj, mView, tex.white, pRot(-0.16, 1.24, -0.14, 0.2, 0, 0.3, 0.18, 0.22, 0.12), [0.92 * charK, 0.90 * charK, 0.85 * charK], 1, burnGlow);
+        // 錯位左右畸形雙臂（右長臂在敲門/撞門時猛力向前揮砸）
+        drawBox(mProj, mView, tex.white, pRot(-0.34, 1.24, -0.10, -0.45 + swing * 0.35, 0, 0.14, 0.15, 0.56, 0.15), [0.78 * charK, 0.70 * charK, 0.62 * charK], 1, burnGlow);
+        drawBox(mProj, mView, tex.white, pRot( 0.35, 1.16, -0.22, -1.25 - bash + swing * 0.25, 0, -0.10, 0.18, 0.82, 0.17), [0.72 * charK, 0.62 * charK, 0.54 * charK], 1, burnGlow);
+        // 畸形偏斜頭顱與不規則頭側凸起
+        drawBox(mProj, mView, faceTex, pRot(0.04, 1.72, -0.04, 0.10, headTwitchY, headTwitchZ, 0.45, 0.50, 0.42), bodyTint, 1, eyeEm);
+        drawBox(mProj, mView, tex.white, pRot(-0.17, 1.88, 0.04, 0.2, 0.3, 0.35, 0.22, 0.22, 0.24), [0.26 * charK, 0.20 * charK, 0.16 * charK], 1, burnGlow);
+        drawAttachedFlames();
+        return;
+      }
+
       const limbW = e.kind === 'skeleton' ? 0.12 : 0.20;
       const armRot = e.kind === 'zombie' ? -1.42 : (e.kind === 'skeleton' ? -1.2 : -0.8 + swing * 0.4);
       drawBox(mProj, mView, tex.white, partMat(-0.13, 0.39, 0, limbW, 0.78, limbW, swing), tint, 1, em);
@@ -5490,7 +5688,7 @@
 
       // 陰森環境光 + 停電驟暗壓迫感
       const surge = run.blackoutTimer > 0 ? (0.14 + Math.max(0, Math.sin(elapsedTime * 42)) * 0.28) : 1.0;
-      const nearHorror = enemies.some(e => e.alive && (e.kind === 'smiler' || e.kind === 'enderman') && e.pos.distanceTo(camPos) < 9.5);
+      const nearHorror = enemies.some(e => e.alive && (e.kind === 'smiler' || e.kind === 'enderman' || e.kind === 'stillLife') && e.pos.distanceTo(camPos) < 10.5);
       let flashFlicker = 1.0;
       if (nearHorror || run.blackoutTimer > 0) {
         if (Math.sin(elapsedTime * 37) * Math.cos(elapsedTime * 53) > 0.72) flashFlicker = 0.28;
@@ -5580,7 +5778,11 @@
       doors.forEach(d => {
         const sc = d.scorch || 0;
         const dtint = [1 - sc * 0.55, 1 - sc * 0.68, 1 - sc * 0.72];
-        const m = Mat4.multiply(Mat4.fromYXZ(d.pos.x, d.pos.y, d.pos.z, d.rotX, d.rotY, d.rotZ), Mat4.fromYXZ(0, 1.5, 0, 0, 0, 0, 2.8, 3.0, 0.2));
+        const sh = (!d.breached && d.knockShake > 0) ? d.knockShake : 0;
+        const sx = sh ? Math.sin(elapsedTime * 58) * sh * 0.045 : 0;
+        const sz = sh ? Math.cos(elapsedTime * 49) * sh * 0.045 : 0;
+        const srx = sh ? Math.sin(elapsedTime * 64) * sh * 0.055 : 0;
+        const m = Mat4.multiply(Mat4.fromYXZ(d.pos.x + sx, d.pos.y, d.pos.z + sz, d.rotX + srx, d.rotY, d.rotZ), Mat4.fromYXZ(0, 1.5, 0, 0, 0, 0, 2.8, 3.0, 0.2));
         drawBox(mProj, mView, tex.door, m, dtint, 1, 0);
       });
 
@@ -5954,7 +6156,10 @@
         updateEnemies(dt);
         updatePhysicsProps(dt);
         doors.forEach(d => {
-          if (!d.breached) return;
+          if (!d.breached) {
+            if (d.knockShake > 0) d.knockShake = Math.max(0, d.knockShake - dt * 2.2);
+            return;
+          }
           const inPool = pools.some(pl => d.pos.x > pl.minX && d.pos.x < pl.maxX && d.pos.z > pl.minZ && d.pos.z < pl.maxZ);
           if (d.vel.lengthSq() > 0.02 || d.pos.y > (inPool ? -0.10 : 0.08)) {
             d.pos.addScaledVector(d.vel, dt); d.vel.y -= 18 * dt;
