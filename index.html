@@ -98,8 +98,49 @@
         repeating-linear-gradient(to bottom, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 1px, transparent 1px, transparent 3px),
         radial-gradient(circle at center, rgba(0,0,0,0) 42%, rgba(4,4,2,0.72) 100%);
       opacity: 0.72;
-      transition: opacity 0.35s ease;
+      transition: opacity 0.35s ease, backdrop-filter 0.25s ease;
     }
+    #horror-vignette.stone {
+      backdrop-filter: grayscale(0.92) contrast(1.18);
+      background:
+        repeating-linear-gradient(to bottom, rgba(0,0,0,0.12) 0px, rgba(0,0,0,0.12) 1px, transparent 1px, transparent 3px),
+        radial-gradient(circle at center, rgba(160,165,175,0.10) 35%, rgba(30,32,36,0.85) 100%);
+    }
+
+    #vhs-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 16;
+      background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.018) 0px, rgba(255,255,255,0.018) 1px, transparent 1px, transparent 4px);
+    }
+    .vhs-header {
+      position: absolute;
+      top: 48px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 2px 10px;
+      border-radius: 6px;
+      background: rgba(0,0,0,0.34);
+      border: 1px solid rgba(255,255,255,0.10);
+      font-family: 'Courier New', Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: rgba(255,255,255,0.72);
+      text-shadow: 0 1px 2px #000;
+      white-space: nowrap;
+    }
+    .vhs-rec { display: inline-flex; align-items: center; gap: 5px; color: #f87171; font-weight: 900; }
+    .vhs-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #ef4444;
+      box-shadow: 0 0 6px #ef4444;
+      animation: vhsBlink 1.1s steps(2, start) infinite;
+    }
+    @keyframes vhsBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 
     #sniper-scope {
       position: fixed;
@@ -906,6 +947,13 @@
   <div id="slowmo-vignette"></div>
   <div id="damage-vignette"></div>
   <div id="scare-flash"></div>
+  <div id="vhs-overlay">
+    <div class="vhs-header">
+      <span class="vhs-rec"><i class="vhs-dot"></i>REC</span>
+      <span id="vhs-timecode">1998-06-14  00:00:00:00</span>
+      <span id="vhs-status">TAPE 01 // BACKROOMS ARCHIVE</span>
+    </div>
+  </div>
   <div id="sniper-scope" class="hidden"><div class="scope-dot"></div></div>
 
   <div id="crosshair" class="hidden">
@@ -1152,6 +1200,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <button id="btn-ads-mode" class="btn-sm">開鏡：點擊切換</button>
         <button id="btn-scare-mode" class="btn-sm">驚嚇音效：標準</button>
+        <button id="btn-vhs-mode" class="btn-sm">VHS 錄影機濾鏡：開啟</button>
         <button id="btn-reset-arena" class="btn-sm danger">重新開局</button>
       </div>
     </div>
@@ -1265,7 +1314,7 @@
     let config = {
       controlMode: 'auto', mouseSens: 1.0, touchSens: 1.2, sfxVolume: 1.0,
       bgmVolume: 0.85, bgmMuted: false, difficulty: 'normal',
-      adsToggle: true, scareIntensity: 'normal',
+      adsToggle: true, scareIntensity: 'normal', vhsOverlay: true,
       layout: deepCopy(detectDevice() === 'ipad' ? PRESET_IPAD : PRESET_MOBILE)
     };
     function getDiff() { return DIFFICULTIES[config.difficulty] || DIFFICULTIES.normal; }
@@ -1940,6 +1989,52 @@
           fg.gain.setValueAtTime(0.001, t0); fg.gain.linearRampToValueAtTime(this.v(0.16), t0 + 0.015);
           fg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.65);
           osc.connect(fg).connect(this.ctx.destination); osc.start(t0); osc.stop(t0 + 0.68);
+        });
+      }
+      playMysteryButton() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        const o1 = this.ctx.createOscillator(), g1 = this.ctx.createGain();
+        o1.type = 'square'; o1.frequency.setValueAtTime(220, now); o1.frequency.exponentialRampToValueAtTime(95, now + 0.09);
+        g1.gain.setValueAtTime(this.v(0.24), now); g1.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        o1.connect(g1).connect(this.ctx.destination); o1.start(now); o1.stop(now + 0.12);
+        [523.25, 659.25, 440.0].forEach((fr, i) => {
+          const t0 = now + 0.08 + i * 0.08, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(fr, t0);
+          g.gain.setValueAtTime(this.v(0.16), t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24);
+          o.connect(g).connect(this.sfxEcho || this.ctx.destination); o.start(t0); o.stop(t0 + 0.26);
+        });
+      }
+      playPartyChime() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
+        [523.25, 659.25, 783.99, 1046.5].forEach((fr, i) => {
+          const t0 = now + i * 0.09, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'sawtooth'; o.frequency.setValueAtTime(fr, t0);
+          o.detune.setValueAtTime((i % 2 ? 18 : -14), t0);
+          g.gain.setValueAtTime(this.v(0.10), t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.34);
+          o.connect(g).connect(out); o.start(t0); o.stop(t0 + 0.36);
+        });
+      }
+      playSlideWhoosh() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.95);
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.setValueAtTime(1.8, now);
+        bp.frequency.setValueAtTime(380, now); bp.frequency.exponentialRampToValueAtTime(1450, now + 0.45);
+        bp.frequency.exponentialRampToValueAtTime(320, now + 0.92);
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(this.v(0.26), now + 0.14); g.gain.exponentialRampToValueAtTime(0.001, now + 0.94);
+        n.connect(bp).connect(g).connect(this.ctx.destination); n.start(now);
+      }
+      playBriefcaseClick() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        [0, 0.09].forEach((off, idx) => {
+          const t0 = now + off, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'square'; o.frequency.setValueAtTime(idx ? 1480 : 1120, t0);
+          g.gain.setValueAtTime(this.v(0.18), t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.06);
+          o.connect(g).connect(this.ctx.destination); o.start(t0); o.stop(t0 + 0.07);
         });
       }
 
@@ -3606,6 +3701,59 @@
         p32(ctx, 14, 28, 4, 4, '#7f1d1d');
       }, true);
 
+      // Partygoer (=) 黃色怪誕派對臉與彩斑襯衫
+      tex.partygoerFace = makeTex(gl, 64, ctx => {
+        ctx.fillStyle = '#eab308'; ctx.fillRect(0, 0, 64, 64);
+        for (let i = 0; i < 36; i++) p32(ctx, (i * 11) % 31, (i * 7) % 31, 2, 2, i % 2 ? '#ca8a04' : '#facc15');
+        p32(ctx, 8, 8, 4, 6, '#7f1d1d'); p32(ctx, 20, 8, 4, 6, '#7f1d1d'); // 暗紅手繪雙眼
+        // 恐怖咧嘴長弧線 =)
+        p32(ctx, 5, 18, 3, 4, '#7f1d1d'); p32(ctx, 24, 18, 3, 4, '#7f1d1d');
+        p32(ctx, 7, 21, 18, 4, '#991b1b'); p32(ctx, 9, 23, 14, 3, '#450a0a');
+        [10, 14, 18, 21].forEach(tx => p32(ctx, tx, 22, 2, 2, '#fef9c3'));
+      }, true);
+
+      tex.partygoerBody = makeTex(gl, 64, ctx => {
+        ctx.fillStyle = '#ca8a04'; ctx.fillRect(0, 0, 64, 64);
+        p32(ctx, 0, 0, 32, 32, '#eab308');
+        const confetti = ['#ef4444', '#38bdf8', '#22c55e', '#f472b6'];
+        for (let i = 0; i < 18; i++) p32(ctx, (i * 13) % 29 + 1, (i * 9) % 29 + 1, 2, 2, confetti[i % 4]);
+        p32(ctx, 15, 0, 2, 32, '#a16207');
+      }, true);
+
+      // 神秘按鈕警戒牌 (DO NOT PRESS)
+      tex.mysteryBtnSign = makeTex(gl, 64, ctx => {
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 64, 64);
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 0, 64, 18); ctx.fillRect(0, 52, 64, 12);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('MYSTERY', 32, 13);
+        ctx.fillStyle = '#991b1b'; ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('DO NOT', 32, 34); ctx.fillText('PRESS!', 32, 47);
+      });
+
+      // 金屬神秘公事包 (Briefcase - ReturnToRender 經典開局橋段)
+      tex.briefcaseTex = makeTex(gl, 64, ctx => {
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(0, 0, 64, 64);
+        p32(ctx, 1, 1, 30, 30, '#334155');
+        p32(ctx, 2, 2, 28, 28, '#1e293b');
+        p32(ctx, 0, 14, 32, 3, '#0f172a');
+        p32(ctx, 7, 13, 4, 5, '#eab308'); p32(ctx, 21, 13, 4, 5, '#eab308'); // 黃銅扣鎖
+        p32(ctx, 12, 3, 8, 3, '#64748b'); // 提把
+      }, true);
+
+      // 破損電梯鋼門與危險黃黑條紋
+      tex.elevatorDoor = makeTex(gl, 64, ctx => {
+        ctx.fillStyle = '#475569'; ctx.fillRect(0, 0, 64, 64);
+        for (let y = 0; y < 64; y += 8) {
+          ctx.fillStyle = y % 16 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)';
+          ctx.fillRect(0, y, 64, 4);
+        }
+        for (let x = 0; x < 64; x += 16) {
+          ctx.fillStyle = '#eab308'; ctx.fillRect(x, 54, 8, 10);
+          ctx.fillStyle = '#18181b'; ctx.fillRect(x + 8, 54, 8, 10);
+        }
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, 60, 60);
+      });
+
       return tex;
     }
 
@@ -3678,13 +3826,20 @@
       { x:  0.0,  z: -28.0, kind: 'stillLife', ambush: false },
       { x: 16.2,  z: -12.0, kind: 'skeleton',  ambush: false },
       { x: 22.5,  z:  0.5,  kind: 'zombie',    ambush: false },
-      { x: 20.5,  z: -15.5, kind: 'enderman',  ambush: false },
+      { x: 20.5,  z: -15.5, kind: 'partygoer', ambush: false },
       { x: 22.5,  z: 16.5,  kind: 'spider',    ambush: false },
       { x: -24.5, z: -14.0, kind: 'spider',    ambush: false },
       { x: -24.5, z: 14.0,  kind: 'stillLife', ambush: false },
-      { x: -6.5,  z: 24.5,  kind: 'smiler',    ambush: false },
+      { x: -6.5,  z: 24.5,  kind: 'partygoer', ambush: false },
       { x:  6.5,  z: 26.5,  kind: 'creeper',   ambush: false }
     ];
+    const mysteryBtn = { x: -3.2, z: -2.2, cooldown: 0, pressAnim: 0, pressCount: 0 };
+    const MYSTERY_SLIDES = [
+      { id: 'green', name: '綠色滑梯 (Green)', x: 19.0, z0: -2.4, z1: -8.8, col: [0.16, 0.78, 0.36], railCol: [0.08, 0.52, 0.22], radarColor: '#22c55e' },
+      { id: 'blue',  name: '藍色滑梯 (Blue)',  x: 20.6, z0: -2.4, z1: -8.8, col: [0.18, 0.52, 0.96], railCol: [0.10, 0.32, 0.72], radarColor: '#3b82f6' },
+      { id: 'red',   name: '紅色滑梯 (Red)',   x: 19.8, z0:  2.4, z1:  8.8, col: [0.92, 0.20, 0.22], railCol: [0.64, 0.10, 0.12], radarColor: '#ef4444' }
+    ];
+    const elevatorEvent = { x: 13.4, z: -15.5, bx: 12.2, bz: -15.3, resolved: false, sparkCD: 0.6 };
     const waterRipple = { x: 25, z: 15, age: 8.0, amp: 0.0 };
 
     const run = {
@@ -3710,7 +3865,8 @@
       reloading: false, reloadTimer: 0, fireCD: 0, firing: false, ads: false, adsLerp: 0,
       recoilKick: 0, knifeSlash: 0, bobTime: 0, shakeAmt: 0, muzzleFlashTimer: 0,
       flameTimer: 0, flameLightPos: new Vec3(), flamePopupCD: 0, footstepCD: 0,
-      heldProp: null, throwCharge: 0, chargingThrow: false
+      heldProp: null, throwCharge: 0, chargingThrow: false,
+      activeSlide: null, stoneTimer: 0
     };
 
     const keys = {};
@@ -3817,6 +3973,10 @@
         addStatic('poolTile', px, -0.45, pz, 1.6, H + 0.45, 1.6, true, '#0ea5e9', 1.6);
       });
       addStatic('poolTile', 25, 0, 0, 5.5, 2.8, 1.4, true, '#0284c7', 1.6);
+      // 神秘按鈕基座、三色滑梯發射塔柱、派對長桌碰撞體
+      colliders.push({ minX: -3.65, maxX: -2.75, minY: 0, maxY: 1.3, minZ: -2.65, maxZ: -1.75, active: true, radarColor: '#ef4444' });
+      colliders.push({ minX: 18.2, maxX: 21.2, minY: 0, maxY: 2.2, minZ: -2.4, maxZ: 2.4, active: true, radarColor: '#06b6d4' });
+      colliders.push({ minX: -7.75, maxX: -5.85, minY: 0, maxY: 0.9, minZ: 14.35, maxZ: 15.65, active: true, radarColor: '#ec4899' });
 
       // --- 區域 4：西側 Level 2 管道暗道 (X: -35..-14) ---
       for (let tz = -26; tz <= 26; tz += 13) {
@@ -4041,13 +4201,14 @@
     // 8. MINECRAFT × BACKROOMS MONSTERS + AMBUSH POP-OUTS + VOXEL BLOOD
     // =========================================================================
     const MOB_SPECS = {
-      zombie:   { label: 'MC 喪屍',       hp: 105, speed: 3.4, dmg: 14, reward: 150, grabbable: true,  range: 1.75, scale: 1.0,  face: 'zombieFace',   body: 'zombieBody',   tint: [0.22, 0.24, 0.56] },
-      skeleton: { label: 'MC 骷髏射手',   hp: 95,  speed: 3.1, dmg: 13, reward: 180, grabbable: true,  range: 24.0, scale: 1.0,  face: 'skeletonFace', body: 'skeletonBody', tint: [0.80, 0.80, 0.80] },
-      creeper:  { label: 'MC 苦力怕',     hp: 90,  speed: 3.8, dmg: 38, reward: 220, grabbable: true,  range: 3.8,  scale: 0.96, face: 'creeperFace',  body: 'creeperBody',  tint: [0.30, 0.65, 0.30] },
-      enderman: { label: 'MC 終界使者',   hp: 180, speed: 4.5, dmg: 22, reward: 320, grabbable: false, range: 2.1,  scale: 1.25, face: 'endermanFace', body: 'white',        tint: [0.07, 0.06, 0.09] },
-      spider:    { label: 'MC 暗影蜘蛛',   hp: 80,  speed: 5.2, dmg: 11, reward: 170, grabbable: false, range: 1.7,  scale: 0.95, face: 'spiderFace',    body: 'white',         tint: [0.11, 0.09, 0.12] },
-      smiler:    { label: '後室 Smiler',   hp: 210, speed: 4.1, dmg: 20, reward: 350, grabbable: true,  range: 1.85, scale: 1.15, face: 'smilerFace',    body: 'white',         tint: [0.03, 0.03, 0.04] },
-      stillLife: { label: '後室靜物',      hp: 225, speed: 4.35,dmg: 23, reward: 380, grabbable: true,  range: 1.90, scale: 1.12, face: 'stillLifeFace', body: 'stillLifeBody', tint: [0.70, 0.62, 0.53] }
+      zombie:    { label: 'MC 喪屍',          hp: 105, speed: 3.4, dmg: 14, reward: 150, grabbable: true,  range: 1.75, scale: 1.0,  face: 'zombieFace',    body: 'zombieBody',    tint: [0.22, 0.24, 0.56] },
+      skeleton:  { label: 'MC 骷髏射手',      hp: 95,  speed: 3.1, dmg: 13, reward: 180, grabbable: true,  range: 24.0, scale: 1.0,  face: 'skeletonFace',  body: 'skeletonBody',  tint: [0.80, 0.80, 0.80] },
+      creeper:   { label: 'MC 苦力怕',        hp: 90,  speed: 3.8, dmg: 38, reward: 220, grabbable: true,  range: 3.8,  scale: 0.96, face: 'creeperFace',   body: 'creeperBody',   tint: [0.30, 0.65, 0.30] },
+      enderman:  { label: 'MC 終界使者',      hp: 180, speed: 4.5, dmg: 22, reward: 320, grabbable: false, range: 2.1,  scale: 1.25, face: 'endermanFace',  body: 'white',         tint: [0.07, 0.06, 0.09] },
+      spider:    { label: 'MC 暗影蜘蛛',      hp: 80,  speed: 5.2, dmg: 11, reward: 170, grabbable: false, range: 1.7,  scale: 0.95, face: 'spiderFace',    body: 'white',         tint: [0.11, 0.09, 0.12] },
+      smiler:    { label: '後室 Smiler',      hp: 210, speed: 4.1, dmg: 20, reward: 350, grabbable: true,  range: 1.85, scale: 1.15, face: 'smilerFace',    body: 'white',         tint: [0.03, 0.03, 0.04] },
+      stillLife: { label: '後室靜物',         hp: 225, speed: 4.35,dmg: 23, reward: 380, grabbable: true,  range: 1.90, scale: 1.12, face: 'stillLifeFace', body: 'stillLifeBody', tint: [0.70, 0.62, 0.53] },
+      partygoer: { label: 'Level Fun 派對狂 =)', hp: 165, speed: 4.55,dmg: 18, reward: 280, grabbable: true,  range: 1.85, scale: 1.08, face: 'partygoerFace', body: 'partygoerBody', tint: [0.92, 0.76, 0.14] }
     };
 
     const SPAWN_ZONES = [
@@ -4057,14 +4218,14 @@
       { x: -8, z: -30, kind: 'skeleton', ambush: false },
       { x:  8, z: -31, kind: 'enderman', ambush: true },
       { x: 25, z: -15, kind: 'spider', ambush: true },
-      { x: 26, z:  15, kind: 'enderman', ambush: true },
+      { x: 26, z:  15, kind: 'partygoer', ambush: true },
       { x: 20, z:   5, kind: 'zombie', ambush: false },
       { x: 31, z:  -4, kind: 'creeper', ambush: true },
       { x: -24, z: -14, kind: 'spider', ambush: true },
       { x: -24, z:   2, kind: 'skeleton', ambush: false },
       { x: -24, z:  16, kind: 'smiler', ambush: true },
       { x: -6, z:  20, kind: 'creeper', ambush: true },
-      { x:  6, z:  22, kind: 'zombie', ambush: false },
+      { x: -5, z:  17, kind: 'partygoer', ambush: false },
       { x:  0, z:  31, kind: 'smiler', ambush: true }
     ];
 
@@ -4090,8 +4251,9 @@
       brokenChair:  { label: '爛木椅',   sx: 0.56, sy: 0.72, sz: 0.56, radius: 0.38, rest: 0.25, mass: 1.05, hp: 9999, isSphere: false },
       brokenDrawer: { label: '爛抽屜櫃', sx: 0.68, sy: 0.58, sz: 0.54, radius: 0.40, rest: 0.22, mass: 1.65, hp: 9999, isSphere: false },
       wood:         { label: '木箱',     sx: 0.84, sy: 0.84, sz: 0.84, radius: 0.46, rest: 0.32, mass: 1.35, hp: 9999, isSphere: false },
-      barrel:       { label: '燃料桶',   sx: 0.68, sy: 1.12, sz: 0.68, radius: 0.40, rest: 0.28, mass: 2.10, hp: 50,   isSphere: false },
-      float:        { label: '泳池浮具', sx: 0.92, sy: 0.26, sz: 0.92, radius: 0.48, rest: 0.42, mass: 0.45, hp: 9999, isSphere: false }
+      barrel:       { label: '燃料桶',     sx: 0.68, sy: 1.12, sz: 0.68, radius: 0.40, rest: 0.28, mass: 2.10, hp: 50,   isSphere: false },
+      float:        { label: '泳池浮具',   sx: 0.92, sy: 0.26, sz: 0.92, radius: 0.48, rest: 0.42, mass: 0.45, hp: 9999, isSphere: false },
+      briefcase:    { label: '神秘公事包', sx: 0.56, sy: 0.30, sz: 0.40, radius: 0.34, rest: 0.25, mass: 2.40, hp: 9999, isSphere: false }
     };
 
     const DOORWAY_ZONES = [
@@ -4113,6 +4275,7 @@
         { kind: 'cardboard',   x:  1.7, z: -1.8 },
         { kind: 'sphere',      x:  0.9, z: -0.9 },
         { kind: 'heavySphere', x: -0.9, z: -2.6 },
+        { kind: 'briefcase',   x:  8.8, z: -4.2 },
         // 廢棄臥室區與車骸旁可拾獲／拋擲／塞門的爛家具（爛木椅、爛抽屜櫃）
         { kind: 'brokenChair',  x:  8.4, z: -6.2 },
         { kind: 'brokenDrawer', x:  8.8, z: -9.2 },
@@ -4131,7 +4294,7 @@
         { kind: 'heavySphere', x: -21.5, z: -10.0 }, { kind: 'cardboard',   x: -23.5, z: 13.5 },
         { kind: 'cardboard',   x: -4.2, z:  21.5 },  { kind: 'sphere',      x:  3.6, z:  23.5 },
         // Level 0 黃牆大廳與迷宮可推動/踢飛木箱
-        { kind: 'wood', x: -3.2, z: -2.8 }, { kind: 'wood', x: 3.4, z: -3.0 },
+        { kind: 'wood', x: -5.0, z: -2.8 }, { kind: 'wood', x: 3.4, z: -3.0 },
         { kind: 'wood', x: -2.2, z: 4.0 },  { kind: 'wood', x: 2.6, z: 4.6 },
         { kind: 'wood', x: -2.5, z: -15.5 },{ kind: 'wood', x: 2.2, z: -20.5 },
         { kind: 'wood', x: -3.2, z: 15.8 }, { kind: 'wood', x: 3.5, z: 22.0 },
@@ -4161,8 +4324,10 @@
       const diff = getDiff();
       run.wave = waveNum; run.active = true;
       run.blackoutTimer = 0; run.nextBlackout = diff.blackoutInt; run.crowCD = 5.5; run.echoCD = 3.0;
-      player.breachAnim = null; debrisCubes.length = 0;
+      player.breachAnim = null; player.activeSlide = null; player.stoneTimer = 0; debrisCubes.length = 0;
       player.heldProp = null; player.throwCharge = 0; player.chargingThrow = false;
+      if (typeof mysteryBtn !== 'undefined') { mysteryBtn.cooldown = 0; mysteryBtn.pressAnim = 0; mysteryBtn.pressCount = 0; }
+      if (typeof elevatorEvent !== 'undefined') { elevatorEvent.resolved = false; elevatorEvent.sparkCD = 0.6; }
       flameParticles.length = 0; scorchMarks.length = 0; waterDroplets.length = 0;
       enemies.forEach(e => { if (e.hpEl) e.hpEl.remove(); });
       enemies.length = 0; pickups.length = 0; bloodSplats.length = 0;
@@ -4256,6 +4421,7 @@
       if (run.scareCD <= 0) {
         run.scareCD = 3.2;
         if (e.kind === 'stillLife') { sfx.playLightShutoff(); sfx.playStillLifeGroan(); }
+        if (e.kind === 'partygoer') sfx.playPartyChime();
         sfx.playScare(e.kind);
         const sf = document.getElementById('scare-flash');
         sf.style.opacity = '1'; setTimeout(() => sf.style.opacity = '0', 180);
@@ -4502,6 +4668,8 @@
         return;
       }
 
+      if (player.stoneTimer > 0) player.stoneTimer = 0;
+
       const origin = getCamPos();
       const spread = player.ads ? w.spreadAds : w.spreadHip;
       const dmgMult = 1 + run.dmgLv * 0.2;
@@ -4532,7 +4700,11 @@
         const eHit = raycastEnemies(origin, dir, wHit.dist);
         const pHit = raycastProps(origin, dir, eHit ? eHit.dist : wHit.dist);
         const bHit = raycastBalloons(origin, dir, eHit ? eHit.dist : wHit.dist);
-        if (bHit && (!pHit || bHit.dist < pHit.dist) && (!eHit || bHit.dist < eHit.dist)) {
+        const mHit = p === 0 ? raycastMysteryButton(origin, dir, eHit ? eHit.dist : wHit.dist) : null;
+        if (mHit && (!bHit || mHit.dist < bHit.dist) && (!pHit || mHit.dist < pHit.dist) && (!eHit || mHit.dist < eHit.dist)) {
+          endPt = mHit.point;
+          triggerMysteryButton(true);
+        } else if (bHit && (!pHit || bHit.dist < pHit.dist) && (!eHit || bHit.dist < eHit.dist)) {
           endPt = bHit.point;
           popRedBalloon(bHit.balloon);
         } else if (pHit && (!eHit || pHit.dist < eHit.dist)) {
@@ -5112,6 +5284,198 @@
       }
     }
 
+    function spawnExtraEntity(kind, x, z, ambush = false) {
+      const cfg = MOB_SPECS[kind] || MOB_SPECS.partygoer;
+      const diff = getDiff();
+      const maxHp = Math.round(cfg.hp * diff.hpMult * (1 + (run.wave - 1) * 0.16));
+      const pos = new Vec3(x, 0, z);
+      resolveCollision(pos, 0.46);
+      const hpEl = document.createElement('div');
+      hpEl.className = 'enemy-hp-wrap';
+      hpEl.style.display = 'none';
+      hpEl.innerHTML = `<div class="enemy-hp-label">${cfg.label}</div><div class="enemy-hp-track"><div class="enemy-hp-delay" style="width:100%"></div><div class="enemy-hp-fill" style="width:100%"></div></div>`;
+      document.getElementById('world-ui-layer').appendChild(hpEl);
+      const e = {
+        id: `m_ext_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+        kind, label: cfg.label, reward: cfg.reward, grabbable: cfg.grabbable,
+        spec: cfg, hpEl, hpLabelEl: hpEl.querySelector('.enemy-hp-label'),
+        hpFillEl: hpEl.querySelector('.enemy-hp-fill'), hpDelayEl: hpEl.querySelector('.enemy-hp-delay'),
+        pos, vel: new Vec3(), yaw: Math.PI,
+        hp: maxHp, maxHp, alive: true, stunTimer: 0, heldAsShield: false, thrownProjectile: false,
+        ambushDormant: ambush, lungeTimer: 0.65, fuseTimer: -1, fuseSoundPlayed: false,
+        fireCD: 0.7, flashTimer: 0, tpCD: 4.5, strafeDir: 1, strafeTimer: 1.1,
+        burnTimer: 0, burnTickCD: 0.35, burnLevel: 0, charred: 0,
+        doorKnockTarget: null, doorKnockTimer: 0, knockTickCD: 0, knockAnim: 0,
+        shutoffCD: 5.0, shoveCD: 0, deathAnim: 0, walkCycle: Math.random() * 6
+      };
+      enemies.push(e);
+      document.getElementById('hud-enemies').textContent = enemies.filter(m => m.alive).length;
+      return e;
+    }
+
+    function findNearbyLandmark() {
+      if (!player.alive || player.breachAnim || player.activeSlide || player.heldProp) return null;
+      if (typeof mysteryBtn !== 'undefined') {
+        const dBtn = Math.hypot(player.pos.x - mysteryBtn.x, player.pos.z - mysteryBtn.z);
+        if (dBtn < 2.85) {
+          const cdTxt = mysteryBtn.cooldown > 0 ? `（冷卻 ${mysteryBtn.cooldown.toFixed(1)}s）` : '（隨機後室異變）';
+          return {
+            kind: 'mysteryBtn',
+            btnLabel: '按鈕',
+            hint: `<span style="color:#f87171;">[E] / 開槍</span> 按下神秘按鈕 ${cdTxt}`
+          };
+        }
+      }
+      if (typeof MYSTERY_SLIDES !== 'undefined') {
+        const dSlide = Math.hypot(player.pos.x - 17.8, player.pos.z - 0);
+        if (dSlide < 3.55 || (player.pos.x > 16.0 && player.pos.x < 21.8 && Math.abs(player.pos.z) < 3.0)) {
+          return {
+            kind: 'slides',
+            btnLabel: '滑梯',
+            hint: '<span style="color:#38bdf8;">[E]</span> 搭上謎之三色滑梯！（望左／右／前方切換紅綠藍滑梯）'
+          };
+        }
+      }
+      if (typeof elevatorEvent !== 'undefined' && !elevatorEvent.resolved) {
+        const dElv = Math.hypot(player.pos.x - elevatorEvent.bx, player.pos.z - elevatorEvent.bz);
+        if (dElv < 3.1) {
+          return {
+            kind: 'briefcase',
+            btnLabel: '檢修',
+            hint: '<span style="color:#fde047;">[E]</span> 檢修破損電梯配電箱 & 開啟神秘公事包 (+$300)'
+          };
+        }
+      }
+      return null;
+    }
+
+    function raycastMysteryButton(orig, dir, maxDist) {
+      if (typeof mysteryBtn === 'undefined') return null;
+      const t = rayAABB(orig, dir, mysteryBtn.x - 0.34, 0.92, mysteryBtn.z - 0.34, mysteryBtn.x + 0.34, 1.38, mysteryBtn.z + 0.34, maxDist);
+      if (t === null) return null;
+      return { dist: t, point: orig.clone().addScaledVector(dir, t) };
+    }
+
+    function triggerMysteryButton(byGunshot = false) {
+      if (typeof mysteryBtn === 'undefined') return false;
+      if (mysteryBtn.cooldown > 0) {
+        if (!byGunshot) showKillRewardBanner('🔴 神秘按鈕充能中...', `請等待 ${mysteryBtn.cooldown.toFixed(1)} 秒`);
+        return true;
+      }
+      mysteryBtn.cooldown = 5.5;
+      mysteryBtn.pressAnim = 1.0;
+      mysteryBtn.pressCount++;
+      sfx.playMysteryButton();
+
+      const roll = (mysteryBtn.pressCount - 1) % 6;
+      const bPos = new Vec3(mysteryBtn.x, 1.2, mysteryBtn.z);
+      if (roll === 0) {
+        run.blackoutTimer = 4.2;
+        sfx.playLightShutoff();
+        spawnExtraEntity('smiler', -8.0, -7.5, false);
+        showKillRewardBanner('🔴 神秘按鈕：全域停電！', '警告：Smiler 已在黃牆大廳現身！');
+        addKillFeed('🔴 觸發 [Mystery Button] 停電 + Smiler 突襲');
+      } else if (roll === 1) {
+        run.credits += 250;
+        pickups.push(
+          { pos: new Vec3(mysteryBtn.x - 1.2, 0.55, mysteryBtn.z + 0.9), baseY: 0.55, kind: 'hp', tint: [0.13, 0.85, 0.38], label: '+30 HP 杏仁水' },
+          { pos: new Vec3(mysteryBtn.x + 1.2, 0.55, mysteryBtn.z + 0.9), baseY: 0.55, kind: 'ammo', tint: [0.96, 0.62, 0.05], label: '+彈藥補給' }
+        );
+        sfx.playKillChime();
+        showKillRewardBanner('🎁 神秘按鈕：天降杏仁水與彈藥 +$250', 'Backrooms 空投補給已送達！');
+        addKillFeed('🔴 觸發 [Mystery Button] 天降補給 +$250');
+      } else if (roll === 2) {
+        sfx.playPartyChime();
+        spawnFlameBurst(bPos, 14);
+        spawnExtraEntity('partygoer', 6.5, -7.5, false);
+        showKillRewardBanner('🎈 神秘按鈕：Level Fun =)', '派對狂徒 Partygoer 提著氣球加入戰局！');
+        addKillFeed('🔴 觸發 [Mystery Button] Level Fun =) 派對時間');
+      } else if (roll === 3) {
+        player.vel.y = Math.max(player.vel.y, 7.6);
+        player.onGround = false;
+        triggerWaterRipple(24.5, -14.0, 2.4, 14);
+        triggerWaterRipple(24.5,  14.0, 2.4, 14);
+        sfx.playWaterSplash(0.45);
+        physProps.forEach(p => { if (p.alive) p.vel.y += 4.2 / p.mass; });
+        showKillRewardBanner('🌊 神秘按鈕：泳池房海嘯共振！', '所有物件彈起！Level 37 水池掀起巨浪！');
+        addKillFeed('🔴 觸發 [Mystery Button] 空間震盪');
+      } else if (roll === 4) {
+        player.stoneTimer = 2.6;
+        run.credits += 180;
+        showKillRewardBanner('🗿 神秘按鈕 2：石化詛咒警報！ +$180', '移動短暫變慢（開槍或 2.6s 後解除）');
+        addKillFeed('🔴 觸發 [Mystery Button 2] 短暫石化詛咒 +$180');
+      } else {
+        run.credits += 350;
+        player.armor = Math.min(player.maxArmor, player.armor + 25);
+        sfx.playKillChime();
+        showKillRewardBanner('📶 Backrooms WiFi 密碼賞金 +$350！', '誰說後室冇 WiFi？護甲同時回復 +25');
+        addKillFeed('🔴 破解 [Backrooms Has WiFi] 密碼 +$350');
+      }
+      updateHUD();
+      return true;
+    }
+
+    function tryInteractLandmark() {
+      const lm = findNearbyLandmark();
+      if (!lm) return false;
+      if (lm.kind === 'mysteryBtn') return triggerMysteryButton(false);
+      if (lm.kind === 'slides') {
+        const fwd = getCamForward(player.yaw, player.pitch);
+        let picked = MYSTERY_SLIDES[0];
+        if (fwd.z > 0.25) picked = MYSTERY_SLIDES[2]; // 望南：紅色滑梯入南池
+        else if (fwd.x > 0.25) picked = MYSTERY_SLIDES[1]; // 望東南：藍色滑梯入北池
+        player.sliding = false;
+        player.ads = false;
+        player.activeSlide = { slide: picked, t: 0 };
+        sfx.playSlideWhoosh();
+        showKillRewardBanner(`🎢 躍入「${picked.name}」！`, '祝你好運！直衝 Level 37 水池！');
+        return true;
+      }
+      if (lm.kind === 'briefcase') {
+        elevatorEvent.resolved = true;
+        run.credits += 300;
+        player.armor = Math.min(player.maxArmor, player.armor + 25);
+        sfx.playBriefcaseClick();
+        sfx.playKillChime();
+        showKillRewardBanner('💼 檢修電梯 & 開啟神秘公事包！ +$300', '「呢個就係裝住文件嘅公事包…」護甲 +25');
+        addKillFeed('💼 修復破損電梯並獲得神秘公事包 +$300');
+        updateHUD();
+        return true;
+      }
+      return false;
+    }
+
+    function updateReturnToRenderLandmarks(rawDt) {
+      if (typeof mysteryBtn !== 'undefined') {
+        if (mysteryBtn.cooldown > 0) mysteryBtn.cooldown = Math.max(0, mysteryBtn.cooldown - rawDt);
+        if (mysteryBtn.pressAnim > 0) mysteryBtn.pressAnim = Math.max(0, mysteryBtn.pressAnim - rawDt * 2.4);
+      }
+      if (typeof elevatorEvent !== 'undefined' && !elevatorEvent.resolved) {
+        elevatorEvent.sparkCD -= rawDt;
+        if (elevatorEvent.sparkCD <= 0) {
+          elevatorEvent.sparkCD = 0.8 + Math.random() * 1.4;
+          const spPos = new Vec3(elevatorEvent.x - 0.25, 1.38, elevatorEvent.z + 1.55);
+          for (let i = 0; i < 4; i++) {
+            spawnFlameParticle(spPos, new Vec3(-1.2 - Math.random() * 1.8, 0.8 + Math.random() * 2.2, (Math.random() - 0.5) * 2.2), 'ember', 0.04, 0.35);
+          }
+        }
+      }
+      const tcEl = document.getElementById('vhs-timecode');
+      const stEl = document.getElementById('vhs-status');
+      if (tcEl) {
+        const secs = Math.floor(elapsedTime);
+        const mins = String(Math.floor(secs / 60)).padStart(2, '0');
+        const remS = String(secs % 60).padStart(2, '0');
+        const frames = String(Math.floor((elapsedTime * 30) % 30)).padStart(2, '0');
+        tcEl.textContent = `1998-06-14  00:${mins}:${remS}:${frames}`;
+      }
+      if (stEl) {
+        const anomaly = run.blackoutTimer > 0 || player.stoneTimer > 0;
+        stEl.textContent = anomaly ? 'SIGNAL TRACKING // ANOMALY DETECTED' : 'TAPE 01 // BACKROOMS ARCHIVE';
+        stEl.style.color = anomaly ? '#fca5a5' : 'rgba(255,255,255,0.68)';
+      }
+    }
+
     // =========================================================================
     // 11. UPDATE LOOPS
     // =========================================================================
@@ -5161,10 +5525,12 @@
         sfx.playHeartbeat();
       }
 
+      if (player.stoneTimer > 0) player.stoneTimer = Math.max(0, player.stoneTimer - rawDt);
       const hv = document.getElementById('horror-vignette');
       if (hv) {
         const darkScore = (!player.flashlight ? 0.20 : 0) + (run.blackoutTimer > 0 ? 0.18 : 0) + (player.hp < 45 ? 0.15 : 0);
         hv.style.opacity = String(Math.min(0.96, 0.68 + darkScore));
+        hv.classList.toggle('stone', player.stoneTimer > 0);
       }
 
       // 第三人稱踢門過場動畫進度
@@ -5184,6 +5550,34 @@
         if (ba.timer >= ba.duration) {
           player.breachAnim = null;
           document.getElementById('crosshair').style.opacity = '1';
+        }
+        updateContextUI();
+        return;
+      }
+
+      // 謎之三色滑梯高速俯衝入水物理
+      if (player.activeSlide) {
+        const sl = player.activeSlide;
+        sl.t += rawDt / 1.05;
+        const u = Math.min(1, sl.t);
+        const targetY = 2.15 * Math.pow(1 - u, 1.45) - 0.06 * u + 0.35;
+        player.pos.set(sl.slide.x, targetY, sl.slide.z0 + (sl.slide.z1 - sl.slide.z0) * u);
+        player.yaw = sl.slide.z1 < 0 ? 0 : Math.PI;
+        player.pitch = -0.26 + u * 0.22;
+        if (sl.t >= 1.0) {
+          player.activeSlide = null;
+          player.pos.y = -0.35;
+          player.vel.set(0, -1.5, sl.slide.z1 < 0 ? -7.2 : 7.2);
+          player.onGround = false;
+          triggerWaterRipple(player.pos.x, player.pos.z, 2.35, 18);
+          sfx.playWaterSplash(0.55);
+          run.credits += 150;
+          showKillRewardBanner(`🎢 衝出「${sl.slide.name}」入水成功！ +$150`, '歡迎來到 Level 37 水上樂園！');
+          addKillFeed(`🎢 玩家衝落「${sl.slide.name}」濺起巨浪 +$150`);
+          if (Math.random() < 0.45 && run.active) {
+            spawnExtraEntity(sl.slide.z1 < 0 ? 'partygoer' : 'smiler', sl.slide.x, sl.slide.z1 + (sl.slide.z1 < 0 ? -3.0 : 3.0), false);
+          }
+          updateHUD();
         }
         updateContextUI();
         return;
@@ -5236,7 +5630,8 @@
         if (keys['KeyW']) fwd += 1; if (keys['KeyS']) fwd -= 1;
         if (keys['KeyD']) right += 1; if (keys['KeyA']) right -= 1;
         const waterMul = player.inPool ? 0.80 : 1.0;
-        const baseSp = (WEAPONS[player.weapon].isMelee ? 9.6 : (player.shieldEnemy ? 5.2 : (player.ads ? 4.8 : 7.8))) * waterMul;
+        const stoneMul = player.stoneTimer > 0 ? 0.46 : 1.0;
+        const baseSp = (WEAPONS[player.weapon].isMelee ? 9.6 : (player.shieldEnemy ? 5.2 : (player.ads ? 4.8 : 7.8))) * waterMul * stoneMul;
         let mx = -sinY * fwd + cosY * right, mz = -cosY * fwd - sinY * right;
         const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
         const targetVx = mx * baseSp, targetVz = mz * baseSp;
@@ -5404,6 +5799,12 @@
         pEl.classList.remove('hidden'); return;
       }
       lS.textContent = '肉盾';
+      const lm = findNearbyLandmark();
+      if (lm) {
+        lK.textContent = lm.btnLabel;
+        pEl.innerHTML = lm.hint;
+        pEl.classList.remove('hidden'); return;
+      }
       const nearDoor = findNearbyDoor();
       if (nearDoor) {
         lK.textContent = '踢門';
@@ -6226,6 +6627,28 @@
         return;
       }
 
+      if (e.kind === 'partygoer') {
+        const hop = Math.abs(Math.sin(e.walkCycle * 0.9)) * 0.08;
+        const happyTilt = Math.sin(e.walkCycle * 0.7) * 0.09;
+        drawBox(mProj, mView, bodyTex, partMat(-0.15, 0.42 + hop, 0, 0.21, 0.84, 0.21, swing * 0.9), bodyTint, 1, burnGlow);
+        drawBox(mProj, mView, bodyTex, partMat( 0.15, 0.42 + hop, 0, 0.21, 0.84, 0.21, -swing * 0.9), bodyTint, 1, burnGlow);
+        drawBox(mProj, mView, bodyTex, partMat(0, 1.20 + hop, 0, 0.50, 0.76, 0.28, happyTilt), bodyTint, 1, burnGlow);
+        // 長而鬆軟的黃皮膚垂臂與手上彩球
+        drawBox(mProj, mView, tex.white, partMat(-0.37, 1.15 + hop, -0.14, 0.17, 0.78, 0.17, -0.85 + swing * 0.5), [0.90 * charK, 0.74 * charK, 0.14 * charK], 1, burnGlow);
+        drawBox(mProj, mView, tex.white, partMat( 0.37, 1.15 + hop, -0.14, 0.17, 0.78, 0.17, -0.85 - swing * 0.5), [0.90 * charK, 0.74 * charK, 0.14 * charK], 1, burnGlow);
+        drawBox(mProj, mView, faceTex, partMat(0, 1.82 + hop, 0, 0.46, 0.46, 0.46, happyTilt), bodyTint, 1, Math.max(0.28, burnGlow));
+        // 派對尖頂帽 (條紋彩帽)
+        drawBox(mProj, mView, tex.white, partMat(0, 2.10 + hop, 0, 0.32, 0.16, 0.32, happyTilt), [0.92 * charK, 0.20 * charK, 0.35 * charK], 1, 0.08);
+        drawBox(mProj, mView, tex.white, partMat(0, 2.24 + hop, 0, 0.18, 0.18, 0.18, happyTilt), [0.22 * charK, 0.78 * charK, 0.94 * charK], 1, 0.10);
+        drawBox(mProj, mView, tex.white, partMat(0, 2.36 + hop, 0, 0.10, 0.10, 0.10, happyTilt), [0.98 * charK, 0.92 * charK, 0.22 * charK], 1, 0.25);
+        // 飄浮在側邊的派對氣球
+        const by = 2.05 + Math.sin(elapsedTime * 2.8 + e.pos.x) * 0.12;
+        drawBox(mProj, mView, tex.white, partMat(-0.46, 1.62 + hop, -0.35, 0.015, 0.78, 0.015), [0.85, 0.85, 0.9], 1, 0);
+        drawSphere(mProj, mView, tex.white, partMat(-0.46, by, -0.35, 0.28, 0.34, 0.28), [0.95, 0.26, 0.48], 1, 0.22);
+        drawAttachedFlames();
+        return;
+      }
+
       const limbW = e.kind === 'skeleton' ? 0.12 : 0.20;
       const armRot = e.kind === 'zombie' ? -1.42 : (e.kind === 'skeleton' ? -1.2 : -0.8 + swing * 0.4);
       drawBox(mProj, mView, tex.white, partMat(-0.13, 0.39, 0, limbW, 0.78, limbW, swing), tint, 1, em);
@@ -6291,6 +6714,85 @@
       const fx = fl.x + 0.04 + Math.cos(ry) * halfSpan;
       const fz = fl.z - Math.sin(ry) * halfSpan;
       drawBox(mProj, mView, tex.usFlag, Mat4.fromYXZ(fx, 2.98 + yBase, fz, rx, ry, 0, 1.48, 0.88, 0.045), [1, 1, 1], 1, 0.25);
+    }
+
+    function drawReturnToRenderLandmarks(mProj, mView) {
+      // 1. 「The Mystery Button 神秘按鈕」(Level 0 黃牆大廳)
+      if (typeof mysteryBtn !== 'undefined') {
+        const bx = mysteryBtn.x, bz = mysteryBtn.z;
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(bx, 0.04, bz, 0, 0, 0, 0.88, 0.08, 0.88), [0.16, 0.16, 0.18], 1, 0.02);
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(bx, 0.54, bz, 0, 0, 0, 0.48, 0.96, 0.48), [0.24, 0.25, 0.29], 1, 0);
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(bx, 1.06, bz, 0, 0, 0, 0.62, 0.12, 0.62), [0.48, 0.10, 0.10], 1, 0.08);
+        const depress = mysteryBtn.pressAnim * 0.09;
+        const pulse = mysteryBtn.cooldown > 0 ? 0.16 : (0.55 + Math.sin(elapsedTime * 5.5) * 0.30);
+        const btnCol = mysteryBtn.cooldown > 0 ? [0.55, 0.22, 0.22] : [0.98, 0.14, 0.14];
+        drawSphere(mProj, mView, tex.white, Mat4.fromYXZ(bx, 1.15 - depress, bz, 0, 0, 0, 0.44, 0.24, 0.44), btnCol, 1, pulse);
+        drawBox(mProj, mView, tex.mysteryBtnSign, Mat4.fromYXZ(bx, 0.66, bz + 0.26, 0, 0, 0, 0.42, 0.32, 0.03), [1, 1, 1], 1, 0.22);
+      }
+
+      // 2. 「Three Mystery Slides & Waterpark 三色謎之滑梯」(Level 37 泳池房)
+      if (typeof MYSTERY_SLIDES !== 'undefined') {
+        // 中央階梯與高架發射平台 (x: 18.2..21.2, z: -2.4..+2.4)
+        drawBox(mProj, mView, tex.poolTile, Mat4.fromYXZ(19.7, 2.15, 0, 0, 0, 0, 3.2, 0.22, 5.2), [0.92, 0.96, 1.0], 1, 0.06);
+        [[18.3, -2.2], [21.1, -2.2], [18.3, 2.2], [21.1, 2.2]].forEach(([lx, lz]) => {
+          drawBox(mProj, mView, tex.white, Mat4.fromYXZ(lx, 1.05, lz, 0, 0, 0, 0.18, 2.1, 0.18), [0.68, 0.74, 0.80], 1, 0.04);
+        });
+        for (let si = 0; si < 6; si++) {
+          const sx = 16.5 + si * 0.30, sy = 0.16 + si * 0.36;
+          drawBox(mProj, mView, tex.white, Mat4.fromYXZ(sx, sy, 0, 0, 0, 0, 0.36, 0.12, 1.6), [0.85, 0.88, 0.92], 1, 0.05);
+        }
+        // 三色滑梯主槽體（綠・藍滑向北池，紅滑向南池，漸變曲線入水）
+        MYSTERY_SLIDES.forEach(sl => {
+          const segs = 7;
+          const dz = (sl.z1 - sl.z0) / segs;
+          for (let i = 0; i < segs; i++) {
+            const t0 = i / segs, t1 = (i + 1) / segs;
+            const tm = (t0 + t1) * 0.5;
+            const y0 = 2.15 * Math.pow(1 - t0, 1.45) - 0.06 * t0;
+            const y1 = 2.15 * Math.pow(1 - t1, 1.45) - 0.06 * t1;
+            const ym = (y0 + y1) * 0.5;
+            const zm = sl.z0 + (i + 0.5) * dz;
+            const dy = y1 - y0;
+            const pitch = Math.atan2(dy, dz);
+            const segLen = Math.hypot(dz, dy) * 1.06;
+            drawBox(mProj, mView, tex.white, Mat4.fromYXZ(sl.x, ym, zm, pitch, 0, 0, 1.05, 0.14, segLen), sl.col, 1, 0.14);
+            drawBox(mProj, mView, tex.white, Mat4.fromYXZ(sl.x - 0.52, ym + 0.16, zm, pitch, 0, 0, 0.10, 0.24, segLen), sl.railCol, 1, 0.16);
+            drawBox(mProj, mView, tex.white, Mat4.fromYXZ(sl.x + 0.52, ym + 0.16, zm, pitch, 0, 0, 0.10, 0.24, segLen), sl.railCol, 1, 0.16);
+          }
+          // 入口彩色拱門頂框
+          drawBox(mProj, mView, tex.white, Mat4.fromYXZ(sl.x, 3.05, sl.z0, 0, 0, 0, 1.15, 0.18, 0.18), sl.col, 1, 0.22);
+        });
+      }
+
+      // 3. 「Elevator Investigation 破損電梯 & 神秘公事包」(Level 0 北區暗房)
+      if (typeof elevatorEvent !== 'undefined') {
+        const ex = elevatorEvent.x, ez = elevatorEvent.z;
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(ex + 0.05, 1.55, ez, 0, 0, 0, 0.16, 3.1, 2.2), [0.02, 0.02, 0.03], 1, 0);
+        drawBox(mProj, mView, tex.elevatorDoor, Mat4.fromYXZ(ex - 0.10, 1.45, ez - 0.72, 0, 0, 0, 0.10, 2.8, 0.96), [0.85, 0.88, 0.92], 1, 0);
+        drawBox(mProj, mView, tex.elevatorDoor, Mat4.fromYXZ(ex - 0.10, 1.45, ez + 0.76, 0, 0.06, 0, 0.10, 2.8, 0.96), [0.82, 0.85, 0.90], 1, 0);
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(ex - 0.14, 3.05, ez, 0, 0, 0, 0.20, 0.26, 2.3), [0.22, 0.24, 0.26], 1, 0.04);
+        const indEm = elevatorEvent.resolved ? 0.85 : (Math.sin(elapsedTime * 19) > 0 ? 0.95 : 0.12);
+        const indCol = elevatorEvent.resolved ? [0.22, 0.92, 0.45] : [0.96, 0.20, 0.14];
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(ex - 0.25, 3.05, ez, 0, 0, 0, 0.06, 0.12, 0.65), indCol, 1, indEm);
+        // 牆側故障配電箱
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(ex - 0.12, 1.38, ez + 1.55, 0, 0, 0, 0.18, 0.62, 0.44), [0.32, 0.35, 0.38], 1, 0);
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(ex - 0.22, 1.42, ez + 1.55, 0, 0, 0, 0.04, 0.10, 0.10), elevatorEvent.resolved ? [0.2, 0.95, 0.4] : [1.0, 0.65, 0.1], 1, 0.9);
+        // 地上的神秘公事包 (Briefcase)
+        if (!elevatorEvent.resolved) {
+          drawBox(mProj, mView, tex.briefcaseTex, Mat4.fromYXZ(elevatorEvent.bx, 0.15, elevatorEvent.bz, 0, 0.45, 0, 0.56, 0.30, 0.40), [1, 1, 1], 1, 0.16);
+        }
+      }
+
+      // 4. 「Level Fun =)」派對長桌與彩球角 (南區迷宮入口)
+      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(-6.8, 0.78, 15.0, 0, 0.22, 0, 1.9, 0.10, 1.05), [0.95, 0.92, 0.85], 1, 0.05);
+      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(-6.8, 0.38, 15.0, 0, 0.22, 0, 1.7, 0.72, 0.88), [0.85, 0.22, 0.28], 1, 0.02);
+      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(-7.1, 0.95, 14.9, 0, 0.5, 0, 0.34, 0.24, 0.34), [0.22, 0.78, 0.95], 1, 0.12);
+      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(-6.4, 0.96, 15.1, 0, -0.3, 0, 0.30, 0.26, 0.30), [0.95, 0.82, 0.18], 1, 0.14);
+      [[-7.5, 14.5, [0.95, 0.24, 0.28]], [-6.2, 15.4, [0.25, 0.85, 0.96]], [-6.9, 15.5, [0.96, 0.82, 0.18]]].forEach(([px, pz, pc], idx) => {
+        const py = 1.95 + Math.sin(elapsedTime * 2.1 + idx * 1.7) * 0.12;
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(px, py * 0.5 + 0.4, pz, 0, 0, 0, 0.015, py - 0.8, 0.015), [0.85, 0.85, 0.9], 1, 0);
+        drawSphere(mProj, mView, tex.white, Mat4.fromYXZ(px, py, pz, 0, 0, 0, 0.34, 0.42, 0.34), pc, 1, 0.24);
+      });
     }
 
     function drawViewmodelsAndLegs(mProj) {
@@ -6507,6 +7009,7 @@
         }
         else if (p.kind === 'wood') drawBox(mProj, mView, tex.crate, m, tint, 1, p.held ? 0.06 : 0);
         else if (p.kind === 'barrel') drawBox(mProj, mView, tex.barrel, m, tint, 1, p.held ? 0.06 : 0);
+        else if (p.kind === 'briefcase') drawBox(mProj, mView, tex.briefcaseTex, m, tint, 1, p.held ? 0.10 : 0.04);
         else drawBox(mProj, mView, tex.white, m, [0.98 * hi, 0.45 * hi, 0.14 * hi], 1, 0.18);
       });
 
@@ -6522,6 +7025,8 @@
         if (sw.isSphere) drawSphere(mProj, mView, tObj, m, sw.tint, 1, em);
         else drawBox(mProj, mView, tObj, m, sw.tint, 1, em);
       });
+
+      drawReturnToRenderLandmarks(mProj, mView);
 
       // 牆壁與地下小小像素血跡（含牆面血手印，靠 Alpha Cutout 去背）
       bloodDecals.forEach(d => {
@@ -6679,6 +7184,21 @@
         }
       });
       pickups.forEach(p => { ctx.fillStyle = '#38bdf8'; ctx.fillRect(toX(p.pos.x) - 2, toY(p.pos.z) - 2, 4, 4); });
+      if (typeof mysteryBtn !== 'undefined') {
+        const bx = toX(mysteryBtn.x), by = toY(mysteryBtn.z);
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(bx, by, 3.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = mysteryBtn.cooldown > 0 ? '#9ca3af' : '#ef4444'; ctx.beginPath(); ctx.arc(bx, by, 2.3, 0, Math.PI * 2); ctx.fill();
+      }
+      if (typeof MYSTERY_SLIDES !== 'undefined') {
+        MYSTERY_SLIDES.forEach(sl => {
+          ctx.fillStyle = sl.radarColor;
+          ctx.fillRect(toX(sl.x) - 1.5, toY(Math.min(sl.z0, sl.z1)), 3.0, Math.max(4, Math.abs(toY(sl.z1) - toY(sl.z0))));
+        });
+      }
+      if (typeof elevatorEvent !== 'undefined' && !elevatorEvent.resolved) {
+        const ex = toX(elevatorEvent.bx), ey = toY(elevatorEvent.bz);
+        ctx.fillStyle = '#22d3ee'; ctx.fillRect(ex - 2.4, ey - 2.4, 4.8, 4.8);
+      }
       armyFlags.forEach(f => {
         const fx = toX(f.x), fy = toY(f.z);
         ctx.fillStyle = '#fde047';
@@ -6869,6 +7389,7 @@
         updateEnemies(dt);
         updateArmyUnits(dt);
         updatePhysicsProps(dt);
+        updateReturnToRenderLandmarks(rawDt);
         doors.forEach(d => {
           if (!d.breached) {
             if (d.knockShake > 0) d.knockShake = Math.max(0, d.knockShake - dt * 2.2);
@@ -7155,6 +7676,10 @@
       document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', b.dataset.diff === config.difficulty));
       document.getElementById('btn-ads-mode').textContent = config.adsToggle ? '開鏡：點擊切換' : '開鏡：長按';
       document.getElementById('btn-scare-mode').textContent = config.scareIntensity === 'normal' ? '驚嚇音效：標準' : '驚嚇音效：柔和';
+      const vhsBtn = document.getElementById('btn-vhs-mode');
+      if (vhsBtn) vhsBtn.textContent = config.vhsOverlay !== false ? 'VHS 錄影機濾鏡：開啟' : 'VHS 錄影機濾鏡：關閉';
+      const vhsEl = document.getElementById('vhs-overlay');
+      if (vhsEl) vhsEl.classList.toggle('hidden', config.vhsOverlay === false);
     }
 
     function resumeGame() {
@@ -7295,7 +7820,7 @@
       tap('ctrl-reload', startReload);
       tap('ctrl-slowmo', () => { if (player.focus > 10) player.slowMo = !player.slowMo; });
       tap('ctrl-shield', () => { if (player.shieldEnemy) executeShield(); else grabShield(findGrabTarget()); });
-      tap('ctrl-kick', doKickOrBreach);
+      tap('ctrl-kick', () => { if (!tryInteractLandmark()) doKickOrBreach(); });
       tap('ctrl-grab', togglePickupOrDrop);
       document.querySelectorAll('.w-sw-btn').forEach(b => {
         b.addEventListener('touchstart', e => { if (isEditingLayout || isPaused) return; e.preventDefault(); switchWeapon(parseInt(b.dataset.wslot, 10)); }, { passive: false });
@@ -7318,8 +7843,8 @@
       document.getElementById('btn-close-armory').addEventListener('click', resumeGame);
       document.getElementById('btn-close-settings').addEventListener('click', () => { if (gameStarted) resumeGame(); else { document.getElementById('settings-modal').classList.add('hidden'); document.getElementById('start-overlay').classList.remove('hidden'); } });
       document.getElementById('btn-open-editor').addEventListener('click', openLayoutEditor);
-      document.getElementById('btn-reset-arena').addEventListener('click', () => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); gameStarted = true; run.kills = 0; run.streak = 0; run.credits = 350; player.hp = 100; player.armor = getDiff().armorStart; player.alive = true; player.pos.set(0, 0, 2); spawnWave(1); resumeGame(); });
-      document.getElementById('btn-next-wave').addEventListener('click', e => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); player.hp = 100; player.alive = true; player.pos.set(0, 0, 2); spawnWave(parseInt(e.target.dataset.next || '1', 10)); resumeGame(); });
+      document.getElementById('btn-reset-arena').addEventListener('click', () => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); gameStarted = true; run.kills = 0; run.streak = 0; run.credits = 350; player.hp = 100; player.armor = getDiff().armorStart; player.alive = true; player.activeSlide = null; player.stoneTimer = 0; player.pos.set(0, 0, 2); spawnWave(1); resumeGame(); });
+      document.getElementById('btn-next-wave').addEventListener('click', e => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); player.hp = 100; player.alive = true; player.activeSlide = null; player.stoneTimer = 0; player.pos.set(0, 0, 2); spawnWave(parseInt(e.target.dataset.next || '1', 10)); resumeGame(); });
 
       document.querySelectorAll('.armory-buy').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -7350,6 +7875,7 @@
       });
       document.getElementById('btn-ads-mode').addEventListener('click', () => { config.adsToggle = !config.adsToggle; saveConfig(); syncSettingsUI(); });
       document.getElementById('btn-scare-mode').addEventListener('click', () => { config.scareIntensity = config.scareIntensity === 'normal' ? 'soft' : 'normal'; saveConfig(); syncSettingsUI(); });
+      document.getElementById('btn-vhs-mode').addEventListener('click', () => { config.vhsOverlay = config.vhsOverlay === false; saveConfig(); syncSettingsUI(); });
 
       document.addEventListener('pointerlockchange', () => {
         isLocked = (document.pointerLockElement === canvas);
@@ -7400,7 +7926,7 @@
         else if (e.code === 'KeyR') startReload();
         else if (e.code === 'KeyE') {
           if (player.shieldEnemy) executeShield();
-          else {
+          else if (!tryInteractLandmark()) {
             const nd = findNearbyDoor();
             if (nd) startDoorKick(nd);
             else grabShield(findGrabTarget());
