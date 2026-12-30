@@ -4307,13 +4307,13 @@
         ctx.fillStyle = '#262b1c'; ctx.fillRect(10, 28, 44, 6); // 戰術腰帶
       }, true);
 
-      tex.armyFace = makeTex(gl, 64, ctx => {
-        ctx.fillStyle = '#d4a37a'; ctx.fillRect(0, 0, 64, 64);
-        px(ctx,0,0,8,2,'#364725'); px(ctx,0,1,1,2,'#262b1c'); px(ctx,7,1,1,2,'#262b1c'); // 軍用迷彩頭盔邊
-        px(ctx,1,2,6,2,'#0f172a'); // 戰術防彈護目鏡
-        ctx.fillStyle = '#38bdf8'; ctx.fillRect(12, 20, 12, 4); ctx.fillRect(40, 20, 12, 4);
-        px(ctx,3,5,2,1,'#7c4a32');
-      }, true);
+      tex.armyFace = makeTex(gl, 128, (ctx, s) => {
+        const g = ctx.createRadialGradient(s * 0.5, s * 0.45, 8, s * 0.5, s * 0.5, s * 0.65);
+        g.addColorStop(0, '#e5b994'); g.addColorStop(0.7, '#d19e76'); g.addColorStop(1, '#a97752');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+        // 立體球面頭帶陰影＋低調戰術護目鏡帶（適配 3D 球面 UV）
+        ctx.fillStyle = 'rgba(20, 26, 32, 0.25)'; ctx.fillRect(0, s * 0.34, s, s * 0.16);
+      });
 
       // 物理木箱 & 危險燃料桶貼圖
       tex.crate = makeTex(gl, 128, (ctx, s) => {
@@ -4517,12 +4517,11 @@
         p32(ctx, 14, 6, 4, 4, '#09090b'); p32(ctx, 14, 14, 4, 4, '#09090b'); p32(ctx, 14, 22, 4, 4, '#09090b');
       }, true);
 
-      tex.balloon = makeTex(gl, 64, ctx => {
-        ctx.fillStyle = '#991b1b'; ctx.fillRect(0, 0, 64, 64);
-        p32(ctx, 4, 4, 24, 24, '#dc2626');
-        p32(ctx, 7, 7, 6, 6, '#fca5a5');
-        p32(ctx, 14, 28, 4, 4, '#7f1d1d');
-      }, true);
+      tex.balloon = makeTex(gl, 128, (ctx, s) => {
+        const g = ctx.createRadialGradient(s * 0.36, s * 0.32, 4, s * 0.5, s * 0.5, s * 0.58);
+        g.addColorStop(0, '#fecaca'); g.addColorStop(0.22, '#ef4444'); g.addColorStop(0.75, '#b91c1c'); g.addColorStop(1, '#7f1d1d');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+      });
 
       // Partygoer (=) 黃色怪誕派對臉與彩斑襯衫
       tex.partygoerFace = makeTex(gl, 64, ctx => {
@@ -4577,75 +4576,53 @@
         ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, 60, 60);
       });
 
-      // 主角：Backrooms 黃色防毒衣 (Async / Kane Pixels R6EKpXzTifI 風格)
-      tex.hazmatSuit = makeTex(gl, 64, ctx => {
-        ctx.fillStyle = '#eab308'; ctx.fillRect(0, 0, 64, 64);
-        p32(ctx, 0, 0, 32, 32, '#eab308');
-        // 皺褶與立體光影
-        p32(ctx, 2, 3, 6, 12, '#facc15'); p32(ctx, 22, 4, 7, 10, '#facc15');
-        p32(ctx, 5, 16, 8, 13, '#ca8a04'); p32(ctx, 20, 15, 9, 14, '#ca8a04');
-        p32(ctx, 0, 0, 32, 2, '#ca8a04'); p32(ctx, 0, 29, 32, 3, '#a16207');
-        // 中央黑色防水拉鍊與膠帶接縫
-        p32(ctx, 14, 0, 4, 32, '#18181b');
-        p32(ctx, 15, 2, 2, 28, '#27272a');
-        p32(ctx, 15, 5, 2, 1, '#94a3b8'); p32(ctx, 15, 11, 2, 1, '#71717a'); p32(ctx, 15, 19, 2, 1, '#71717a');
-        // 胸前 Async 研究員識別證與警示條
-        p32(ctx, 20, 7, 7, 5, '#0f172a');
-        p32(ctx, 21, 8, 5, 3, '#f8fafc');
-        p32(ctx, 21, 10, 5, 1, '#ef4444');
-        // 腰際黑色防水安全帶
-        p32(ctx, 0, 23, 32, 3, '#1f2937');
-        p32(ctx, 13, 22, 6, 5, '#3f3f46');
-      }, true);
-
-      // 主角：防毒衣連帽與全罩式黑色防毒面具
-      tex.hazmatMask = makeTex(gl, 64, ctx => {
-        ctx.fillStyle = '#eab308'; ctx.fillRect(0, 0, 64, 64);
-        p32(ctx, 0, 0, 32, 32, '#eab308');
-        p32(ctx, 0, 0, 32, 4, '#facc15');
-        p32(ctx, 0, 28, 32, 4, '#ca8a04');
-        // 兜帽內緣陰影 + 黑色橡膠面具主體
-        p32(ctx, 4, 4, 24, 25, '#a16207');
-        p32(ctx, 5, 5, 22, 23, '#111827');
-        p32(ctx, 6, 6, 20, 21, '#09090b');
-        // 全景黑色護目鏡片 + 冷冽反光高光
-        p32(ctx, 7, 8, 18, 8, '#0f172a');
-        p32(ctx, 8, 9, 16, 6, '#1e293b');
-        p32(ctx, 9, 10, 4, 1, '#bae6fd'); p32(ctx, 10, 11, 3, 1, '#38bdf8');
-        p32(ctx, 18, 10, 4, 1, '#94a3b8');
-        // 中央呼氣閥 + 左右濾毒罐接口
-        p32(ctx, 13, 18, 6, 6, '#27272a');
-        p32(ctx, 14, 19, 4, 4, '#09090b');
-        p32(ctx, 15, 20, 2, 2, '#52525b');
-        p32(ctx, 6, 19, 5, 6, '#1f2937'); p32(ctx, 21, 19, 5, 6, '#1f2937');
-        p32(ctx, 7, 20, 3, 4, '#3f3f46'); p32(ctx, 22, 20, 3, 4, '#3f3f46');
-      }, true);
-
-      // 主角：黑色防水橡膠手套 & 黑色防水膠鞋紋理
-      tex.hazmatRubber = makeTex(gl, 64, ctx => {
-        ctx.fillStyle = '#0b0d11'; ctx.fillRect(0, 0, 64, 64);
-        p32(ctx, 0, 0, 32, 32, '#0b0d11');
-        // 橡膠防水壓紋與微光反光
-        for (let y = 0; y < 32; y += 6) {
-          p32(ctx, 0, y, 32, 2, '#181b22');
-          p32(ctx, 0, y + 3, 32, 1, '#040507');
+      // 主角：Backrooms 寫實立體黃色 Tychem 防毒衣材質（滑順光影褶皺 + 防水拉鍊貼條 + Async 識別證）
+      tex.hazmatSuit = makeTex(gl, 128, (ctx, s) => {
+        const g = ctx.createLinearGradient(0, 0, s, 0);
+        g.addColorStop(0, '#ca8a04'); g.addColorStop(0.25, '#eab308'); g.addColorStop(0.5, '#facc15'); g.addColorStop(0.75, '#eab308'); g.addColorStop(1, '#ca8a04');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+        // 柔軟立體布料褶皺波紋
+        for (let y = 12; y < s; y += 18) {
+          const fg = ctx.createLinearGradient(0, y, 0, y + 10);
+          fg.addColorStop(0, 'rgba(161,98,7,0.22)'); fg.addColorStop(0.5, 'rgba(254,240,138,0.16)'); fg.addColorStop(1, 'rgba(161,98,7,0.0)');
+          ctx.fillStyle = fg; ctx.fillRect(8, y, s - 16, 10);
         }
-        p32(ctx, 4, 2, 6, 28, '#20242c');
-        // 鞋底／手套腕口防水膠帶環
-        p32(ctx, 0, 27, 32, 5, '#030406');
-        p32(ctx, 0, 2, 32, 2, '#eab308');
-      }, true);
+        // 中央黑色防水風暴門襟膠帶
+        ctx.fillStyle = '#18181b'; ctx.fillRect(s * 0.45, 0, s * 0.10, s);
+        ctx.fillStyle = '#27272a'; ctx.fillRect(s * 0.47, 4, s * 0.06, s - 8);
+        // 胸前 Async 研究員識別證
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(s * 0.62, s * 0.24, s * 0.22, s * 0.16);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(s * 0.64, s * 0.27, s * 0.18, s * 0.09);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(s * 0.64, s * 0.34, s * 0.18, s * 0.03);
+      });
 
-      // 主角：防毒衣黃色布料（用於連帽、長袖與褲管，不含胸前拉鍊與證件）
-      tex.hazmatLimb = makeTex(gl, 64, ctx => {
-        ctx.fillStyle = '#eab308'; ctx.fillRect(0, 0, 64, 64);
-        p32(ctx, 0, 0, 32, 32, '#eab308');
-        p32(ctx, 3, 2, 8, 12, '#facc15'); p32(ctx, 19, 8, 9, 14, '#facc15');
-        p32(ctx, 6, 16, 10, 12, '#ca8a04'); p32(ctx, 18, 22, 11, 8, '#ca8a04');
-        p32(ctx, 15, 0, 2, 32, '#ca8a04'); // 布料車縫線
-        p32(ctx, 0, 0, 32, 2, '#a16207');
-        p32(ctx, 0, 29, 32, 3, '#18181b'); // 黑色防水袖口／褲腳膠帶封邊
-      }, true);
+      // 主角：防毒面具平滑光澤橡膠外殼
+      tex.hazmatMask = makeTex(gl, 128, (ctx, s) => {
+        const g = ctx.createRadialGradient(s * 0.45, s * 0.38, 6, s * 0.5, s * 0.5, s * 0.62);
+        g.addColorStop(0, '#27272a'); g.addColorStop(0.65, '#111827'); g.addColorStop(1, '#09090b');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+      });
+
+      // 主角：黑色防水丁腈橡膠手套 & 膠靴（平滑立體反光，不含方格像素）
+      tex.hazmatRubber = makeTex(gl, 128, (ctx, s) => {
+        const g = ctx.createLinearGradient(0, 0, s, s);
+        g.addColorStop(0, '#181b22'); g.addColorStop(0.45, '#0c0e13'); g.addColorStop(1, '#1f242e');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        for (let y = 14; y < s - 14; y += 22) ctx.fillRect(0, y, s, 3);
+        ctx.fillStyle = '#eab308'; ctx.fillRect(0, 3, s, 5); // 腕口／靴口防水封膠帶環
+      });
+
+      // 主角：滑順防毒衣布料（連帽、圓筒長袖與褲管）
+      tex.hazmatLimb = makeTex(gl, 128, (ctx, s) => {
+        const g = ctx.createLinearGradient(0, 0, s, 0);
+        g.addColorStop(0, '#ca8a04'); g.addColorStop(0.32, '#facc15'); g.addColorStop(0.65, '#eab308'); g.addColorStop(1, '#a16207');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+        for (let y = 10; y < s - 12; y += 20) {
+          ctx.fillStyle = 'rgba(161, 98, 7, 0.16)'; ctx.fillRect(0, y, s, 4);
+        }
+        ctx.fillStyle = '#18181b'; ctx.fillRect(0, s - 8, s, 8); // 黑色防水袖口封邊
+      });
 
       return tex;
     }
@@ -4963,8 +4940,6 @@
       for (let tz = -26; tz <= 26; tz += 13) {
         addStatic('tunnel', -28, 0, tz, 1.4, 3.3, 1.4, true, '#475569');
         addStatic('tunnel', -20, 0, tz, 1.4, 3.3, 1.4, true, '#475569');
-        addStatic('pipe', -35.2, 2.3, tz, 0.5, 0.45, 10, false);
-        addStatic('pipe', -14.8, 2.3, tz, 0.5, 0.45, 10, false);
       }
 
       // --- 區域 5：南區 Level 0/1 暗黑隔間迷宮 (Z: 12..35) ---
@@ -5024,7 +4999,7 @@
         { tex: tex.liminalMotif,   tint: [1, 1, 1], em: 0.04, isPool: 0, buf: createBatchBuffer(gl, batches.liminalMotif) },
         { tex: tex.level188Grid,   tint: [1, 1, 1], em: 0.12, isPool: 0, buf: createBatchBuffer(gl, batches.level188Grid) },
         { tex: tex.white,          tint: [0.46, 0.50, 0.55], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.pipe) }
-      ];
+      ].filter(b => b.buf.count > 0);
       waterBatch = createBatchBuffer(gl, waterVerts);
 
       // --- 後室恐怖裝飾：蜘蛛網、牆地小像素血跡、恐怖小丑與紅氣球 ---
@@ -5106,9 +5081,15 @@
         cx + Math.cos(ry) * lx + Math.sin(ry) * lz,
         cz - Math.sin(ry) * lx + Math.cos(ry) * lz
       ];
-      const pushWreckBox = (texKey, cx, cz, yaw, lx, ly, lz, rx, lry, rz, sx, sy, sz, tint = [1, 1, 1], em = 0, isSphere = false, flash = false) => {
+      const pushWreckBox = (texKey, cx, cz, yaw, lx, ly, lz, rx, lry, rz, sx, sy, sz, tint = [1, 1, 1], em = 0, isSphere = false, flash = false, shape = 'box') => {
         const [wx, wz] = rotLocal(cx, cz, yaw, lx, lz);
-        staticWrecks.push({ texKey, x: wx, y: ly, z: wz, rx, ry: yaw + lry, rz, sx, sy, sz, tint, em, isSphere, flash });
+        staticWrecks.push({ texKey, x: wx, y: ly, z: wz, rx, ry: yaw + lry, rz, sx, sy, sz, tint, em, isSphere, flash, shape: isSphere ? 'sphere' : shape });
+      };
+      const pushWreckCyl = (texKey, cx, cz, yaw, lx, ly, lz, rx, lry, rz, sx, sy, sz, tint = [1, 1, 1], em = 0, flash = false) => {
+        pushWreckBox(texKey, cx, cz, yaw, lx, ly, lz, rx, lry, rz, sx, sy, sz, tint, em, false, flash, 'cyl');
+      };
+      const pushWreckCone = (texKey, cx, cz, yaw, lx, ly, lz, rx, lry, rz, sx, sy, sz, tint = [1, 1, 1], em = 0, flash = false) => {
+        pushWreckBox(texKey, cx, cz, yaw, lx, ly, lz, rx, lry, rz, sx, sy, sz, tint, em, false, flash, 'cone');
       };
       const addSolidFootprint = (cx, cz, yaw, hw, hd, hh, radarColor) => {
         const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw));
@@ -5120,62 +5101,65 @@
         // 下層破損車體 + 生鏽引擎室
         pushWreckBox('wreckCar', cx, cz, yaw, 0, 0.56, 0, 0, 0, tiltZ, 1.86, 0.58, 4.05, bodyTint);
         pushWreckBox('wreckCar', cx, cz, yaw, 0, 0.54, -1.42, 0, 0, tiltZ, 1.12, 0.42, 0.92, [0.24, 0.22, 0.20]);
-        // 翹起變形嘅引擎蓋
+        // 翹起變形嘅引擎蓋 + 弧形車頂棚與破裂前後檔風玻璃枠
         pushWreckBox('wreckCar', cx, cz, yaw, 0, 0.96, -1.44, -0.44, 0, tiltZ * 1.3, 1.72, 0.09, 1.18, bodyTint);
-        // 凹陷車頂棚與破裂前後檔風玻璃枠
         pushWreckBox('wreckCar', cx, cz, yaw, 0, 1.14, 0.16, 0.04, 0, tiltZ * 1.1, 1.66, 0.58, 1.78, bodyTint);
         pushWreckBox('white', cx, cz, yaw, 0, 1.12, -0.74, -0.45, 0, tiltZ, 1.50, 0.48, 0.06, [0.10, 0.13, 0.16], 0.02);
-        // 歪斜鬆脫前保險桿 + 左前撞毀大燈
-        pushWreckBox('white', cx, cz, yaw, 0, 0.28, -2.06, 0.08, 0.06, tiltZ + 0.14, 1.88, 0.20, 0.18, [0.20, 0.20, 0.22]);
-        pushWreckBox('white', cx, cz, yaw, 0.68, 0.56, -2.04, 0, 0, tiltZ, 0.30, 0.18, 0.08, [0.96, 0.86, 0.52], 0.55, false, true);
-        // 故障閃爍紅色尾燈
+        // 歪斜鬆脫前保險桿 + 真圓頭燈 + 圓筒排氣尾管 + 故障閃爍紅色尾燈
+        pushWreckBox('white', cx, cz, yaw, 0, 0.28, -2.06, 0.08, 0.06, tiltZ + 0.14, 1.88, 0.18, 0.18, [0.20, 0.20, 0.22]);
+        pushWreckCyl('white', cx, cz, yaw,  0.68, 0.56, -2.04, 0, 0, tiltZ, 0.24, 0.24, 0.09, [0.96, 0.86, 0.52], 0.60, true);
+        pushWreckCyl('white', cx, cz, yaw, -0.68, 0.54, -2.03, 0.12, 0, tiltZ, 0.22, 0.22, 0.08, [0.24, 0.26, 0.30]);
+        pushWreckCyl('gunMetal', cx, cz, yaw, 0.54, 0.24, 2.08, 0.08, 0.1, tiltZ, 0.11, 0.11, 0.32, [0.55, 0.58, 0.62]);
         pushWreckBox('white', cx, cz, yaw, -0.66, 0.62, 2.04, 0, 0, tiltZ, 0.32, 0.16, 0.08, [0.95, 0.14, 0.10], 0.65, false, true);
         // 被撞開彈飛嘅左側車門
         pushWreckBox('wreckCar', cx, cz, yaw, -1.24, 0.58, -0.18, 0.05, 0.72, 0.14, 0.10, 0.66, 1.16, bodyTint);
-        // 四輪（缺失其中一隻輪胎跌落喺隔離地毯）
+        // 四輪（真實扁圓柱橡膠車胎 ＋ 銀色輪圈）
         const wheels = [[-0.94, -1.26, missingFL], [0.94, -1.26, false], [-0.94, 1.24, false], [0.94, 1.24, !missingFL]];
         wheels.forEach(([wx, wz, fallen]) => {
           if (fallen) {
-            pushWreckBox('white', cx, cz, yaw, wx * 1.48, 0.14, wz - 0.35, 1.48, 0.3, 0.2, 0.58, 0.58, 0.24, [0.11, 0.11, 0.13], 0, true);
+            pushWreckCyl('gunPolymer', cx, cz, yaw, wx * 1.48, 0.14, wz - 0.35, 1.48, 0.3, 0.2, 0.58, 0.58, 0.22, [0.22, 0.24, 0.26]);
+            pushWreckCyl('gunMetal',   cx, cz, yaw, wx * 1.48, 0.15, wz - 0.35, 1.48, 0.3, 0.2, 0.30, 0.30, 0.24, [0.70, 0.74, 0.78]);
           } else {
-            pushWreckBox('white', cx, cz, yaw, wx, 0.30, wz, 0, 0, 0, 0.24, 0.60, 0.60, [0.11, 0.11, 0.13], 0, true);
-            pushWreckBox('white', cx, cz, yaw, wx, 0.30, wz, 0, 0, 0, 0.26, 0.28, 0.28, [0.46, 0.46, 0.50], 0);
+            pushWreckCyl('gunPolymer', cx, cz, yaw, wx, 0.30, wz, 0, Math.PI / 2, 0, 0.60, 0.60, 0.24, [0.22, 0.24, 0.26]);
+            pushWreckCyl('gunMetal',   cx, cz, yaw, wx, 0.30, wz, 0, Math.PI / 2, 0, 0.32, 0.32, 0.26, [0.72, 0.75, 0.80]);
           }
         });
         if (siren) {
-          pushWreckBox('white', cx, cz, yaw, -0.28, 1.50, 0.15, 0, 0, tiltZ + 0.12, 0.46, 0.14, 0.24, [0.22, 0.55, 0.98], 0.75, false, true);
-          pushWreckBox('white', cx, cz, yaw,  0.28, 1.48, 0.15, 0, 0, tiltZ + 0.12, 0.46, 0.14, 0.24, [0.95, 0.18, 0.18], 0.75, false, true);
+          pushWreckCyl('white', cx, cz, yaw, -0.28, 1.50, 0.15, 0, Math.PI / 2, tiltZ + 0.12, 0.16, 0.16, 0.44, [0.22, 0.55, 0.98], 0.75, true);
+          pushWreckCyl('white', cx, cz, yaw,  0.28, 1.48, 0.15, 0, Math.PI / 2, tiltZ + 0.12, 0.16, 0.16, 0.44, [0.95, 0.18, 0.18], 0.75, true);
         }
         addSolidFootprint(cx, cz, yaw, 0.96, 2.04, 1.45, '#64748b');
       };
 
       const addBrokenBed = (cx, cz, yaw) => {
-        // 斷裂傾斜木床架 + 脫落床腳
+        // 斷裂傾斜木床架 + 圓柱脫落床腳 + 弧形膨脹床墊與枕頭
         pushWreckBox('brokenWood', cx, cz, yaw, 0, 0.54, -1.04, -0.08, 0, 0.06, 1.58, 1.02, 0.12, [1, 0.95, 0.9]);
         pushWreckBox('brokenWood', cx, cz, yaw, 0, 0.24, 0, 0.04, 0, 0.09, 1.52, 0.24, 2.12, [0.92, 0.88, 0.82]);
-        pushWreckBox('brokenWood', cx, cz, yaw, -0.82, 0.07, 1.24, 1.5, 0.65, 0, 0.12, 0.44, 0.12, [0.9, 0.85, 0.8]);
-        // 發霉撕裂歪斜床墊 + 翻跌枕頭與被單
+        pushWreckCyl('brokenWood', cx, cz, yaw, -0.82, 0.07, 1.24, 0.05, 0.65, 1.4, 0.11, 0.11, 0.44, [0.9, 0.85, 0.8]);
         pushWreckBox('fabric', cx, cz, yaw, 0.06, 0.46, 0.08, 0.03, -0.09, 0.10, 1.42, 0.24, 1.98, [0.95, 0.92, 0.82]);
-        pushWreckBox('fabric', cx, cz, yaw, -0.38, 0.60, -0.74, 0.12, 0.35, 0.14, 0.56, 0.14, 0.36, [0.85, 0.84, 0.78]);
+        pushWreckBox('fabric', cx, cz, yaw, -0.38, 0.60, -0.74, 0.12, 0.35, 0.14, 0.56, 0.14, 0.36, [0.85, 0.84, 0.78], 0, true);
         pushWreckBox('fabric', cx, cz, yaw, 0.55, 0.14, 0.62, 0.18, 0.55, -0.32, 0.96, 0.12, 0.84, [0.48, 0.38, 0.34]);
         addSolidFootprint(cx, cz, yaw, 0.82, 1.08, 0.92, '#92400e');
       };
 
       const addBrokenSofa = (cx, cz, yaw, tint = [0.76, 0.68, 0.58]) => {
-        // 翻倒斜傾沙發主體 + 外露斷腳 + 跌出地面坐墊
-        pushWreckBox('fabric', cx, cz, yaw, 0, 0.44, 0, 0.36, 0, -0.22, 2.08, 0.56, 0.92, tint);
-        pushWreckBox('fabric', cx, cz, yaw, 0, 0.76, -0.38, 0.48, 0, -0.22, 2.04, 0.58, 0.26, tint);
-        pushWreckBox('brokenWood', cx, cz, yaw, -0.82, 0.16, 0.36, 0.36, 0, -0.22, 0.12, 0.28, 0.12, [0.85, 0.8, 0.75]);
-        pushWreckBox('fabric', cx, cz, yaw, 0.65, 0.12, 0.82, 0.04, 0.42, 0.08, 0.78, 0.18, 0.68, [tint[0] * 0.9, tint[1] * 0.9, tint[2] * 0.88]);
+        // 翻倒斜傾沙發主體 + 圓捲筒扶手與圓角坐墊 + 圓柱木斷腳
+        pushWreckBox('fabric', cx, cz, yaw, 0, 0.44, 0, 0.36, 0, -0.22, 2.04, 0.54, 0.92, tint);
+        pushWreckBox('fabric', cx, cz, yaw, 0, 0.76, -0.38, 0.48, 0, -0.22, 2.02, 0.56, 0.26, tint);
+        pushWreckCyl('fabric', cx, cz, yaw, -0.94, 0.60, 0.02, 0.36, 0, -0.22, 0.26, 0.28, 0.92, tint);
+        pushWreckCyl('fabric', cx, cz, yaw,  0.94, 0.52, 0.02, 0.36, 0, -0.22, 0.26, 0.28, 0.92, tint);
+        pushWreckCyl('brokenWood', cx, cz, yaw, -0.82, 0.16, 0.36, Math.PI / 2 + 0.36, 0, -0.22, 0.11, 0.11, 0.28, [0.85, 0.8, 0.75]);
+        pushWreckBox('fabric', cx, cz, yaw, 0.65, 0.12, 0.82, 0.04, 0.42, 0.08, 0.78, 0.20, 0.68, [tint[0] * 0.9, tint[1] * 0.9, tint[2] * 0.88], 0, true);
         addSolidFootprint(cx, cz, yaw, 1.08, 0.56, 0.95, '#78350f');
       };
 
       const addBrokenTableTV = (cx, cz, yaw) => {
-        // 折腳歪斜桌面 + 裂紋雪花舊款 CRT 電視
+        // 圓柱折腳歪斜桌面 + 立體 CRT 顯像管電視
         pushWreckBox('brokenWood', cx, cz, yaw, 0, 0.46, 0, 0.16, 0, 0.22, 1.18, 0.09, 0.76, [1, 0.95, 0.9]);
-        pushWreckBox('brokenWood', cx, cz, yaw, -0.46, 0.26, -0.26, 0.16, 0, 0.22, 0.10, 0.52, 0.10, [0.9, 0.86, 0.8]);
-        pushWreckBox('brokenWood', cx, cz, yaw, 0.52, 0.06, 0.58, 1.5, 0.8, 0, 0.10, 0.54, 0.10, [0.9, 0.86, 0.8]);
-        pushWreckBox('white', cx, cz, yaw, -0.06, 0.70, -0.04, 0.12, 0.28, 0.24, 0.52, 0.42, 0.42, [0.22, 0.22, 0.25]);
+        pushWreckCyl('brokenWood', cx, cz, yaw, -0.46, 0.26, -0.26, Math.PI / 2 + 0.16, 0, 0.22, 0.09, 0.09, 0.52, [0.9, 0.86, 0.8]);
+        pushWreckCyl('brokenWood', cx, cz, yaw, 0.52, 0.06, 0.58, 0.05, 0.8, 0, 0.09, 0.09, 0.54, [0.9, 0.86, 0.8]);
+        pushWreckBox('white', cx, cz, yaw, -0.06, 0.70, -0.04, 0.12, 0.28, 0.24, 0.52, 0.42, 0.40, [0.22, 0.22, 0.25]);
+        pushWreckCyl('white', cx, cz, yaw, -0.06, 0.70, -0.25, 0.12, 0.28, 0.24, 0.28, 0.26, 0.18, [0.16, 0.17, 0.20]);
         pushWreckBox('tvStatic', cx, cz, yaw, -0.01, 0.70, 0.17, 0.12, 0.28, 0.24, 0.40, 0.30, 0.03, [1, 1, 1], 0.36, false, true);
         addSolidFootprint(cx, cz, yaw, 0.64, 0.44, 0.92, '#713f12');
       };
@@ -5216,35 +5200,36 @@
       if (typeof a24SetEvent !== 'undefined') {
         addSolidFootprint(a24SetEvent.cx, a24SetEvent.cz, -0.48, 0.32, 0.14, 1.9, '#d97706');
       }
-      // 1號船舵：半嵌在西側黃色大廳牆面 (x = -13.52, y = 1.72, z = -6.2) 旁邊配復古站立檯燈
-      staticWrecks.push({ texKey: 'shipWood', x: -13.48, y: 1.72, z: -6.2, rx: 0, ry: Math.PI / 2, rz: 0, sx: 0.24, sy: 0.24, sz: 0.16, tint: [1, 0.92, 0.8], em: 0, isSphere: true, flash: false });
+      // 1號船舵：半嵌在西側黃色大廳牆面（圓柱木轂 + 8支圓柱木輻條 + 弧形外圈木環）旁配復古圓錐立燈
+      pushWreckCyl('shipWood', -13.48, -6.2, 0, 0, 1.72, 0, 0, Math.PI / 2, 0, 0.24, 0.24, 0.16, [1, 0.92, 0.8]);
       for (let k = 0; k < 8; k++) {
         const a = (k * Math.PI) / 4;
-        staticWrecks.push({ texKey: 'shipWood', x: -13.46, y: 1.72 + Math.sin(a) * 0.28, z: -6.2 + Math.cos(a) * 0.28, rx: a, ry: Math.PI / 2, rz: 0, sx: 0.06, sy: 0.62, sz: 0.06, tint: [1, 0.9, 0.78], em: 0, isSphere: false, flash: false });
-        staticWrecks.push({ texKey: 'shipWood', x: -13.46, y: 1.72 + Math.sin(a) * 0.52, z: -6.2 + Math.cos(a) * 0.52, rx: a + Math.PI / 2, ry: Math.PI / 2, rz: 0, sx: 0.08, sy: 0.42, sz: 0.09, tint: [0.92, 0.84, 0.70], em: 0, isSphere: false, flash: false });
+        pushWreckCyl('shipWood', -13.46, -6.2, 0, 0, 1.72 + Math.sin(a) * 0.28, Math.cos(a) * 0.28, -a, 0, 0, 0.055, 0.055, 0.54, [1, 0.90, 0.78]);
+        pushWreckCyl('shipWood', -13.46, -6.2, 0, 0, 1.72 + Math.sin(a) * 0.52, Math.cos(a) * 0.52, -(a + Math.PI / 2), 0, 0, 0.075, 0.075, 0.44, [0.92, 0.84, 0.70]);
       }
-      // 溫暖發光復古落地燈 (-12.3, -5.4)
-      pushWreckBox('shipWood', -12.3, -5.4, 0, 0, 0.05, 0, 0, 0, 0, 0.42, 0.10, 0.42, [0.85, 0.72, 0.35]);
-      pushWreckBox('shipWood', -12.3, -5.4, 0, 0, 0.92, 0, 0, 0, 0, 0.07, 1.74, 0.07, [0.88, 0.76, 0.38]);
-      pushWreckBox('white',    -12.3, -5.4, 0, 0, 1.82, 0, 0, 0, 0, 0.48, 0.40, 0.48, [1.0, 0.90, 0.64], 0.82);
+      // 溫暖發光復古圓錐罩落地燈 (-12.3, -5.4)
+      pushWreckCyl('shipWood',  -12.3, -5.4, 0, 0, 0.045, 0, Math.PI / 2, 0, 0, 0.44, 0.44, 0.09, [0.85, 0.72, 0.35]);
+      pushWreckCyl('gunMetal',  -12.3, -5.4, 0, 0, 0.92,  0, Math.PI / 2, 0, 0, 0.06, 0.06, 1.74, [0.76, 0.64, 0.28]);
+      pushWreckCone('white',    -12.3, -5.4, 0, 0, 1.84,  0, Math.PI / 2, 0, 0, 0.58, 0.58, 0.44, [1.0, 0.92, 0.70], 0.78);
+      pushWreckBox('white',     -12.3, -5.4, 0, 0, 1.70,  0, 0, 0, 0, 0.14, 0.14, 0.14, [1.0, 0.95, 0.75], 0.95, true);
       addSolidFootprint(-12.3, -5.4, 0, 0.24, 0.24, 1.9, '#eab308');
 
       // 2號船舵：半融合傾斜插進北廊末端地毯 (9.0, 0.25, -34.8)
-      pushWreckBox('shipWood', 9.0, -34.8, 0.2, 0, 0.22, 0, 0.72, 0, 0, 0.22, 0.22, 0.14, [1, 0.92, 0.8], 0, true);
+      pushWreckCyl('shipWood', 9.0, -34.8, 0.2, 0, 0.22, 0, 0.72, 0, 0, 0.22, 0.22, 0.14, [1, 0.92, 0.8]);
       for (let k = 0; k < 4; k++) {
-        pushWreckBox('shipWood', 9.0, -34.8, 0.2, 0, 0.26, 0, 0.72, 0, (k * Math.PI) / 4, 0.06, 1.24, 0.06, [0.95, 0.86, 0.72]);
+        pushWreckCyl('shipWood', 9.0, -34.8, 0.2, 0, 0.26, 0, Math.PI / 2 + 0.72, (k * Math.PI) / 4, 0, 0.055, 0.055, 1.24, [0.95, 0.86, 0.72]);
       }
 
-      // 半融合進黃牆裡的木質餐椅 (x = 4.62, z = -22.2，半張椅身嵌進 x=5 隔牆)
+      // 半融合進黃牆裡的圓腿木質餐椅 (x = 4.62, z = -22.2，半張椅身嵌進 x=5 隔牆)
       pushWreckBox('shipWood', 4.60, -22.2, 0, 0, 0.48, 0, 0, 0, 0, 0.56, 0.07, 0.52, [0.92, 0.84, 0.74]);
-      pushWreckBox('shipWood', 4.60, -22.2, 0, -0.22, 0.24, -0.20, 0, 0, 0, 0.07, 0.48, 0.07, [0.90, 0.82, 0.72]);
-      pushWreckBox('shipWood', 4.60, -22.2, 0, -0.22, 0.24,  0.20, 0, 0, 0, 0.07, 0.48, 0.07, [0.90, 0.82, 0.72]);
+      pushWreckCyl('shipWood', 4.60, -22.2, 0, -0.22, 0.24, -0.20, Math.PI / 2, 0, 0, 0.065, 0.065, 0.48, [0.90, 0.82, 0.72]);
+      pushWreckCyl('shipWood', 4.60, -22.2, 0, -0.22, 0.24,  0.20, Math.PI / 2, 0, 0, 0.065, 0.065, 0.48, [0.90, 0.82, 0.72]);
       pushWreckBox('shipWood', 4.60, -22.2, 0, -0.24, 0.84, 0, 0, 0, -0.10, 0.07, 0.68, 0.50, [0.94, 0.85, 0.75]);
 
-      // 水平鏡像顛倒紅色 STOP 標誌牌 (x = -1.9, z = -8.6，面向玩家出生點)
-      pushWreckBox('white', -1.9, -8.6, 0, 0, 0.08, 0, 0, 0, 0, 0.36, 0.16, 0.36, [0.24, 0.26, 0.30]);
-      pushWreckBox('white', -1.9, -8.6, 0, 0, 1.08, 0, 0, 0, 0, 0.08, 2.04, 0.08, [0.68, 0.72, 0.76]);
-      pushWreckBox('stopSignInv', -1.9, -8.6, 0, 0, 2.06, 0.06, 0, 0, 0, 0.84, 0.84, 0.04, [1, 1, 1], 0.14);
+      // 水平鏡像顛倒紅色 STOP 標誌牌（圓底座 + 圓鋼管立柱）(x = -1.9, z = -8.6)
+      pushWreckCyl('gunMetal', -1.9, -8.6, 0, 0, 0.07, 0, Math.PI / 2, 0, 0, 0.38, 0.38, 0.14, [0.35, 0.38, 0.42]);
+      pushWreckCyl('gunMetal', -1.9, -8.6, 0, 0, 1.08, 0, Math.PI / 2, 0, 0, 0.075, 0.075, 2.04, [0.72, 0.76, 0.80]);
+      pushWreckBox('stopSignInv', -1.9, -8.6, 0, 0, 2.06, 0.055, 0, 0, 0, 0.84, 0.84, 0.04, [1, 1, 1], 0.14);
       addSolidFootprint(-1.9, -8.6, 0, 0.20, 0.20, 2.4, '#ef4444');
 
       // 「ENTIRE STORE SALE! (Cap'n Clark's)」復古特賣海報 + 雙面鏡像 EXIT 玻璃門燈箱
@@ -5259,60 +5244,69 @@
 
       // False-Wall 隱藏夾縫暗室：Beau Vallon Beach 熱帶沙灘壁紙 + 沙灘摺椅 + Sony PVM CRT 監視器
       pushWreckBox('beachMural', -13.52, -14.2, Math.PI / 2, 0, 1.55, 0, 0, 0, 0, 2.55, 2.30, 0.05, [1, 1, 1], 0.36);
-      // 小沙灘椅 (-12.5, -13.3)
       pushWreckBox('white', -12.5, -13.3, 0.65, 0, 0.24, 0, -0.15, 0, 0, 0.64, 0.06, 0.54, [0.18, 0.76, 0.92], 0.08);
       pushWreckBox('white', -12.5, -13.3, 0.65, 0, 0.50, -0.24, 0.28, 0, 0, 0.64, 0.58, 0.06, [0.95, 0.96, 0.98], 0.06);
-      // 復古 Sony CRT 監視器 (-12.85, -15.3)
       pushWreckBox('white',    -12.85, -15.3, 0.42, 0, 0.28, 0,    0, 0, 0, 0.56, 0.54, 0.52, [0.18, 0.20, 0.22]);
       pushWreckBox('tvStatic', -12.85, -15.3, 0.42, 0, 0.30, 0.27, 0, 0, 0, 0.44, 0.36, 0.03, [0.75, 1.0, 0.85], 0.52, false, true);
       addSolidFootprint(-12.85, -15.3, 0.42, 0.30, 0.30, 0.58, '#38bdf8');
 
-      // 違背邏輯佇立黃牆角落嘅孤單聖誕樹 (x = -10.8, z = -1.2)
-      pushWreckBox('shipWood',    -10.8, -1.2, 0, 0, 0.35, 0, 0, 0, 0, 0.28, 0.70, 0.28, [0.65, 0.48, 0.32]);
-      pushWreckBox('xmasFoliage', -10.8, -1.2, 0.2, 0, 0.95, 0, 0, 0, 0, 1.38, 0.75, 1.38, [1, 1, 1], 0.05);
-      pushWreckBox('xmasFoliage', -10.8, -1.2, 0.6, 0, 1.58, 0, 0, 0, 0, 1.02, 0.68, 1.02, [1, 1, 1], 0.05);
-      pushWreckBox('xmasFoliage', -10.8, -1.2, 1.0, 0, 2.12, 0, 0, 0, 0, 0.64, 0.58, 0.64, [1, 1, 1], 0.06);
-      pushWreckBox('white',       -10.8, -1.2, 0, 0, 2.54, 0, 0, 0.5, 0, 0.22, 0.22, 0.22, [1.0, 0.84, 0.16], 0.88, true, true);
-      [[-0.58, 0.92, 0.32, [0.95, 0.16, 0.16]], [0.54, 1.04, -0.34, [0.22, 0.78, 0.98]], [0.36, 1.62, 0.38, [0.98, 0.82, 0.18]], [-0.42, 1.68, -0.26, [0.96, 0.20, 0.22]]].forEach(([ox, oy, oz, oc]) => {
+      // 違背邏輯佇立黃牆角落嘅立體圓錐聖誕樹（圓柱樹幹 + 3層圓錐常青樹冠 + 圓球彩燈飾）(x = -10.8, z = -1.2)
+      pushWreckCyl('shipWood',     -10.8, -1.2, 0,   0, 0.35, 0, Math.PI / 2, 0, 0, 0.24, 0.24, 0.72, [0.65, 0.48, 0.32]);
+      pushWreckCone('xmasFoliage', -10.8, -1.2, 0.2, 0, 1.02, 0, Math.PI / 2, 0, 0, 1.56, 1.56, 0.95, [1, 1, 1], 0.05);
+      pushWreckCone('xmasFoliage', -10.8, -1.2, 0.6, 0, 1.62, 0, Math.PI / 2, 0, 0, 1.18, 1.18, 0.85, [1, 1, 1], 0.05);
+      pushWreckCone('xmasFoliage', -10.8, -1.2, 1.0, 0, 2.16, 0, Math.PI / 2, 0, 0, 0.78, 0.78, 0.74, [1, 1, 1], 0.06);
+      pushWreckBox('white',        -10.8, -1.2, 0,   0, 2.58, 0, 0, 0.5, 0, 0.22, 0.22, 0.22, [1.0, 0.84, 0.16], 0.88, true, true);
+      [[-0.56, 0.86, 0.32, [0.95, 0.16, 0.16]], [0.52, 0.98, -0.34, [0.22, 0.78, 0.98]], [0.34, 1.52, 0.36, [0.98, 0.82, 0.18]], [-0.40, 1.60, -0.24, [0.96, 0.20, 0.22]]].forEach(([ox, oy, oz, oc]) => {
         pushWreckBox('white', -10.8, -1.2, 0, ox, oy, oz, 0, 0, 0, 0.13, 0.13, 0.13, oc, 0.78, true);
       });
       addSolidFootprint(-10.8, -1.2, 0, 0.68, 0.68, 2.6, '#16a34a');
 
-      // 5c. ROEaPaSSQRc 高壓配電箱、明裝電纜金屬線管與 A門／B門／樞紐地鐵標誌
+      // 5c. ROEaPaSSQRc 高壓配電箱、圓柱鍍鋅電纜鋼管、Level 2 立體蒸氣大圓管＋紅閥門、A/B門與樞紐標誌
       if (typeof elecPanels !== 'undefined') {
         elecPanels.forEach(ep => {
           pushWreckBox('elecPanel', ep.x, ep.z, ep.yaw, 0, 1.48, 0, 0, 0, 0, 0.86, 1.15, 0.24, [1, 1, 1], 0.08);
-          // 頂部垂直與橫向明裝鍍鋅線管接駁至天花
-          pushWreckBox('white', ep.x, ep.z, ep.yaw, -0.18, 3.05, -0.02, 0, 0, 0, 0.07, 2.15, 0.07, [0.42, 0.45, 0.50]);
-          pushWreckBox('white', ep.x, ep.z, ep.yaw,  0.18, 3.05, -0.02, 0, 0, 0, 0.07, 2.15, 0.07, [0.42, 0.45, 0.50]);
+          pushWreckCyl('gunMetal', ep.x, ep.z, ep.yaw, -0.18, 3.05, -0.02, Math.PI / 2, 0, 0, 0.068, 0.068, 2.15, [0.65, 0.68, 0.74]);
+          pushWreckCyl('gunMetal', ep.x, ep.z, ep.yaw,  0.18, 3.05, -0.02, Math.PI / 2, 0, 0, 0.068, 0.068, 2.15, [0.65, 0.68, 0.74]);
           addSolidFootprint(ep.x, ep.z, ep.yaw, 0.46, 0.16, 2.1, '#ef4444');
         });
       }
-      // 天花線管匯流橋架 (Level 0 黃牆沿線明裝鋼管)
-      pushWreckBox('white', 0.0,  -11.50, 0,           0, 4.02, 0, 0, 0, 0, 26.0, 0.08, 0.10, [0.36, 0.39, 0.44]);
-      pushWreckBox('white', -13.50, 0.0,  Math.PI / 2, 0, 4.02, 0, 0, 0, 0, 22.0, 0.08, 0.10, [0.36, 0.39, 0.44]);
-      pushWreckBox('white', 13.50,  0.0,  Math.PI / 2, 0, 4.02, 0, 0, 0, 0, 22.0, 0.08, 0.10, [0.36, 0.39, 0.44]);
+      // 天花線管匯流圓鋼管 (Level 0 黃牆沿線明裝鋼管)
+      pushWreckCyl('gunMetal', 0.0,  -11.50, 0,           0, 4.02, 0, 0, Math.PI / 2, 0, 0.085, 0.085, 26.0, [0.58, 0.62, 0.68]);
+      pushWreckCyl('gunMetal', -13.50, 0.0,  0,           0, 4.02, 0, 0, 0,           0, 0.085, 0.085, 22.0, [0.58, 0.62, 0.68]);
+      pushWreckCyl('gunMetal', 13.50,  0.0,  0,           0, 4.02, 0, 0, 0,           0, 0.085, 0.085, 22.0, [0.58, 0.62, 0.68]);
+      // Level 2 工業管道暗道：圓柱粗蒸氣鋼管 + 法蘭盤接環 + 紅色閘閥手輪 (替代舊方形方塊管)
+      [-35.2, -14.8].forEach(px => {
+        pushWreckCyl('gunMetal', px, 0, 0, 0, 2.38, 0, 0, 0, 0, 0.42, 0.42, 62.0, [0.52, 0.56, 0.62]);
+        for (let zf = -26; zf <= 26; zf += 6.5) {
+          pushWreckCyl('gunMetal', px, zf, 0, 0, 2.38, 0, 0, 0, 0, 0.54, 0.54, 0.14, [0.36, 0.39, 0.44]);
+          if (zf % 13 === 0) {
+            const inward = px < -25 ? 0.32 : -0.32;
+            pushWreckCyl('white', px, zf, 0, inward, 2.38, 0, 0, Math.PI / 2, 0, 0.34, 0.34, 0.06, [0.86, 0.18, 0.16]);
+          }
+        }
+      });
       // A門 (北門往 Level 1/141)、B門 (西門往 Level 2 樞紐) 與「樞紐 THE HUB -> 地鐵 Level 11」指標牌
       pushWreckBox('doorSignA',     0.0,    -11.52, 0,           0, 3.36, 0, 0, 0, 0, 1.32, 0.48, 0.06, [1, 1, 1], 0.32);
       pushWreckBox('doorSignB',    -13.52,   0.0,  -Math.PI / 2, 0, 3.36, 0, 0, 0, 0, 1.32, 0.48, 0.06, [1, 1, 1], 0.32);
       pushWreckBox('hubSubwaySign', -14.54,  -1.8,  Math.PI / 2, 0, 2.72, 0, 0, 0, 0, 1.18, 0.72, 0.06, [1, 1, 1], 0.28);
 
-      // 5d. Wikipedia 《The Backrooms》原址檔案牌 (Dsc00161.jpg · 807 Oregon St · Oshkosh) + 2003 遙控車 + Level 94 窗景
+      // 5d. Wikipedia 《The Backrooms》原址檔案牌 + 2003 立體圓輪遙控越野車 + Level 94 窗景
       if (typeof wikiOriginEvent !== 'undefined') {
         const { x: ox, z: oz, rcX, rcZ } = wikiOriginEvent;
         pushWreckBox('dscArchive', ox, oz, 0, 0, 1.82, 0, 0, 0, 0, 1.36, 1.36, 0.07, [1, 1, 1], 0.26);
         pushWreckBox('shipWood',   ox, oz, 0, 0, 1.02, 0.14, 0, 0, 0, 1.24, 0.08, 0.28, [0.75, 0.62, 0.42]);
-        // Level 0 主廳北牆入口旁同步展示縮小版檔案告示牌
         pushWreckBox('dscArchive', 4.6, -11.55, 0, 0, 1.86, 0, 0, 0, 0, 0.96, 0.96, 0.05, [1, 1, 1], 0.22);
-        // 2003 Revolution Raceway 棋盤墊與迷你遙控越野車 (RC Buggy)
+        // 2003 Revolution Raceway 棋盤墊與流線錐鼻＋圓柱車胎迷你遙控車 (RC Buggy)
         pushWreckBox('rcTrackMat', rcX, rcZ, 0.24, 0, 0.015, 0, 0, 0, 0, 1.32, 0.018, 0.92, [1, 1, 1], 0.08);
-        pushWreckBox('white', rcX, rcZ, -0.38, 0, 0.11, 0,    0, 0, 0, 0.30, 0.08, 0.48, [0.88, 0.22, 0.18], 0.08);
-        pushWreckBox('white', rcX, rcZ, -0.38, 0, 0.19, -0.02, 0, 0, 0, 0.22, 0.08, 0.24, [0.96, 0.80, 0.18], 0.12);
-        pushWreckBox('white', rcX, rcZ, -0.38, 0, 0.22,  0.22, 0.15, 0, 0, 0.28, 0.02, 0.08, [0.16, 0.18, 0.22]); // 尾翼
+        pushWreckBox('white',  rcX, rcZ, -0.38, 0, 0.11,  0.04, 0, 0, 0, 0.28, 0.08, 0.36, [0.88, 0.22, 0.18], 0.08);
+        pushWreckCone('white', rcX, rcZ, -0.38, 0, 0.11, -0.22, 0, 0, 0, 0.26, 0.08, 0.20, [0.92, 0.24, 0.18], 0.08);
+        pushWreckBox('white',  rcX, rcZ, -0.38, 0, 0.19, -0.02, 0, 0, 0, 0.20, 0.07, 0.22, [0.96, 0.80, 0.18], 0.12, true);
+        pushWreckBox('white',  rcX, rcZ, -0.38, 0, 0.22,  0.22, 0.15, 0, 0, 0.28, 0.02, 0.08, [0.16, 0.18, 0.22]);
         [[-0.17, -0.15], [0.17, -0.15], [-0.17, 0.15], [0.17, 0.15]].forEach(([wx, wz]) => {
-          pushWreckBox('white', rcX, rcZ, -0.38, wx, 0.075, wz, 0, 0, 0, 0.07, 0.14, 0.14, [0.10, 0.11, 0.12]);
+          pushWreckCyl('gunPolymer', rcX, rcZ, -0.38, wx, 0.075, wz, 0, Math.PI / 2, 0, 0.145, 0.145, 0.07, [0.18, 0.20, 0.24]);
+          pushWreckCyl('white',      rcX, rcZ, -0.38, wx, 0.075, wz, 0, Math.PI / 2, 0, 0.075, 0.075, 0.075, [0.82, 0.85, 0.90]);
         });
-        pushWreckBox('white', rcX, rcZ, -0.38, -0.08, 0.36, 0.16, -0.12, 0, 0, 0.014, 0.34, 0.014, [0.25, 0.28, 0.32]); // 天線
+        pushWreckCyl('gunMetal', rcX, rcZ, -0.38, -0.08, 0.36, 0.16, Math.PI / 2 - 0.12, 0, 0, 0.012, 0.012, 0.34, [0.35, 0.38, 0.42]);
       }
       // Level 94 ("Motion" 草原與黑白城堡) 夢核透視窗框壁畫（南區 z = 18 走廊入口北側牆面）
       pushWreckBox('white',        2.4, 17.56, Math.PI, 0, 1.92, -0.02, 0, 0, 0, 2.16, 1.56, 0.05, [0.12, 0.14, 0.18]);
@@ -8366,24 +8360,32 @@
       const suitCol = o.suitTint || [1, 1, 1];
       const base = Mat4.fromYXZ(o.x, o.y, o.z, 0, o.yaw, 0);
 
-      // 左右雙腿：黃色防毒衣褲管 + 黑色防水封口 + 黑色防水橡膠靴
+      // 左右雙腿（立體解剖曲線：圓柱大腿＋球形膝關節＋圓柱小腿＋弧形防水膠靴）
       const drawHazmatLeg = (hipX, legRx) => {
-        const hipMat = Mat4.multiply(base, Mat4.fromYXZ(hipX, 0.80, 0, legRx, 0, 0));
-        drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.28, 0, 0, 0, 0, 0.195, 0.56, 0.205)), suitCol, 1, 0);
-        drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.60, 0, 0, 0, 0, 0.205, 0.16, 0.22)),  suitCol, 1, 0);
-        drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.73, -0.045, 0, 0, 0, 0.215, 0.13, 0.30)), suitCol, 1, 0);
+        const hipMat = Mat4.multiply(base, Mat4.fromYXZ(hipX, 0.82, 0, legRx, 0, 0));
+        drawSphere(mProj, mView, tex.hazmatLimb,   Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.02, 0, 0, 0, 0, 0.19, 0.17, 0.19)), suitCol, 1, 0);
+        drawCyl(mProj, mView, tex.hazmatLimb,      Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.17, 0, Math.PI / 2, 0, 0, 0.185, 0.195, 0.30)), suitCol, 1, 0);
+        drawSphere(mProj, mView, tex.hazmatLimb,   Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.33, -0.01, 0, 0, 0, 0.165, 0.155, 0.165)), suitCol, 1, 0);
+        drawCyl(mProj, mView, tex.hazmatLimb,      Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.47, 0.005, Math.PI / 2, 0, 0, 0.165, 0.170, 0.25)), suitCol, 1, 0);
+        // 黑色防水膠靴（圓筒靴筒＋圓潤足弓鞋頭＋防滑橡膠鞋底）
+        drawCyl(mProj, mView, tex.hazmatRubber,    Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.62, 0, Math.PI / 2, 0, 0, 0.175, 0.182, 0.20)), suitCol, 1, 0);
+        drawSphere(mProj, mView, tex.hazmatRubber, Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.73, -0.052, 0, 0, 0, 0.185, 0.135, 0.30)), suitCol, 1, 0);
+        drawCyl(mProj, mView, tex.white,           Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.79, -0.045, Math.PI / 2, 0, 0, 0.175, 0.28, 0.035)), [0.06, 0.07, 0.09], 1, 0);
       };
-      drawHazmatLeg(-0.135, o.leftLegRx || 0);
-      drawHazmatLeg( 0.135, o.rightLegRx || 0);
+      drawHazmatLeg(-0.128, o.leftLegRx || 0);
+      drawHazmatLeg( 0.128, o.rightLegRx || 0);
 
-      // 骨盆與黑色防水腰帶
+      // 立體骨盆、腰帶與有腰身起伏嘅防護服軀幹
       const tr = o.torsoRx || 0;
-      drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(base, Mat4.fromYXZ(0, 0.84, 0, tr * 0.4, 0, 0, 0.46, 0.18, 0.27)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(base, Mat4.fromYXZ(0, 0.90, 0, tr * 0.4, 0, 0, 0.48, 0.065, 0.29)), suitCol, 1, 0);
+      drawSphere(mProj, mView, tex.hazmatLimb,   Mat4.multiply(base, Mat4.fromYXZ(0, 0.85, 0, tr * 0.4, 0, 0, 0.44, 0.24, 0.29)), suitCol, 1, 0);
+      drawCyl(mProj, mView, tex.hazmatRubber,    Mat4.multiply(base, Mat4.fromYXZ(0, 0.90, 0, Math.PI / 2 + tr * 0.4, 0, 0, 0.45, 0.29, 0.065)), suitCol, 1, 0);
 
-      // 上半身：黃色連身防毒服軀幹 + 背部空氣濾罐／噴火燃料背包
+      // 上半身：橢圓軀幹輪廓 + 圓弧肩膀三角肌 + 立體空氣濾罐／雙燃料圓瓶
       const upperMat = Mat4.multiply(base, Mat4.fromYXZ(0, 0.90, 0, tr, 0, 0));
-      drawBox(mProj, mView, tex.hazmatSuit, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.31, 0, 0, 0, 0, 0.50, 0.60, 0.29)), suitCol, 1, 0);
+      drawSphere(mProj, mView, tex.hazmatSuit,   Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.32, 0, 0, 0, 0, 0.50, 0.68, 0.32)), suitCol, 1, 0);
+      drawCyl(mProj, mView, tex.hazmatSuit,      Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.31, 0, Math.PI / 2, 0, 0, 0.43, 0.28, 0.42)), suitCol, 1, 0);
+      drawSphere(mProj, mView, tex.hazmatLimb,   Mat4.multiply(upperMat, Mat4.fromYXZ(-0.24, 0.49, -0.01, 0, 0, 0, 0.21, 0.20, 0.22)), suitCol, 1, 0);
+      drawSphere(mProj, mView, tex.hazmatLimb,   Mat4.multiply(upperMat, Mat4.fromYXZ( 0.24, 0.49, -0.01, 0, 0, 0, 0.21, 0.20, 0.22)), suitCol, 1, 0);
       if (o.weapon === 8) {
         drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(upperMat, Mat4.fromYXZ(-0.11, 0.32, 0.21, Math.PI / 2, 0, 0, 0.145, 0.145, 0.44)), [0.92, 0.24, 0.08], 1, 0);
         drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(upperMat, Mat4.fromYXZ( 0.11, 0.32, 0.21, Math.PI / 2, 0, 0, 0.145, 0.145, 0.44)), [0.92, 0.24, 0.08], 1, 0);
@@ -8391,31 +8393,35 @@
         drawCyl(mProj, mView, tex.white,    Mat4.multiply(upperMat, Mat4.fromYXZ(-0.11, 0.56, 0.21, Math.PI / 2, 0, 0, 0.06,  0.06,  0.05)), [0.85, 0.66, 0.24], 1, 0);
         drawCyl(mProj, mView, tex.white,    Mat4.multiply(upperMat, Mat4.fromYXZ( 0.11, 0.56, 0.21, Math.PI / 2, 0, 0, 0.06,  0.06,  0.05)), [0.85, 0.66, 0.24], 1, 0);
       } else {
-        drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.33, 0.18, 0, 0, 0, 0.28, 0.36, 0.11)), suitCol, 1, 0);
-        drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.33, 0.22, 0, 0, 0, 0.29, 0.07, 0.04)), suitCol, 1, 0);
+        drawCyl(mProj, mView, tex.gunPolymer, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.34, 0.19, Math.PI / 2, 0, 0, 0.19, 0.15, 0.36)), [0.22, 0.24, 0.28], 1, 0);
+        drawSphere(mProj, mView, tex.hazmatRubber, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.52, 0.19, 0, 0, 0, 0.19, 0.10, 0.15)), suitCol, 1, 0);
+        drawCyl(mProj, mView, tex.hazmatRubber, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.34, 0.23, Math.PI / 2, 0, 0, 0.21, 0.10, 0.06)), suitCol, 1, 0);
       }
 
-      // 頭部：黃色防毒連帽兜 + 黑色環頭面具束帶 + 黑色防毒面具 + 雙側濾毒罐 + 護目鏡 + 頭燈
-      const headMat = Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.78, 0, o.headPitch || 0, o.headYaw || 0, o.headTiltZ || 0));
-      drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(headMat, Mat4.fromYXZ(0, 0, 0.01, 0, 0, 0, 0.38, 0.37, 0.37)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.19, 0.01, 0, 0, 0, 0.35, 0.06, 0.34)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(headMat, Mat4.fromYXZ(0, -0.17, 0.01, 0, 0, 0, 0.38, 0.10, 0.34)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.025, 0.015, 0, 0, 0, 0.395, 0.052, 0.395)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.hazmatMask,   Mat4.multiply(headMat, Mat4.fromYXZ(0, -0.01, -0.18, 0, 0, 0, 0.34, 0.32, 0.04)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.white,        Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.055, -0.205, 0, 0, 0, 0.27, 0.09, 0.045)), [0.09, 0.16, 0.22], 1, 0.12);
-      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(headMat, Mat4.fromYXZ(0, -0.065, -0.22, 0, 0, 0, 0.11, 0.11, 0.09)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(headMat, Mat4.fromYXZ(-0.145, -0.075, -0.195, 0, -0.35, 0, 0.09, 0.09, 0.10)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(headMat, Mat4.fromYXZ( 0.145, -0.075, -0.195, 0,  0.35, 0, 0.09, 0.09, 0.10)), suitCol, 1, 0);
-      drawBox(mProj, mView, tex.white,        Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.145, -0.195, 0, 0, 0, 0.10, 0.05, 0.05)), [0.95, 0.96, 1.0], 1, o.lampEm !== undefined ? o.lampEm : (o.flashlight ? 0.92 : 0.06));
+      // 頭部：立體橢圓防護帽兜＋垂肩領環＋曲面全景 M40 防毒面具＋雙圓形濾毒罐＋圓筒頭燈
+      const headMat = Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.77, 0, o.headPitch || 0, o.headYaw || 0, o.headTiltZ || 0));
+      drawCone(mProj, mView, tex.hazmatLimb,     Mat4.multiply(headMat, Mat4.fromYXZ(0, -0.17, 0.01, Math.PI / 2, 0, 0, 0.38, 0.34, 0.20)), suitCol, 1, 0);
+      drawSphere(mProj, mView, tex.hazmatLimb,   Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.01, 0.02, 0, 0, 0, 0.32, 0.36, 0.34)), suitCol, 1, 0);
+      drawSphere(mProj, mView, tex.hazmatMask,   Mat4.multiply(headMat, Mat4.fromYXZ(0, -0.02, -0.08, 0, 0, 0, 0.28, 0.29, 0.25)), suitCol, 1, 0);
+      drawCyl(mProj, mView, tex.hazmatRubber,    Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.03, 0.015, Math.PI / 2, 0, 0, 0.335, 0.345, 0.042)), suitCol, 1, 0);
+      drawSphere(mProj, mView, tex.sniperScopeGlass, Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.045, -0.125, 0, 0, 0, 0.24, 0.115, 0.17)), [0.22, 0.38, 0.52], 1, 0.14);
+      drawCyl(mProj, mView, tex.hazmatRubber,    Mat4.multiply(headMat, Mat4.fromYXZ(0, -0.065, -0.215, 0.18, 0, 0, 0.095, 0.095, 0.075)), suitCol, 1, 0);
+      drawCyl(mProj, mView, tex.gunMetal,        Mat4.multiply(headMat, Mat4.fromYXZ(-0.115, -0.080, -0.175, 0.12, -0.52, 0, 0.092, 0.092, 0.088)), [0.22, 0.25, 0.30], 1, 0);
+      drawCyl(mProj, mView, tex.gunMetal,        Mat4.multiply(headMat, Mat4.fromYXZ( 0.115, -0.080, -0.175, 0.12,  0.52, 0, 0.092, 0.092, 0.088)), [0.22, 0.25, 0.30], 1, 0);
+      drawCyl(mProj, mView, tex.gunMetal,        Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.155, -0.145, 0.12, 0, 0, 0.068, 0.056, 0.11)), [0.26, 0.28, 0.34], 1, 0);
+      drawSphere(mProj, mView, tex.white,        Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.148, -0.198, 0, 0, 0, 0.056, 0.050, 0.032)), [0.95, 0.96, 1.0], 1, o.lampEm !== undefined ? o.lampEm : (o.flashlight ? 0.92 : 0.06));
 
-      // 雙臂：黃色防毒衣長袖 + 黑色防水橡膠手套
+      // 雙臂：立體圓柱衣袖＋球形肘關節＋貼手弧形防水橡膠手套
       const drawHazmatArm = (shX, armRx, armRy) => {
         const am = Mat4.multiply(upperMat, Mat4.fromYXZ(shX, 0.50, -0.02, armRx, armRy, 0));
-        drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(am, Mat4.fromYXZ(0, -0.19, 0, 0, 0, 0, 0.165, 0.36, 0.165)), suitCol, 1, 0);
-        drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(am, Mat4.fromYXZ(0, -0.42, 0, 0, 0, 0, 0.155, 0.16, 0.155)), suitCol, 1, 0);
+        drawCyl(mProj, mView, tex.hazmatLimb,      Mat4.multiply(am, Mat4.fromYXZ(0, -0.10, 0, Math.PI / 2, 0, 0, 0.145, 0.145, 0.22)), suitCol, 1, 0);
+        drawSphere(mProj, mView, tex.hazmatLimb,   Mat4.multiply(am, Mat4.fromYXZ(0, -0.22, 0, 0, 0, 0, 0.138, 0.135, 0.138)), suitCol, 1, 0);
+        drawCyl(mProj, mView, tex.hazmatLimb,      Mat4.multiply(am, Mat4.fromYXZ(0, -0.32, 0, Math.PI / 2, 0, 0, 0.132, 0.132, 0.18)), suitCol, 1, 0);
+        drawCyl(mProj, mView, tex.hazmatRubber,    Mat4.multiply(am, Mat4.fromYXZ(0, -0.40, 0, Math.PI / 2, 0, 0, 0.125, 0.125, 0.08)), suitCol, 1, 0);
+        drawSphere(mProj, mView, tex.hazmatRubber, Mat4.multiply(am, Mat4.fromYXZ(0, -0.47, -0.015, 0, 0, 0, 0.122, 0.145, 0.132)), suitCol, 1, 0);
       };
-      drawHazmatArm(-0.33, o.lArmRx || 0, o.lArmRy || 0);
-      drawHazmatArm( 0.33, o.rArmRx || 0, o.rArmRy || 0);
+      drawHazmatArm(-0.31, o.lArmRx || 0, o.lArmRy || 0);
+      drawHazmatArm( 0.31, o.rArmRx || 0, o.rArmRy || 0);
 
       // 手中武器模型（限主角第三人稱，使用真實多部件模組）
       if (o.weapon > 0) {
@@ -8677,19 +8683,31 @@
       const pm = (lx, ly, lz, sx, sy, sz, rx = 0, ry = 0, rz = 0) =>
         Mat4.multiply(base, Mat4.fromYXZ(lx, ly, lz, rx, ry, rz, sx, sy, sz));
       const od = [0.42, 0.48, 0.34], dark = [0.16, 0.17, 0.19], vest = [0.34, 0.38, 0.28];
-      drawBox(mProj, mView, tex.armyCamo, pm(-0.14, 0.38, 0, 0.22, 0.72, 0.22, swing), [0.85, 0.88, 0.82], 1, 0);
-      drawBox(mProj, mView, tex.armyCamo, pm( 0.14, 0.38, 0, 0.22, 0.72, 0.22, -swing), [0.85, 0.88, 0.82], 1, 0);
-      drawBox(mProj, mView, tex.white,    pm(-0.14, 0.09, -0.04, 0.23, 0.18, 0.30, swing), dark, 1, 0);
-      drawBox(mProj, mView, tex.white,    pm( 0.14, 0.09, -0.04, 0.23, 0.18, 0.30, -swing), dark, 1, 0);
-      drawBox(mProj, mView, tex.armyCamo, pm(0, 1.08, 0, 0.54, 0.72, 0.30), [0.95, 1.0, 0.92], 1, 0);
-      drawBox(mProj, mView, tex.white,    pm(0, 1.11, -0.02, 0.56, 0.52, 0.34), vest, 1, 0);
-      drawBox(mProj, mView, tex.white,    pm(0, 1.04, 0.19, 0.38, 0.42, 0.16), od, 1, 0);
-      drawBox(mProj, mView, tex.armyCamo, pm(-0.37, 1.24, -0.18 + recoil, 0.18, 0.18, 0.48, 0.08, -0.25), [0.92, 0.96, 0.88], 1, 0);
-      drawBox(mProj, mView, tex.armyCamo, pm( 0.36, 1.24, -0.16 + recoil, 0.18, 0.18, 0.46, 0.06,  0.18), [0.92, 0.96, 0.88], 1, 0);
-      drawBox(mProj, mView, tex.usFlag,   pm(-0.46, 1.29, -0.02, 0.03, 0.12, 0.20), [1, 1, 1], 1, 0.18);
-      drawBox(mProj, mView, tex.armyFace, pm(0, 1.66, 0, 0.42, 0.42, 0.42), [1, 1, 1], 1, 0.06);
-      drawBox(mProj, mView, tex.armyCamo, pm(0, 1.84, 0, 0.47, 0.20, 0.47), [0.88, 0.95, 0.82], 1, 0);
-      drawBox(mProj, mView, tex.white,    pm(0, 1.85, -0.25, 0.12, 0.10, 0.08), dark, 1, 0);
+      // 立體雙腿與戰術軍靴
+      drawCyl(mProj, mView, tex.armyCamo,    pm(-0.135, 0.46, 0, 0.18, 0.19, 0.56, Math.PI / 2 + swing), [0.85, 0.88, 0.82], 1, 0);
+      drawCyl(mProj, mView, tex.armyCamo,    pm( 0.135, 0.46, 0, 0.18, 0.19, 0.56, Math.PI / 2 - swing), [0.85, 0.88, 0.82], 1, 0);
+      drawSphere(mProj, mView, tex.white,    pm(-0.135, 0.44, -0.02, 0.16, 0.14, 0.16, swing), dark, 1, 0);
+      drawSphere(mProj, mView, tex.white,    pm( 0.135, 0.44, -0.02, 0.16, 0.14, 0.16, -swing), dark, 1, 0);
+      drawCyl(mProj, mView, tex.white,       pm(-0.135, 0.14, -0.02, 0.18, 0.19, 0.18, Math.PI / 2 + swing), dark, 1, 0);
+      drawCyl(mProj, mView, tex.white,       pm( 0.135, 0.14, -0.02, 0.18, 0.19, 0.18, Math.PI / 2 - swing), dark, 1, 0);
+      drawSphere(mProj, mView, tex.white,    pm(-0.135, 0.065, -0.055, 0.19, 0.13, 0.29, swing), dark, 1, 0);
+      drawSphere(mProj, mView, tex.white,    pm( 0.135, 0.065, -0.055, 0.19, 0.13, 0.29, -swing), dark, 1, 0);
+      // 弧形防彈背心軀幹 + 圓肩三角肌 + 圓筒戰術臂
+      drawSphere(mProj, mView, tex.armyCamo, pm(0, 1.12, 0, 0.52, 0.68, 0.32), [0.95, 1.0, 0.92], 1, 0);
+      drawCyl(mProj, mView, tex.white,       pm(0, 1.13, -0.01, 0.48, 0.32, 0.48, Math.PI / 2), vest, 1, 0);
+      drawCyl(mProj, mView, tex.white,       pm(0, 1.06,  0.19, 0.32, 0.18, 0.38, Math.PI / 2), od, 1, 0);
+      drawSphere(mProj, mView, tex.armyCamo, pm(-0.27, 1.32, 0, 0.20, 0.20, 0.21), [0.92, 0.96, 0.88], 1, 0);
+      drawSphere(mProj, mView, tex.armyCamo, pm( 0.27, 1.32, 0, 0.20, 0.20, 0.21), [0.92, 0.96, 0.88], 1, 0);
+      drawCyl(mProj, mView, tex.armyCamo,    pm(-0.34, 1.24, -0.18 + recoil, 0.145, 0.145, 0.44, 0.08, -0.25), [0.92, 0.96, 0.88], 1, 0);
+      drawCyl(mProj, mView, tex.armyCamo,    pm( 0.34, 1.24, -0.16 + recoil, 0.145, 0.145, 0.44, 0.06,  0.18), [0.92, 0.96, 0.88], 1, 0);
+      drawSphere(mProj, mView, tex.white,    pm(-0.28, 1.22, -0.40 + recoil, 0.12, 0.12, 0.13), dark, 1, 0);
+      drawSphere(mProj, mView, tex.white,    pm( 0.30, 1.22, -0.38 + recoil, 0.12, 0.12, 0.13), dark, 1, 0);
+      drawBox(mProj, mView, tex.usFlag,      pm(-0.42, 1.29, -0.02, 0.03, 0.11, 0.18), [1, 1, 1], 1, 0.18);
+      // 球形頭顱 + PASGT 弧形防彈鋼盔 + 風鏡 + 夜視儀座
+      drawSphere(mProj, mView, tex.armyFace, pm(0, 1.66, 0, 0.30, 0.34, 0.31), [1, 1, 1], 1, 0.06);
+      drawSphere(mProj, mView, tex.armyCamo, pm(0, 1.76, 0.015, 0.36, 0.28, 0.37), [0.88, 0.95, 0.82], 1, 0);
+      drawSphere(mProj, mView, tex.white,    pm(0, 1.69, -0.115, 0.25, 0.095, 0.16), [0.10, 0.16, 0.22], 1, 0.10);
+      drawCyl(mProj, mView, tex.white,       pm(0, 1.81, -0.185, 0.08, 0.08, 0.08), dark, 1, 0);
       const isM4 = s.rifle === 'M4A1';
       const armyGunM = Mat4.multiply(base, Mat4.fromYXZ(0.14, 1.22, -0.30 + recoil, 0, 0, 0, 1.26, 1.26, isM4 ? 1.26 : 1.38));
       drawModularWeapon(mProj, mView, 2, armyGunM, { isAR15: !isM4, recoilKick: recoil }, 0);
@@ -8706,10 +8724,10 @@
       const bounce = (p > 0.72 && p < 1.0) ? Math.sin((p - 0.72) / 0.28 * Math.PI) * 0.12 : 0;
       const yBase = drop + bounce;
       const brass = [0.92, 0.76, 0.22], steel = [0.80, 0.84, 0.90];
-      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(fl.x, 0.08 + yBase, fl.z, 0, 0, 0, 0.44, 0.16, 0.44), [0.18, 0.20, 0.24], 1, 0.05);
-      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(fl.x, 0.19 + yBase, fl.z, 0, 0, 0, 0.26, 0.08, 0.26), brass, 1, 0.15);
-      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(fl.x, 1.82 + yBase, fl.z, 0, 0, 0, 0.075, 3.45, 0.075), steel, 1, 0.12);
-      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(fl.x, 3.58 + yBase, fl.z, 0, elapsedTime * 1.4, 0, 0.18, 0.18, 0.18), brass, 1, 0.35);
+      drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(fl.x, 0.08 + yBase, fl.z, Math.PI / 2, 0, 0, 0.48, 0.48, 0.16), [0.18, 0.20, 0.24], 1, 0.05);
+      drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(fl.x, 0.19 + yBase, fl.z, Math.PI / 2, 0, 0, 0.28, 0.28, 0.08), brass, 1, 0.15);
+      drawCyl(mProj, mView, tex.gunMetal, Mat4.fromYXZ(fl.x, 1.82 + yBase, fl.z, Math.PI / 2, 0, 0, 0.075, 0.075, 3.45), steel, 1, 0.12);
+      drawSphere(mProj, mView, tex.white, Mat4.fromYXZ(fl.x, 3.58 + yBase, fl.z, 0, elapsedTime * 1.4, 0, 0.18, 0.18, 0.18), brass, 1, 0.35);
       const ry = Math.sin(elapsedTime * 4.4 + fl.phase) * 0.22;
       const rx = Math.sin(elapsedTime * 6.0 + fl.phase) * 0.04;
       const halfSpan = 0.76;
@@ -8719,37 +8737,37 @@
     }
 
     function drawReturnToRenderLandmarks(mProj, mView) {
-      // 1. 「The Mystery Button 神秘按鈕」(Level 0 黃牆大廳)
+      // 1. 「The Mystery Button 神秘按鈕」(Level 0 黃牆大廳 - 圓柱金屬基座配圓頂紅鈕)
       if (typeof mysteryBtn !== 'undefined') {
         const bx = mysteryBtn.x, bz = mysteryBtn.z;
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(bx, 0.04, bz, 0, 0, 0, 0.88, 0.08, 0.88), [0.16, 0.16, 0.18], 1, 0.02);
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(bx, 0.54, bz, 0, 0, 0, 0.48, 0.96, 0.48), [0.24, 0.25, 0.29], 1, 0);
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(bx, 1.06, bz, 0, 0, 0, 0.62, 0.12, 0.62), [0.48, 0.10, 0.10], 1, 0.08);
+        drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(bx, 0.04, bz, Math.PI / 2, 0, 0, 0.92, 0.92, 0.08), [0.16, 0.16, 0.18], 1, 0.02);
+        drawCyl(mProj, mView, tex.gunMetal, Mat4.fromYXZ(bx, 0.54, bz, Math.PI / 2, 0, 0, 0.46, 0.46, 0.96), [0.30, 0.32, 0.36], 1, 0);
+        drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(bx, 1.06, bz, Math.PI / 2, 0, 0, 0.64, 0.64, 0.12), [0.48, 0.10, 0.10], 1, 0.08);
         const depress = mysteryBtn.pressAnim * 0.09;
         const pulse = mysteryBtn.cooldown > 0 ? 0.16 : (0.55 + Math.sin(elapsedTime * 5.5) * 0.30);
         const btnCol = mysteryBtn.cooldown > 0 ? [0.55, 0.22, 0.22] : [0.98, 0.14, 0.14];
-        drawSphere(mProj, mView, tex.white, Mat4.fromYXZ(bx, 1.15 - depress, bz, 0, 0, 0, 0.44, 0.24, 0.44), btnCol, 1, pulse);
-        drawBox(mProj, mView, tex.mysteryBtnSign, Mat4.fromYXZ(bx, 0.66, bz + 0.26, 0, 0, 0, 0.42, 0.32, 0.03), [1, 1, 1], 1, 0.22);
+        drawSphere(mProj, mView, tex.white, Mat4.fromYXZ(bx, 1.15 - depress, bz, 0, 0, 0, 0.46, 0.26, 0.46), btnCol, 1, pulse);
+        drawBox(mProj, mView, tex.mysteryBtnSign, Mat4.fromYXZ(bx, 0.66, bz + 0.24, 0, 0, 0, 0.42, 0.32, 0.03), [1, 1, 1], 1, 0.22);
       }
 
-      // 2. 「Three Mystery Slides & Waterpark 三色謎之滑梯」(Level 37 泳池房)
+      // 2. 「Three Mystery Slides & Waterpark 三色謎之滑梯」(Level 37 泳池房 - 圓柱不鏽鋼支柱與管狀護欄)
       if (typeof MYSTERY_SLIDES !== 'undefined') {
         // 中央階梯與高架發射平台 (x: 18.2..21.2, z: -2.4..+2.4)
         drawBox(mProj, mView, tex.poolTile, Mat4.fromYXZ(19.7, 2.15, 0, 0, 0, 0, 3.2, 0.22, 5.2), [0.92, 0.96, 1.0], 1, 0.06);
         [[18.3, -2.2], [21.1, -2.2], [18.3, 2.2], [21.1, 2.2]].forEach(([lx, lz]) => {
-          drawBox(mProj, mView, tex.white, Mat4.fromYXZ(lx, 1.05, lz, 0, 0, 0, 0.18, 2.1, 0.18), [0.68, 0.74, 0.80], 1, 0.04);
+          drawCyl(mProj, mView, tex.gunMetal, Mat4.fromYXZ(lx, 1.05, lz, Math.PI / 2, 0, 0, 0.19, 0.19, 2.1), [0.76, 0.82, 0.88], 1, 0.04);
+          drawCyl(mProj, mView, tex.gunMetal, Mat4.fromYXZ(lx, 0.04, lz, Math.PI / 2, 0, 0, 0.32, 0.32, 0.08), [0.55, 0.60, 0.66], 1, 0.02);
         });
         for (let si = 0; si < 6; si++) {
           const sx = 16.5 + si * 0.30, sy = 0.16 + si * 0.36;
           drawBox(mProj, mView, tex.white, Mat4.fromYXZ(sx, sy, 0, 0, 0, 0, 0.36, 0.12, 1.6), [0.85, 0.88, 0.92], 1, 0.05);
         }
-        // 三色滑梯主槽體（綠・藍滑向北池，紅滑向南池，漸變曲線入水）
+        // 三色滑梯主槽體（管狀不鏽鋼/彩膠護欄 + 圓柱拱門）
         MYSTERY_SLIDES.forEach(sl => {
           const segs = 7;
           const dz = (sl.z1 - sl.z0) / segs;
           for (let i = 0; i < segs; i++) {
             const t0 = i / segs, t1 = (i + 1) / segs;
-            const tm = (t0 + t1) * 0.5;
             const y0 = 2.15 * Math.pow(1 - t0, 1.45) - 0.06 * t0;
             const y1 = 2.15 * Math.pow(1 - t1, 1.45) - 0.06 * t1;
             const ym = (y0 + y1) * 0.5;
@@ -8758,11 +8776,12 @@
             const pitch = Math.atan2(dy, dz);
             const segLen = Math.hypot(dz, dy) * 1.06;
             drawBox(mProj, mView, tex.white, Mat4.fromYXZ(sl.x, ym, zm, pitch, 0, 0, 1.05, 0.14, segLen), sl.col, 1, 0.14);
-            drawBox(mProj, mView, tex.white, Mat4.fromYXZ(sl.x - 0.52, ym + 0.16, zm, pitch, 0, 0, 0.10, 0.24, segLen), sl.railCol, 1, 0.16);
-            drawBox(mProj, mView, tex.white, Mat4.fromYXZ(sl.x + 0.52, ym + 0.16, zm, pitch, 0, 0, 0.10, 0.24, segLen), sl.railCol, 1, 0.16);
+            drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(sl.x - 0.52, ym + 0.14, zm, pitch, 0, 0, 0.14, 0.14, segLen), sl.railCol, 1, 0.16);
+            drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(sl.x + 0.52, ym + 0.14, zm, pitch, 0, 0, 0.14, 0.14, segLen), sl.railCol, 1, 0.16);
           }
-          // 入口彩色拱門頂框
-          drawBox(mProj, mView, tex.white, Mat4.fromYXZ(sl.x, 3.05, sl.z0, 0, 0, 0, 1.15, 0.18, 0.18), sl.col, 1, 0.22);
+          drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(sl.x - 0.52, 2.65, sl.z0, Math.PI / 2, 0, 0, 0.14, 0.14, 0.85), sl.col, 1, 0.18);
+          drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(sl.x + 0.52, 2.65, sl.z0, Math.PI / 2, 0, 0, 0.14, 0.14, 0.85), sl.col, 1, 0.18);
+          drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(sl.x, 3.05, sl.z0, 0, Math.PI / 2, 0, 0.16, 0.16, 1.18), sl.col, 1, 0.22);
         });
       }
 
@@ -8776,39 +8795,39 @@
         const indEm = elevatorEvent.resolved ? 0.85 : (Math.sin(elapsedTime * 19) > 0 ? 0.95 : 0.12);
         const indCol = elevatorEvent.resolved ? [0.22, 0.92, 0.45] : [0.96, 0.20, 0.14];
         drawBox(mProj, mView, tex.white, Mat4.fromYXZ(ex - 0.25, 3.05, ez, 0, 0, 0, 0.06, 0.12, 0.65), indCol, 1, indEm);
-        // 牆側故障配電箱
         drawBox(mProj, mView, tex.white, Mat4.fromYXZ(ex - 0.12, 1.38, ez + 1.55, 0, 0, 0, 0.18, 0.62, 0.44), [0.32, 0.35, 0.38], 1, 0);
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(ex - 0.22, 1.42, ez + 1.55, 0, 0, 0, 0.04, 0.10, 0.10), elevatorEvent.resolved ? [0.2, 0.95, 0.4] : [1.0, 0.65, 0.1], 1, 0.9);
-        // 地上的神秘公事包 (Briefcase)
+        drawSphere(mProj, mView, tex.white, Mat4.fromYXZ(ex - 0.22, 1.42, ez + 1.55, 0, 0, 0, 0.09, 0.09, 0.09), elevatorEvent.resolved ? [0.2, 0.95, 0.4] : [1.0, 0.65, 0.1], 1, 0.9);
         if (!elevatorEvent.resolved) {
           drawBox(mProj, mView, tex.briefcaseTex, Mat4.fromYXZ(elevatorEvent.bx, 0.15, elevatorEvent.bz, 0, 0.45, 0, 0.56, 0.30, 0.40), [1, 1, 1], 1, 0.16);
         }
       }
 
-      // 4. 「Level Fun =)」派對長桌與彩球角 (南區迷宮入口)
+      // 4. 「Level Fun =)」派對長桌、圓形蛋糕、派對尖帽與彩球角 (南區迷宮入口)
       drawBox(mProj, mView, tex.white, Mat4.fromYXZ(-6.8, 0.78, 15.0, 0, 0.22, 0, 1.9, 0.10, 1.05), [0.95, 0.92, 0.85], 1, 0.05);
       drawBox(mProj, mView, tex.white, Mat4.fromYXZ(-6.8, 0.38, 15.0, 0, 0.22, 0, 1.7, 0.72, 0.88), [0.85, 0.22, 0.28], 1, 0.02);
-      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(-7.1, 0.95, 14.9, 0, 0.5, 0, 0.34, 0.24, 0.34), [0.22, 0.78, 0.95], 1, 0.12);
-      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(-6.4, 0.96, 15.1, 0, -0.3, 0, 0.30, 0.26, 0.30), [0.95, 0.82, 0.18], 1, 0.14);
+      // 雙層圓形生日蛋糕與圓錐派對帽
+      drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(-7.1, 0.92, 14.9, Math.PI / 2, 0, 0, 0.42, 0.42, 0.16), [0.96, 0.72, 0.82], 1, 0.10);
+      drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(-7.1, 1.04, 14.9, Math.PI / 2, 0, 0, 0.28, 0.28, 0.10), [0.98, 0.95, 0.86], 1, 0.12);
+      drawCone(mProj, mView, tex.white, Mat4.fromYXZ(-6.4, 0.99, 15.1, Math.PI / 2, -0.3, 0, 0.28, 0.28, 0.34), [0.22, 0.78, 0.95], 1, 0.14);
+      drawSphere(mProj, mView, tex.white, Mat4.fromYXZ(-6.4, 1.18, 15.1, 0, 0, 0, 0.07, 0.07, 0.07), [0.98, 0.86, 0.18], 1, 0.25);
       [[-7.5, 14.5, [0.95, 0.24, 0.28]], [-6.2, 15.4, [0.25, 0.85, 0.96]], [-6.9, 15.5, [0.96, 0.82, 0.18]]].forEach(([px, pz, pc], idx) => {
         const py = 1.95 + Math.sin(elapsedTime * 2.1 + idx * 1.7) * 0.12;
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(px, py * 0.5 + 0.4, pz, 0, 0, 0, 0.015, py - 0.8, 0.015), [0.85, 0.85, 0.9], 1, 0);
-        drawSphere(mProj, mView, tex.white, Mat4.fromYXZ(px, py, pz, 0, 0, 0, 0.34, 0.42, 0.34), pc, 1, 0.24);
+        drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(px, py * 0.5 + 0.4, pz, Math.PI / 2, 0, 0, 0.015, 0.015, py - 0.8), [0.85, 0.85, 0.9], 1, 0);
+        drawCone(mProj, mView, tex.white, Mat4.fromYXZ(px, py - 0.22, pz, Math.PI / 2, 0, 0, 0.07, 0.07, 0.07), pc, 1, 0.18);
+        drawSphere(mProj, mView, tex.balloon, Mat4.fromYXZ(px, py, pz, 0, 0, 0, 0.34, 0.42, 0.34), pc, 1, 0.24);
       });
 
-      // 5. 「Caveman Cutout 原始人立牌 & 天花板懸線對講機」(A24 Backrooms 實體佈景)
+      // 5. 「Caveman Cutout 原始人立牌 & 天花板圓柱廣播喇叭」(A24 Backrooms 實體佈景)
       if (typeof a24SetEvent !== 'undefined') {
         const { cx, cz, cavemanCD, cavemanRewarded, bx, bz, backpackFound } = a24SetEvent;
         const cYaw = -0.48;
-        // 硬紙板背面斜撐支架 + 原始人剪影立牌
         drawBox(mProj, mView, tex.shipWood, Mat4.fromYXZ(cx + 0.09, 0.62, cz + 0.22, 0.26, cYaw, 0, 0.20, 1.32, 0.04), [0.82, 0.68, 0.48], 1, 0);
         drawBox(mProj, mView, tex.cavemanTex, Mat4.fromYXZ(cx, 0.92, cz, 0, cYaw, 0, 1.08, 1.84, 0.045), [1, 1, 1], 1, 0.08);
-        // 天花板懸掛對講機喇叭盒 + 垂降接線至原始人肩部
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(cx, 4.14, cz, 0, cYaw, 0, 0.38, 0.12, 0.38), [0.22, 0.24, 0.27], 1, 0.02);
+        drawCyl(mProj, mView, tex.gunMetal, Mat4.fromYXZ(cx, 4.14, cz, Math.PI / 2, 0, 0, 0.42, 0.42, 0.14), [0.26, 0.28, 0.32], 1, 0.02);
         const icEm = cavemanCD > 0 ? (0.45 + Math.abs(Math.sin(elapsedTime * 22)) * 0.55) : (cavemanRewarded ? 0.4 : 0.72);
         const icCol = cavemanCD > 0 ? [0.25, 0.98, 0.45] : (cavemanRewarded ? [0.35, 0.82, 0.42] : [0.98, 0.22, 0.16]);
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(cx, 4.06, cz, 0, cYaw, 0, 0.10, 0.04, 0.10), icCol, 1, icEm);
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(cx + 0.12, 2.75, cz - 0.05, 0, 0, 0.04, 0.022, 2.65, 0.022), [0.12, 0.13, 0.15], 1, 0);
+        drawSphere(mProj, mView, tex.white, Mat4.fromYXZ(cx, 4.05, cz, 0, 0, 0, 0.10, 0.06, 0.10), icCol, 1, icEm);
+        drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(cx + 0.12, 2.75, cz - 0.05, Math.PI / 2 + 0.04, 0, 0, 0.024, 0.024, 2.65), [0.12, 0.13, 0.15], 1, 0);
 
         // 6. 「False-Wall 夾縫暗室隱藏背包」(Beau Vallon Beach 牆前可搜刮)
         if (!backpackFound) {
@@ -8825,20 +8844,20 @@
         elecPanels.forEach((ep, idx) => {
           const blink = isStab ? 0.92 : (Math.sin(elapsedTime * 16 + idx * 2.1) > 0 ? 0.95 : 0.14);
           const col = isStab ? [0.22, 0.96, 0.48] : (ep.isMain ? [0.98, 0.25, 0.16] : [0.98, 0.65, 0.14]);
-          const ledM = Mat4.multiply(Mat4.fromYXZ(ep.x, 1.72, ep.z, 0, ep.yaw, 0), Mat4.fromYXZ(0, 0, 0.13, 0, 0, 0, 0.12, 0.08, 0.04));
-          drawBox(mProj, mView, tex.white, ledM, col, 1, blink);
+          const ledM = Mat4.multiply(Mat4.fromYXZ(ep.x, 1.72, ep.z, 0, ep.yaw, 0), Mat4.fromYXZ(0, 0, 0.13, 0, 0, 0, 0.10, 0.10, 0.06));
+          drawSphere(mProj, mView, tex.white, ledM, col, 1, blink);
           if (ep.isMain) {
             const lPitch = isStab ? -0.45 : 0.45;
-            const lvM = Mat4.multiply(Mat4.fromYXZ(ep.x, 1.38, ep.z, 0, ep.yaw, 0), Mat4.fromYXZ(0.45, 0, 0.14, lPitch, 0, 0, 0.06, 0.24, 0.06));
-            drawBox(mProj, mView, tex.white, lvM, isStab ? [0.96, 0.85, 0.22] : [0.85, 0.20, 0.18], 1, 0.25);
+            const lvM = Mat4.multiply(Mat4.fromYXZ(ep.x, 1.38, ep.z, 0, ep.yaw, 0), Mat4.fromYXZ(0.45, 0, 0.14, lPitch + Math.PI / 2, 0, 0, 0.06, 0.06, 0.24));
+            drawCyl(mProj, mView, tex.white, lvM, isStab ? [0.96, 0.85, 0.22] : [0.85, 0.20, 0.18], 1, 0.25);
           }
         });
       }
-      // Level 0 北區通道口半懸吊垂墜故障光管 (x = 2.6, y = 3.85, z = -7.8)
+      // Level 0 北區通道口半懸吊垂墜故障圓形玻璃光管 (x = 2.6, y = 3.85, z = -7.8)
       const hangFl = Math.sin(elapsedTime * 29) * Math.cos(elapsedTime * 47) > 0.35 ? 0.12 : 0.92;
-      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(1.9, 3.96, -7.8, 0, 0, 0, 0.02, 0.38, 0.02), [0.16, 0.16, 0.18], 1, 0);
-      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(2.6, 3.74, -7.8, 0, 0, 0.22, 1.65, 0.07, 0.14), [0.22, 0.24, 0.28], 1, 0);
-      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(2.6, 3.69, -7.8, 0, 0, 0.22, 1.56, 0.055, 0.09), [0.96 * hangFl + 0.12, 0.88 * hangFl + 0.12, 0.54 * hangFl + 0.08], 1, hangFl);
+      drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(1.9, 3.96, -7.8, Math.PI / 2, 0, 0, 0.022, 0.022, 0.38), [0.16, 0.16, 0.18], 1, 0);
+      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(2.6, 3.74, -7.8, 0, 0, 0.22, 1.65, 0.06, 0.14), [0.22, 0.24, 0.28], 1, 0);
+      drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(2.6, 3.69, -7.8, -0.22, Math.PI / 2, 0, 0.075, 0.075, 1.56), [0.96 * hangFl + 0.12, 0.88 * hangFl + 0.12, 0.54 * hangFl + 0.08], 1, hangFl);
     }
 
     function drawViewmodelsAndLegs(mProj) {
@@ -8850,24 +8869,28 @@
 
       if (player.sliding || player.kickTimer > 0) {
         if (player.sliding) {
-          // 滑鏟雙腿：黃色防毒衣褲管 + 黑色防水膠鞋
-          drawBox(vmProj, mViewI, tex.hazmatLimb,   Mat4.fromYXZ(-0.17, -0.45, -0.34, 0, 0, 0, 0.17, 0.17, 0.50), [1, 1, 1], 1, 0, 1);
-          drawBox(vmProj, mViewI, tex.hazmatRubber, Mat4.fromYXZ(-0.17, -0.45, -0.68, 0, 0, 0, 0.19, 0.21, 0.26), [1, 1, 1], 1, 0, 1);
-          drawBox(vmProj, mViewI, tex.hazmatLimb,   Mat4.fromYXZ( 0.17, -0.42, -0.42, 0, 0, 0, 0.17, 0.17, 0.50), [1, 1, 1], 1, 0, 1);
-          drawBox(vmProj, mViewI, tex.hazmatRubber, Mat4.fromYXZ( 0.17, -0.42, -0.76, 0, 0, 0, 0.19, 0.21, 0.26), [1, 1, 1], 1, 0, 1);
+          // 滑鏟雙腿：立體圓柱黃色防毒衣褲管 + 圓弧黑色防水膠靴
+          drawCyl(vmProj, mViewI, tex.hazmatLimb,      Mat4.fromYXZ(-0.17, -0.45, -0.34, 0, 0, 0, 0.155, 0.155, 0.50), [1, 1, 1], 1, 0, 1);
+          drawCyl(vmProj, mViewI, tex.hazmatRubber,    Mat4.fromYXZ(-0.17, -0.45, -0.62, 0, 0, 0, 0.168, 0.168, 0.18), [1, 1, 1], 1, 0, 1);
+          drawSphere(vmProj, mViewI, tex.hazmatRubber, Mat4.fromYXZ(-0.17, -0.43, -0.74, 0, 0, 0, 0.18, 0.19, 0.22), [1, 1, 1], 1, 0, 1);
+          drawCyl(vmProj, mViewI, tex.hazmatLimb,      Mat4.fromYXZ( 0.17, -0.42, -0.42, 0, 0, 0, 0.155, 0.155, 0.50), [1, 1, 1], 1, 0, 1);
+          drawCyl(vmProj, mViewI, tex.hazmatRubber,    Mat4.fromYXZ( 0.17, -0.42, -0.70, 0, 0, 0, 0.168, 0.168, 0.18), [1, 1, 1], 1, 0, 1);
+          drawSphere(vmProj, mViewI, tex.hazmatRubber, Mat4.fromYXZ( 0.17, -0.40, -0.82, 0, 0, 0, 0.18, 0.19, 0.22), [1, 1, 1], 1, 0, 1);
         } else {
           const k = Math.sin((player.kickTimer / 0.30) * Math.PI);
-          drawBox(vmProj, mViewI, tex.hazmatLimb,   Mat4.fromYXZ(0.14, -0.52 + k * 0.26, -0.34 - k * 0.30, 0.3, 0, 0, 0.18, 0.21, 0.52), [1, 1, 1], 1, 0, 1);
-          drawBox(vmProj, mViewI, tex.hazmatRubber, Mat4.fromYXZ(0.14, -0.46 + k * 0.34, -0.66 - k * 0.44, 0.3, 0, 0, 0.20, 0.24, 0.26), [1, 1, 1], 1, 0, 1);
+          drawCyl(vmProj, mViewI, tex.hazmatLimb,      Mat4.fromYXZ(0.14, -0.52 + k * 0.26, -0.34 - k * 0.30, 0.3, 0, 0, 0.165, 0.165, 0.52), [1, 1, 1], 1, 0, 1);
+          drawCyl(vmProj, mViewI, tex.hazmatRubber,    Mat4.fromYXZ(0.14, -0.47 + k * 0.33, -0.62 - k * 0.42, 0.3, 0, 0, 0.178, 0.178, 0.18), [1, 1, 1], 1, 0, 1);
+          drawSphere(vmProj, mViewI, tex.hazmatRubber, Mat4.fromYXZ(0.14, -0.44 + k * 0.36, -0.74 - k * 0.46, 0.3, 0, 0, 0.19, 0.21, 0.22), [1, 1, 1], 1, 0, 1);
         }
       }
 
       if (player.heldProp) {
-        // 雙手抱住紙箱／球體時：顯示黃色防毒衣袖與黑色防水手套於兩側
+        // 雙手抱住紙箱／球體時：圓柱黃色防毒衣袖與曲面黑色防水手套
         const pull = player.chargingThrow ? player.throwCharge * 0.05 : 0;
         [-1, 1].forEach(side => {
-          drawBox(vmProj, mViewI, tex.hazmatLimb,   Mat4.fromYXZ(side * 0.28, -0.32, -0.24 + pull, 0.25, side * -0.18, 0, 0.072, 0.072, 0.24), [1, 1, 1], 1, 0, 1);
-          drawBox(vmProj, mViewI, tex.hazmatRubber, Mat4.fromYXZ(side * 0.24, -0.26, -0.39 + pull, 0.20, side * -0.12, 0, 0.068, 0.072, 0.11), [1, 1, 1], 1, 0, 1);
+          drawCyl(vmProj, mViewI, tex.hazmatLimb,      Mat4.fromYXZ(side * 0.28, -0.32, -0.24 + pull, 0.25, side * -0.18, 0, 0.068, 0.068, 0.24), [1, 1, 1], 1, 0, 1);
+          drawCyl(vmProj, mViewI, tex.hazmatRubber,    Mat4.fromYXZ(side * 0.25, -0.28, -0.34 + pull, 0.22, side * -0.14, 0, 0.064, 0.064, 0.06), [1, 1, 1], 1, 0, 1);
+          drawSphere(vmProj, mViewI, tex.hazmatRubber, Mat4.fromYXZ(side * 0.24, -0.26, -0.40 + pull, 0.20, side * -0.12, 0, 0.068, 0.072, 0.105), [1, 1, 1], 1, 0, 1);
         });
         return;
       }
@@ -8886,6 +8909,14 @@
         const m = Mat4.multiply(rootM, Mat4.fromYXZ(lx, ly, lz, rx, ry, rz, sx, sy, sz));
         drawBox(vmProj, mViewI, tx, m, col, 1, em, 1);
       };
+      const partCyl = (lx, ly, lz, sx, sy, sz, col, em = 0, tx = tex.white, rx = 0, ry = 0, rz = 0) => {
+        const m = Mat4.multiply(rootM, Mat4.fromYXZ(lx, ly, lz, rx, ry, rz, sx, sy, sz));
+        drawCyl(vmProj, mViewI, tx, m, col, 1, em, 1);
+      };
+      const partSph = (lx, ly, lz, sx, sy, sz, col, em = 0, tx = tex.white, rx = 0, ry = 0, rz = 0) => {
+        const m = Mat4.multiply(rootM, Mat4.fromYXZ(lx, ly, lz, rx, ry, rz, sx, sy, sz));
+        drawSphere(vmProj, mViewI, tx, m, col, 1, em, 1);
+      };
 
       const curMag = (player.ammo[player.weapon] ? player.ammo[player.weapon].mag : 1);
       drawModularWeapon(vmProj, mViewI, player.weapon, rootM, {
@@ -8895,15 +8926,16 @@
         adsLerp: player.adsLerp
       }, 1);
 
-      // 主角第一身右手與雙手：黃色防毒衣袖 + 黑色防水橡膠手套（精準握住每把槍之真實握把／泵動護木）
+      // 主角第一身右手與雙手：立體圓柱防毒衣長袖 + 圓潤丁腈防水橡膠手套（精準貼合握把／泵動護木）
       const pumpBack = player.weapon === 3 ? Math.sin(Math.min(1, player.recoilKick * 7.2) * Math.PI) * 0.095 : 0;
       const rHandMap = {
         1: [ 0.025, -0.065], 2: [ 0.052, -0.072], 3: [ 0.128, -0.052], 4: [ 0.088, -0.060],
         5: [ 0.064, -0.062], 6: [ 0.024, -0.008], 7: [ 0.036, -0.058], 8: [ 0.012, -0.060]
       };
       const [rHandZ, rHandY] = rHandMap[player.weapon] || [0.02, -0.068];
-      part(0.012, rHandY, rHandZ, 0.052, 0.068, 0.072, [1, 1, 1], 0, tex.hazmatRubber);
-      part(0.054, rHandY - 0.034, rHandZ + 0.132, 0.066, 0.066, 0.22, [1, 1, 1], 0, tex.hazmatLimb, -0.22, -0.24, 0);
+      partSph(0.012, rHandY, rHandZ, 0.056, 0.072, 0.078, [1, 1, 1], 0, tex.hazmatRubber);
+      partCyl(0.024, rHandY - 0.010, rHandZ + 0.048, 0.054, 0.054, 0.056, [1, 1, 1], 0, tex.hazmatRubber, -0.18, -0.20, 0);
+      partCyl(0.054, rHandY - 0.034, rHandZ + 0.138, 0.064, 0.064, 0.22, [1, 1, 1], 0, tex.hazmatLimb, -0.22, -0.24, 0);
 
       if (!player.shieldEnemy && !player.reloading && player.weapon !== 5 && player.weapon !== 6) {
         const lHandMap = {
@@ -8911,8 +8943,9 @@
           4: [-0.220, -0.024], 7: [-0.220, -0.062], 8: [-0.220, -0.058]
         };
         const [lHandZ, lHandY] = lHandMap[player.weapon] || [-0.21, -0.046];
-        part(-0.016, lHandY, lHandZ, 0.054, 0.060, 0.078, [1, 1, 1], 0, tex.hazmatRubber);
-        part(-0.088, lHandY - 0.055, lHandZ + 0.145, 0.064, 0.064, 0.24, [1, 1, 1], 0, tex.hazmatLimb, -0.28, 0.36, 0);
+        partSph(-0.014, lHandY, lHandZ, 0.056, 0.064, 0.082, [1, 1, 1], 0, tex.hazmatRubber);
+        partCyl(-0.032, lHandY - 0.016, lHandZ + 0.050, 0.054, 0.054, 0.056, [1, 1, 1], 0, tex.hazmatRubber, -0.22, 0.28, 0);
+        partCyl(-0.088, lHandY - 0.055, lHandZ + 0.148, 0.062, 0.062, 0.24, [1, 1, 1], 0, tex.hazmatLimb, -0.28, 0.36, 0);
       }
 
       if (player.muzzleFlashTimer > 0 && !w.isMelee && !w.isFlamer && !w.isRPG) {
@@ -9033,14 +9066,21 @@
       bindBox(gl, unitBox);
       gl.uniform1f(loc.uIsPoolArea, 0);
 
-      // 動態閃爍/熄滅嘅天花板光管實體連金屬燈罩框架
+      // 動態閃爍/熄滅嘅天花板雙支圓柱玻璃光管連金屬反射燈罩
       lights.forEach((L, i) => {
         const fb = tubeBright[i] !== undefined ? tubeBright[i] : 1;
         const tilt = L.flicker > 0.78 ? 0.11 : 0;
         const dy = L.flicker > 0.78 ? -0.10 : 0;
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(L.x, L.tubeY + 0.08 + dy, L.z, 0, 0, tilt, L.tubeW + 0.12, 0.05, L.tubeD + 0.10), [0.22, 0.24, 0.27], 1, 0);
-        const m = Mat4.fromYXZ(L.x, L.tubeY + 0.03 + dy, L.z, 0, 0, tilt, L.tubeW, 0.075, L.tubeD);
-        drawBox(mProj, mView, tex.white, m, [L.r * (0.2 + 0.9 * fb), L.g * (0.2 + 0.9 * fb), L.b * (0.2 + 0.9 * fb)], 1, fb > 0.25 ? 0.95 : 0.15);
+        const col = [L.r * (0.2 + 0.9 * fb), L.g * (0.2 + 0.9 * fb), L.b * (0.2 + 0.9 * fb)];
+        const em = fb > 0.25 ? 0.95 : 0.15;
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(L.x, L.tubeY + 0.08 + dy, L.z, 0, 0, tilt, L.tubeW + 0.12, 0.045, L.tubeD + 0.10), [0.22, 0.24, 0.27], 1, 0);
+        if (L.tubeW >= L.tubeD) {
+          drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(L.x, L.tubeY + 0.03 + dy, L.z - 0.075, -tilt, Math.PI / 2, 0, 0.068, 0.068, L.tubeW), col, 1, em);
+          drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(L.x, L.tubeY + 0.03 + dy, L.z + 0.075, -tilt, Math.PI / 2, 0, 0.068, 0.068, L.tubeW), col, 1, em);
+        } else {
+          drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(L.x - 0.075, L.tubeY + 0.03 + dy, L.z, 0, 0, tilt, 0.068, 0.068, L.tubeD), col, 1, em);
+          drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(L.x + 0.075, L.tubeY + 0.03 + dy, L.z, 0, 0, tilt, 0.068, 0.068, L.tubeD), col, 1, em);
+        }
       });
 
       doors.forEach(d => {
@@ -9054,7 +9094,7 @@
         drawBox(mProj, mView, tex.door, m, dtint, 1, 0);
       });
 
-      // 物理剛體雜物（紙箱、彈力球、重型鐵球、爛木椅、爛抽屜櫃、木箱、燃料桶、泳池浮具）
+      // 物理剛體雜物（紙箱、彈力球、重型鐵球、圓腿木椅、爛抽屜櫃、木箱、立體圓柱油桶、10段圓環泳池水泡）
       physProps.forEach(p => {
         if (!p.alive) return;
         const m = Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, p.rotX, p.rotY, p.rotZ, p.sx, p.sy, p.sz);
@@ -9066,11 +9106,13 @@
         else if (p.kind === 'brokenChair') {
           const mB = Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, p.rotX, p.rotY, p.rotZ);
           const em = p.held ? 0.06 : 0;
-          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0, -0.02, 0, 0, 0, 0, 0.52, 0.08, 0.50)), tint, 1, em);
-          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0, 0.18, -0.22, -0.14, 0, 0.12, 0.50, 0.38, 0.07)), tint, 1, em);
-          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(-0.20, -0.19, -0.20, 0, 0, 0.06, 0.08, 0.32, 0.08)), tint, 1, em);
-          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0.20, -0.19, -0.20, 0, 0, -0.05, 0.08, 0.32, 0.08)), tint, 1, em);
-          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(-0.20, -0.19, 0.20, 0.08, 0, 0, 0.08, 0.32, 0.08)), tint, 1, em);
+          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0, -0.02, 0, 0, 0, 0, 0.52, 0.075, 0.50)), tint, 1, em);
+          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0, 0.28, -0.22, -0.14, 0, 0.12, 0.50, 0.14, 0.065)), tint, 1, em);
+          drawCyl(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(-0.18, 0.12, -0.22, Math.PI / 2 - 0.14, 0, 0, 0.065, 0.065, 0.28)), tint, 1, em);
+          drawCyl(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ( 0.18, 0.12, -0.22, Math.PI / 2 - 0.14, 0, 0, 0.065, 0.065, 0.28)), tint, 1, em);
+          drawCyl(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(-0.20, -0.19, -0.20, Math.PI / 2, 0, 0.06, 0.075, 0.075, 0.34)), tint, 1, em);
+          drawCyl(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ( 0.20, -0.19, -0.20, Math.PI / 2, 0, -0.05, 0.075, 0.075, 0.34)), tint, 1, em);
+          drawCyl(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(-0.20, -0.19,  0.20, Math.PI / 2 + 0.08, 0, 0, 0.075, 0.075, 0.34)), tint, 1, em);
         } else if (p.kind === 'brokenDrawer') {
           const mB = Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, p.rotX, p.rotY, p.rotZ);
           const em = p.held ? 0.06 : 0;
@@ -9078,12 +9120,34 @@
           drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0.04, 0.06, 0.22, 0.22, 0.12, -0.08, 0.52, 0.18, 0.24)), [0.85 * hi, 0.82 * hi, 0.78 * hi], 1, em);
         }
         else if (p.kind === 'wood') drawBox(mProj, mView, tex.crate, m, tint, 1, p.held ? 0.06 : 0);
-        else if (p.kind === 'barrel') drawBox(mProj, mView, tex.barrel, m, tint, 1, p.held ? 0.06 : 0);
+        else if (p.kind === 'barrel') {
+          const mB = Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, p.rotX, p.rotY, p.rotZ);
+          const em = p.held ? 0.06 : 0;
+          drawCyl(mProj, mView, tex.barrel,   Mat4.multiply(mB, Mat4.fromYXZ(0, 0, 0, Math.PI / 2, 0, 0, p.sx, p.sz, p.sy)), tint, 1, em);
+          [-p.sy * 0.28, 0, p.sy * 0.28].forEach(ry => {
+            drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(mB, Mat4.fromYXZ(0, ry, 0, Math.PI / 2, 0, 0, p.sx * 1.05, p.sz * 1.05, 0.045)), [0.35 * hi, 0.38 * hi, 0.42 * hi], 1, em);
+          });
+          drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(mB, Mat4.fromYXZ(p.sx * 0.22, p.sy * 0.505, p.sz * 0.10, Math.PI / 2, 0, 0, 0.12, 0.12, 0.03)), [0.76 * hi, 0.78 * hi, 0.82 * hi], 1, em);
+        }
         else if (p.kind === 'briefcase') drawBox(mProj, mView, tex.briefcaseTex, m, tint, 1, p.held ? 0.10 : 0.04);
-        else drawBox(mProj, mView, tex.white, m, [0.98 * hi, 0.45 * hi, 0.14 * hi], 1, 0.18);
+        else {
+          // 泳池 3D 環形浮水圈 (10段圓柱拼接甜圈輪廓)
+          const mB = Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, p.rotX, p.rotY, p.rotZ);
+          const em = p.held ? 0.22 : 0.14;
+          const ringR = Math.max(0.28, (p.sx || 0.92) * 0.36);
+          const tubeD = Math.max(0.18, (p.sy || 0.24) * 0.92);
+          const segs = 10;
+          const segLen = 2 * ringR * Math.sin(Math.PI / segs) * 1.22;
+          for (let k = 0; k < segs; k++) {
+            const a = (k / segs) * Math.PI * 2;
+            const stripe = (k % 2 === 0) ? [0.98 * hi, 0.42 * hi, 0.12 * hi] : [0.96 * hi, 0.96 * hi, 0.98 * hi];
+            drawCyl(mProj, mView, tex.white, Mat4.multiply(mB, Mat4.fromYXZ(Math.cos(a) * ringR, 0, Math.sin(a) * ringR, 0, -a, 0, tubeD, tubeD, segLen)), stripe, 1, em);
+          }
+          drawSphere(mProj, mView, tex.white, Mat4.multiply(mB, Mat4.fromYXZ(ringR, tubeD * 0.48, 0, 0, 0, 0, 0.06, 0.06, 0.06)), [0.95 * hi, 0.85 * hi, 0.25 * hi], 1, em);
+        }
       });
 
-      // 破損汽車與廢棄臥室 / 廊道爛咗嘅家具（含故障閃爍車燈 / 破裂雪花 CRT 電視）
+      // 破損汽車與廢棄臥室 / 廊道立體家具零件（支援 cyl / cone / sphere / box 幾何）
       staticWrecks.forEach((sw, idx) => {
         const m = Mat4.fromYXZ(sw.x, sw.y, sw.z, sw.rx, sw.ry, sw.rz, sw.sx, sw.sy, sw.sz);
         let em = sw.em || 0;
@@ -9092,7 +9156,9 @@
           em = blink > 0.15 ? (sw.em * (0.45 + 0.55 * blink)) : 0.04;
         }
         const tObj = tex[sw.texKey] || tex.white;
-        if (sw.isSphere) drawSphere(mProj, mView, tObj, m, sw.tint, 1, em);
+        if (sw.shape === 'cyl') drawCyl(mProj, mView, tObj, m, sw.tint, 1, em);
+        else if (sw.shape === 'cone') drawCone(mProj, mView, tObj, m, sw.tint, 1, em);
+        else if (sw.isSphere || sw.shape === 'sphere') drawSphere(mProj, mView, tObj, m, sw.tint, 1, em);
         else drawBox(mProj, mView, tObj, m, sw.tint, 1, em);
       });
 
@@ -9108,35 +9174,57 @@
         drawBox(mProj, mView, dt, m, [1, 1, 1], 1, 0);
       });
 
-      // 恐怖小丑道具（驚嚇盒／暗角窺視小丑偶，會微幅轉頭並歪頭抽動）
+      // 立體恐怖小丑道具（圓頭紅鼻尖帽人偶／驚嚇盒，非戰鬥怪物故採用全立體雕塑）
       clownProps.forEach(c => {
         const dist = Math.hypot(player.pos.x - c.x, player.pos.z - c.z);
         const targetYaw = dist < 16 ? Math.atan2(player.pos.x - c.x, player.pos.z - c.z) : c.yaw;
         const headYaw = c.yaw + Math.sin(targetYaw - c.yaw) * (dist < 16 ? 0.55 : 0.08);
         const twitchZ = Math.sin(elapsedTime * 5.2 + c.id * 2.1) * 0.09 + 0.14;
         const sc = c.scale, yOff = c.kind === 'jack' ? 0.52 : 0.55;
+        const cm = Mat4.fromYXZ(c.x, 0, c.z, 0, c.yaw, 0);
         if (c.kind === 'jack') {
-          drawBox(mProj, mView, tex.crate, Mat4.fromYXZ(c.x, 0.26 * sc, c.z, 0, c.yaw, 0, 0.54 * sc, 0.52 * sc, 0.54 * sc), [0.85, 0.72, 0.65], 1, 0);
-          drawBox(mProj, mView, tex.white, Mat4.fromYXZ(c.x, 0.28 * sc, c.z, 0, c.yaw, 0, 0.68 * sc, 0.05 * sc, 0.05 * sc), [0.7, 0.7, 0.75], 1, 0);
+          drawBox(mProj, mView, tex.crate, Mat4.multiply(cm, Mat4.fromYXZ(0, 0.26 * sc, 0, 0, 0, 0, 0.54 * sc, 0.52 * sc, 0.54 * sc)), [0.85, 0.72, 0.65], 1, 0);
+          drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(cm, Mat4.fromYXZ(0.32 * sc, 0.28 * sc, 0, 0, Math.PI / 2, 0, 0.05 * sc, 0.05 * sc, 0.16 * sc)), [0.75, 0.75, 0.80], 1, 0);
+          drawSphere(mProj, mView, tex.white, Mat4.multiply(cm, Mat4.fromYXZ(0.41 * sc, 0.28 * sc, 0, 0, 0, 0, 0.09 * sc, 0.09 * sc, 0.09 * sc)), [0.92, 0.22, 0.18], 1, 0.05);
+          drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(cm, Mat4.fromYXZ(0, 0.58 * sc, 0, Math.PI / 2, 0, 0, 0.14 * sc, 0.14 * sc, 0.24 * sc)), [0.62, 0.64, 0.68], 1, 0);
         } else {
-          drawBox(mProj, mView, tex.clownSuit, Mat4.fromYXZ(c.x - 0.12 * Math.cos(c.yaw), 0.28 * sc, c.z + 0.12 * Math.sin(c.yaw), 0, c.yaw, 0, 0.15 * sc, 0.56 * sc, 0.15 * sc), [1, 1, 1], 1, 0);
-          drawBox(mProj, mView, tex.clownSuit, Mat4.fromYXZ(c.x + 0.12 * Math.cos(c.yaw), 0.28 * sc, c.z - 0.12 * Math.sin(c.yaw), 0, c.yaw, 0, 0.15 * sc, 0.56 * sc, 0.15 * sc), [1, 1, 1], 1, 0);
+          [-0.12, 0.12].forEach(lx => {
+            drawCyl(mProj, mView, tex.clownSuit, Mat4.multiply(cm, Mat4.fromYXZ(lx * sc, 0.28 * sc, 0, Math.PI / 2, 0, 0, 0.16 * sc, 0.16 * sc, 0.54 * sc)), [1, 1, 1], 1, 0);
+            drawSphere(mProj, mView, tex.white, Mat4.multiply(cm, Mat4.fromYXZ(lx * sc, 0.07 * sc, 0.07 * sc, 0, 0, 0, 0.16 * sc, 0.13 * sc, 0.26 * sc)), [0.85, 0.18, 0.16], 1, 0);
+          });
         }
-        drawBox(mProj, mView, tex.clownSuit, Mat4.fromYXZ(c.x, (yOff + 0.32) * sc, c.z, 0, c.yaw, 0, 0.44 * sc, 0.62 * sc, 0.26 * sc), [1, 1, 1], 1, 0);
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(c.x, (yOff + 0.64) * sc, c.z, 0, c.yaw, 0, 0.54 * sc, 0.07 * sc, 0.38 * sc), [0.86, 0.82, 0.74], 1, 0);
-        drawBox(mProj, mView, tex.clownSuit, Mat4.fromYXZ(c.x - 0.29 * Math.cos(c.yaw), (yOff + 0.35) * sc, c.z + 0.29 * Math.sin(c.yaw), 0.22, c.yaw, 0.15, 0.12 * sc, 0.48 * sc, 0.12 * sc), [1, 1, 1], 1, 0);
-        drawBox(mProj, mView, tex.clownSuit, Mat4.fromYXZ(c.x + 0.29 * Math.cos(c.yaw), (yOff + 0.35) * sc, c.z - 0.29 * Math.sin(c.yaw), -0.18, c.yaw, -0.15, 0.12 * sc, 0.48 * sc, 0.12 * sc), [1, 1, 1], 1, 0);
-        drawBox(mProj, mView, tex.clownFace, Mat4.fromYXZ(c.x, (yOff + 0.88) * sc, c.z, 0, headYaw, twitchZ, 0.40 * sc, 0.40 * sc, 0.40 * sc), [1, 1, 1], 1, 0.06);
-        drawBox(mProj, mView, tex.clownSuit, Mat4.fromYXZ(c.x, (yOff + 1.18) * sc, c.z, 0, headYaw, twitchZ, 0.22 * sc, 0.28 * sc, 0.22 * sc), [1, 1, 1], 1, 0);
+        // 圓弧身軀・褶邊衣領・條紋圓袖手臂
+        drawCyl(mProj, mView, tex.clownSuit, Mat4.multiply(cm, Mat4.fromYXZ(0, (yOff + 0.30) * sc, 0, Math.PI / 2, 0, 0, 0.42 * sc, 0.30 * sc, 0.60 * sc)), [1, 1, 1], 1, 0);
+        drawSphere(mProj, mView, tex.clownSuit, Mat4.multiply(cm, Mat4.fromYXZ(0, (yOff + 0.26) * sc, 0.04 * sc, 0, 0, 0, 0.44 * sc, 0.38 * sc, 0.34 * sc)), [1, 1, 1], 1, 0);
+        drawCyl(mProj, mView, tex.white, Mat4.multiply(cm, Mat4.fromYXZ(0, (yOff + 0.63) * sc, 0, Math.PI / 2, 0, 0, 0.56 * sc, 0.48 * sc, 0.07 * sc)), [0.88, 0.84, 0.76], 1, 0);
+        drawCyl(mProj, mView, tex.clownSuit, Mat4.multiply(cm, Mat4.fromYXZ(-0.29 * sc, (yOff + 0.35) * sc, 0.04 * sc, Math.PI / 2 + 0.24, 0, 0.16, 0.13 * sc, 0.13 * sc, 0.46 * sc)), [1, 1, 1], 1, 0);
+        drawSphere(mProj, mView, tex.white, Mat4.multiply(cm, Mat4.fromYXZ(-0.33 * sc, (yOff + 0.13) * sc, 0.10 * sc, 0, 0, 0, 0.14 * sc, 0.14 * sc, 0.14 * sc)), [0.94, 0.92, 0.88], 1, 0);
+        drawCyl(mProj, mView, tex.clownSuit, Mat4.multiply(cm, Mat4.fromYXZ( 0.29 * sc, (yOff + 0.35) * sc, -0.02 * sc, Math.PI / 2 - 0.18, 0, -0.16, 0.13 * sc, 0.13 * sc, 0.46 * sc)), [1, 1, 1], 1, 0);
+        drawSphere(mProj, mView, tex.white, Mat4.multiply(cm, Mat4.fromYXZ( 0.33 * sc, (yOff + 0.14) * sc, -0.07 * sc, 0, 0, 0, 0.14 * sc, 0.14 * sc, 0.14 * sc)), [0.94, 0.92, 0.88], 1, 0);
+        // 3D 球體瓷白臉孔・圓鼻・眼眶血瞳・尖派對帽・捲髮球
+        const chM = Mat4.fromYXZ(c.x, (yOff + 0.88) * sc, c.z, 0, headYaw, twitchZ);
+        drawSphere(mProj, mView, tex.white, Mat4.multiply(chM, Mat4.fromYXZ(0, 0, 0, 0, 0, 0, 0.42 * sc, 0.44 * sc, 0.42 * sc)), [0.92, 0.90, 0.92], 1, 0.06);
+        [-0.08, 0.08].forEach(ex => {
+          drawSphere(mProj, mView, tex.white, Mat4.multiply(chM, Mat4.fromYXZ(ex * sc, 0.05 * sc, 0.165 * sc, 0, 0, 0, 0.095 * sc, 0.10 * sc, 0.08 * sc)), [0.05, 0.05, 0.07], 1, 0);
+          drawSphere(mProj, mView, tex.white, Mat4.multiply(chM, Mat4.fromYXZ(ex * sc, 0.05 * sc, 0.195 * sc, 0, 0, 0, 0.036 * sc, 0.036 * sc, 0.036 * sc)), [0.96, 0.14, 0.14], 1, 0.85);
+        });
+        drawSphere(mProj, mView, tex.white, Mat4.multiply(chM, Mat4.fromYXZ(0, -0.02 * sc, 0.21 * sc, 0, 0, 0, 0.10 * sc, 0.10 * sc, 0.10 * sc)), [0.92, 0.12, 0.12], 1, 0.12);
+        drawSphere(mProj, mView, tex.white, Mat4.multiply(chM, Mat4.fromYXZ(0, -0.105 * sc, 0.17 * sc, 0, 0, 0, 0.19 * sc, 0.065 * sc, 0.08 * sc)), [0.68, 0.08, 0.10], 1, 0.04);
+        [-0.19, 0.19].forEach(hx => {
+          drawSphere(mProj, mView, tex.white, Mat4.multiply(chM, Mat4.fromYXZ(hx * sc, 0.05 * sc, -0.02 * sc, 0, 0, 0, 0.15 * sc, 0.18 * sc, 0.22 * sc)), [0.62, 0.10, 0.10], 1, 0);
+        });
+        drawCone(mProj, mView, tex.clownSuit, Mat4.multiply(chM, Mat4.fromYXZ(0, 0.30 * sc, 0, Math.PI / 2, 0, 0, 0.28 * sc, 0.28 * sc, 0.34 * sc)), [0.95, 0.30, 0.22], 1, 0.06);
+        drawSphere(mProj, mView, tex.white, Mat4.multiply(chM, Mat4.fromYXZ(0, 0.47 * sc, 0, 0, 0, 0, 0.085 * sc, 0.085 * sc, 0.085 * sc)), [0.96, 0.84, 0.22], 1, 0.15);
       });
 
-      // 飄浮詭異紅氣球（可開槍射爆）
+      // 光滑立體飄浮紅氣球（球形乳膠 + 氣球結 + 圓柱細繩，可開槍射爆）
       redBalloons.forEach(b => {
         if (!b.alive) return;
         b.pos.y = b.baseY + Math.sin(elapsedTime * 1.9 + b.id * 1.4) * 0.13;
         b.pos.x = b.x + Math.sin(elapsedTime * 1.1 + b.id) * 0.07;
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(b.pos.x, b.pos.y * 0.5, b.pos.z, 0, 0, 0, 0.015, b.pos.y, 0.015), [0.85, 0.85, 0.88], 1, 0);
-        drawBox(mProj, mView, tex.balloon, Mat4.fromYXZ(b.pos.x, b.pos.y, b.pos.z, 0, elapsedTime * 0.6 + b.id, 0, 0.40, 0.50, 0.40), [1, 1, 1], 1, 0.14);
+        drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(b.pos.x, b.pos.y * 0.5, b.pos.z, Math.PI / 2, 0, 0, 0.015, 0.015, b.pos.y), [0.85, 0.85, 0.88], 1, 0);
+        drawCone(mProj, mView, tex.balloon, Mat4.fromYXZ(b.pos.x, b.pos.y - 0.27, b.pos.z, Math.PI / 2, 0, 0, 0.085, 0.085, 0.085), [1, 1, 1], 1, 0.12);
+        drawSphere(mProj, mView, tex.balloon, Mat4.fromYXZ(b.pos.x, b.pos.y, b.pos.z, 0, elapsedTime * 0.6 + b.id, 0, 0.42, 0.52, 0.42), [1, 1, 1], 1, 0.16);
       });
 
       if (cam.blend > 0.14) drawPlayerCharacter(mProj, mView);
@@ -9188,12 +9276,12 @@
         drawBox(mProj, mView, tex.cobweb, Mat4.fromYXZ(w.x, w.y, w.z, 0, w.ry, 0, w.sx, w.sy, 0.018), [0.92, 0.94, 0.98], 0.82, 0.04);
       });
       waterDroplets.forEach(d => {
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(d.pos.x, d.pos.y, d.pos.z, d.life * 6, d.life * 4, 0, d.scale, d.scale, d.scale), [0.78, 0.96, 1.0], Math.min(0.85, d.life * 1.4), 0.7);
+        drawSphere(mProj, mView, tex.white, Mat4.fromYXZ(d.pos.x, d.pos.y, d.pos.z, d.life * 6, d.life * 4, 0, d.scale, d.scale, d.scale), [0.78, 0.96, 1.0], Math.min(0.85, d.life * 1.4), 0.7);
       });
       explosions.forEach(ex => {
         const p = 1 - ex.life / ex.maxLife;
         const sc = 0.7 + p * 7.2;
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(ex.pos.x, ex.pos.y, ex.pos.z, p * 2, p * 3, 0, sc, sc, sc), ex.col, Math.max(0, 0.82 * (1 - p)), 1);
+        drawSphere(mProj, mView, tex.white, Mat4.fromYXZ(ex.pos.x, ex.pos.y, ex.pos.z, p * 2, p * 3, 0, sc, sc, sc), ex.col, Math.max(0, 0.82 * (1 - p)), 1);
       });
       flameParticles.forEach(fp => {
         const p = Math.min(1, Math.max(0, 1 - fp.life / fp.maxLife));
@@ -9211,7 +9299,7 @@
         } else {
           col = [1.0, 0.78 - p * 0.45, 0.12]; alpha = Math.max(0, 1 - p); em = 1.0;
         }
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(fp.pos.x, fp.pos.y, fp.pos.z, fp.rx, fp.ry, 0, sc, sc, sc), col, alpha, em);
+        drawSphere(mProj, mView, tex.white, Mat4.fromYXZ(fp.pos.x, fp.pos.y, fp.pos.z, fp.rx, fp.ry, 0, sc, sc, sc), col, alpha, em);
       });
       gl.depthMask(true);
 
