@@ -437,6 +437,16 @@
       transition: transform 0.1s, filter 0.15s;
     }
     .btn-pill:active { transform: scale(0.94); }
+    #btn-hud-cam {
+      background: rgba(24, 24, 27, 0.84);
+      border: 1px solid rgba(161, 161, 170, 0.42);
+      color: #e4e4e7;
+    }
+    #btn-hud-cam.tps-on {
+      background: rgba(234, 179, 8, 0.24);
+      border-color: rgba(250, 204, 21, 0.82);
+      color: #fde047;
+    }
     #btn-hud-bgm {
       background: rgba(127, 29, 29, 0.36);
       border: 1px solid rgba(248, 113, 113, 0.5);
@@ -644,6 +654,7 @@
     #ctrl-shield { width: 58px; height: 58px; font-size: 12px; color: #fca5a5; }
     #ctrl-kick { width: 58px; height: 58px; font-size: 12px; color: #fcd34d; }
     #ctrl-grab { width: 58px; height: 58px; font-size: 12px; color: #86efac; }
+    #ctrl-cam { width: 54px; height: 54px; font-size: 11px; color: #fde047; }
     #ctrl-weapons {
       background: rgba(14, 15, 12, 0.84);
       border: 1px solid rgba(255,255,255,0.24);
@@ -1026,6 +1037,7 @@
     </div>
 
     <div class="hud-top-right">
+      <button id="btn-hud-cam" class="btn-pill" title="切換第一 / 第三人稱視角 [V]">視角 1P</button>
       <button id="btn-hud-bgm" class="btn-pill" title="Dreamcore / Weirdcore 背景音樂 [M] · 換曲 [N]">♪ 音樂 ON</button>
       <button id="btn-hud-flash" class="btn-pill" title="手電筒 [T]">手電筒 ON</button>
       <button id="btn-hud-armory" class="btn-pill">軍火庫 [B]</button>
@@ -1070,6 +1082,7 @@
     <div id="ctrl-shield" class="t-ctrl t-btn" data-ctrl="shield"><span id="lbl-ctrl-shield">肉盾</span></div>
     <div id="ctrl-kick" class="t-ctrl t-btn" data-ctrl="kick"><span id="lbl-ctrl-kick">踢門</span></div>
     <div id="ctrl-grab" class="t-ctrl t-btn" data-ctrl="grab"><span id="lbl-ctrl-grab">拾獲</span></div>
+    <div id="ctrl-cam" class="t-ctrl t-btn" data-ctrl="cam"><span id="lbl-ctrl-cam">1P視角</span></div>
     <div id="ctrl-weapons" class="t-ctrl" data-ctrl="weapons">
       <button data-wslot="1" class="w-sw-btn active">MP7</button>
       <button data-wslot="2" class="w-sw-btn">M4A1</button>
@@ -1201,6 +1214,7 @@
         <button id="btn-ads-mode" class="btn-sm">開鏡：點擊切換</button>
         <button id="btn-scare-mode" class="btn-sm">驚嚇音效：標準</button>
         <button id="btn-vhs-mode" class="btn-sm">VHS 錄影機濾鏡：開啟</button>
+        <button id="btn-cam-mode" class="btn-sm">視角：第一人稱 (1P)</button>
         <button id="btn-reset-arena" class="btn-sm danger">重新開局</button>
       </div>
     </div>
@@ -1236,7 +1250,7 @@
         <div><strong style="color:#fb923c;">E / F</strong> 第三人稱踢門・肉盾・飛踢</div>
         <div><strong style="color:#4ade80;">G / 長按左鍵</strong> 拾獲紙箱球體・蓄力拋・塞門</div>
         <div><strong style="color:#38bdf8;">C / 滑鏟</strong> 滑鏟射擊</div>
-        <div><strong style="color:#22d3ee;">Q / T / M / N</strong> 慢動作 / 電筒 / 音樂與換曲</div>
+        <div><strong style="color:#22d3ee;">V / Q / T / M / N</strong> 1P·3P視角 / 慢動作 / 電筒 / 音樂</div>
       </div>
 
       <div class="btn-row">
@@ -1265,7 +1279,7 @@
       joystick: '移動搖桿', fire: '主開火 / 蓄力拋鍵', fireLeft: '左側副開火鍵',
       ads: '開鏡鍵', jump: '跳躍鍵', slide: '滑鏟鍵', reload: '換彈鍵',
       slowmo: '慢動作鍵', shield: '肉盾/處決鍵', kick: '踢門/推飛鍵',
-      grab: '拾獲/放下鍵', weapons: '武器切換列'
+      grab: '拾獲/放下鍵', cam: '視角切換鍵', weapons: '武器切換列'
     };
 
     const PRESET_MOBILE = {
@@ -1311,10 +1325,13 @@
       hard:   { label: '困難', hpMult: 1.40, spdMult: 1.22, dmgMult: 1.45, armorStart: 25,  blackoutInt: 11 },
       army:   { label: '🇺🇸 軍隊', hpMult: 1.45, spdMult: 1.15, dmgMult: 0.75, armorStart: 100, blackoutInt: 32, isArmy: true }
     };
+    PRESET_MOBILE.cam = { x: 64, y: 18, scale: 0.84, opacity: 0.82, visible: true };
+    PRESET_IPAD.cam   = { x: 70, y: 15, scale: 0.88, opacity: 0.84, visible: true };
+
     let config = {
       controlMode: 'auto', mouseSens: 1.0, touchSens: 1.2, sfxVolume: 1.0,
       bgmVolume: 0.85, bgmMuted: false, difficulty: 'normal',
-      adsToggle: true, scareIntensity: 'normal', vhsOverlay: true,
+      adsToggle: true, scareIntensity: 'normal', vhsOverlay: true, thirdPerson: false,
       layout: deepCopy(detectDevice() === 'ipad' ? PRESET_IPAD : PRESET_MOBILE)
     };
     function getDiff() { return DIFFICULTIES[config.difficulty] || DIFFICULTIES.normal; }
@@ -3754,6 +3771,76 @@
         ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, 60, 60);
       });
 
+      // 主角：Backrooms 黃色防毒衣 (Async / Kane Pixels R6EKpXzTifI 風格)
+      tex.hazmatSuit = makeTex(gl, 64, ctx => {
+        ctx.fillStyle = '#eab308'; ctx.fillRect(0, 0, 64, 64);
+        p32(ctx, 0, 0, 32, 32, '#eab308');
+        // 皺褶與立體光影
+        p32(ctx, 2, 3, 6, 12, '#facc15'); p32(ctx, 22, 4, 7, 10, '#facc15');
+        p32(ctx, 5, 16, 8, 13, '#ca8a04'); p32(ctx, 20, 15, 9, 14, '#ca8a04');
+        p32(ctx, 0, 0, 32, 2, '#ca8a04'); p32(ctx, 0, 29, 32, 3, '#a16207');
+        // 中央黑色防水拉鍊與膠帶接縫
+        p32(ctx, 14, 0, 4, 32, '#18181b');
+        p32(ctx, 15, 2, 2, 28, '#27272a');
+        p32(ctx, 15, 5, 2, 1, '#94a3b8'); p32(ctx, 15, 11, 2, 1, '#71717a'); p32(ctx, 15, 19, 2, 1, '#71717a');
+        // 胸前 Async 研究員識別證與警示條
+        p32(ctx, 20, 7, 7, 5, '#0f172a');
+        p32(ctx, 21, 8, 5, 3, '#f8fafc');
+        p32(ctx, 21, 10, 5, 1, '#ef4444');
+        // 腰際黑色防水安全帶
+        p32(ctx, 0, 23, 32, 3, '#1f2937');
+        p32(ctx, 13, 22, 6, 5, '#3f3f46');
+      }, true);
+
+      // 主角：防毒衣連帽與全罩式黑色防毒面具
+      tex.hazmatMask = makeTex(gl, 64, ctx => {
+        ctx.fillStyle = '#eab308'; ctx.fillRect(0, 0, 64, 64);
+        p32(ctx, 0, 0, 32, 32, '#eab308');
+        p32(ctx, 0, 0, 32, 4, '#facc15');
+        p32(ctx, 0, 28, 32, 4, '#ca8a04');
+        // 兜帽內緣陰影 + 黑色橡膠面具主體
+        p32(ctx, 4, 4, 24, 25, '#a16207');
+        p32(ctx, 5, 5, 22, 23, '#111827');
+        p32(ctx, 6, 6, 20, 21, '#09090b');
+        // 全景黑色護目鏡片 + 冷冽反光高光
+        p32(ctx, 7, 8, 18, 8, '#0f172a');
+        p32(ctx, 8, 9, 16, 6, '#1e293b');
+        p32(ctx, 9, 10, 4, 1, '#bae6fd'); p32(ctx, 10, 11, 3, 1, '#38bdf8');
+        p32(ctx, 18, 10, 4, 1, '#94a3b8');
+        // 中央呼氣閥 + 左右濾毒罐接口
+        p32(ctx, 13, 18, 6, 6, '#27272a');
+        p32(ctx, 14, 19, 4, 4, '#09090b');
+        p32(ctx, 15, 20, 2, 2, '#52525b');
+        p32(ctx, 6, 19, 5, 6, '#1f2937'); p32(ctx, 21, 19, 5, 6, '#1f2937');
+        p32(ctx, 7, 20, 3, 4, '#3f3f46'); p32(ctx, 22, 20, 3, 4, '#3f3f46');
+      }, true);
+
+      // 主角：黑色防水橡膠手套 & 黑色防水膠鞋紋理
+      tex.hazmatRubber = makeTex(gl, 64, ctx => {
+        ctx.fillStyle = '#0b0d11'; ctx.fillRect(0, 0, 64, 64);
+        p32(ctx, 0, 0, 32, 32, '#0b0d11');
+        // 橡膠防水壓紋與微光反光
+        for (let y = 0; y < 32; y += 6) {
+          p32(ctx, 0, y, 32, 2, '#181b22');
+          p32(ctx, 0, y + 3, 32, 1, '#040507');
+        }
+        p32(ctx, 4, 2, 6, 28, '#20242c');
+        // 鞋底／手套腕口防水膠帶環
+        p32(ctx, 0, 27, 32, 5, '#030406');
+        p32(ctx, 0, 2, 32, 2, '#eab308');
+      }, true);
+
+      // 主角：防毒衣黃色布料（用於連帽、長袖與褲管，不含胸前拉鍊與證件）
+      tex.hazmatLimb = makeTex(gl, 64, ctx => {
+        ctx.fillStyle = '#eab308'; ctx.fillRect(0, 0, 64, 64);
+        p32(ctx, 0, 0, 32, 32, '#eab308');
+        p32(ctx, 3, 2, 8, 12, '#facc15'); p32(ctx, 19, 8, 9, 14, '#facc15');
+        p32(ctx, 6, 16, 10, 12, '#ca8a04'); p32(ctx, 18, 22, 11, 8, '#ca8a04');
+        p32(ctx, 15, 0, 2, 32, '#ca8a04'); // 布料車縫線
+        p32(ctx, 0, 0, 32, 2, '#a16207');
+        p32(ctx, 0, 29, 32, 3, '#18181b'); // 黑色防水袖口／褲腳膠帶封邊
+      }, true);
+
       return tex;
     }
 
@@ -3866,7 +3953,8 @@
       recoilKick: 0, knifeSlash: 0, bobTime: 0, shakeAmt: 0, muzzleFlashTimer: 0,
       flameTimer: 0, flameLightPos: new Vec3(), flamePopupCD: 0, footstepCD: 0,
       heldProp: null, throwCharge: 0, chargingThrow: false,
-      activeSlide: null, stoneTimer: 0
+      activeSlide: null, stoneTimer: 0,
+      tpsLerp: 0, moveDist: 0
     };
 
     const keys = {};
@@ -4454,7 +4542,8 @@
     }
 
     function spawnDamageNumber(worldPos, text, colorHex) {
-      const mVP = Mat4.multiply(Mat4.perspective(currentFov, window.innerWidth / window.innerHeight, 0.06, 160), Mat4.view(getCamPos(), player.yaw, player.pitch, player.roll));
+      const cPose = getRenderCameraPose();
+      const mVP = Mat4.multiply(Mat4.perspective(currentFov, window.innerWidth / window.innerHeight, 0.06, 160), Mat4.view(cPose.pos, cPose.yaw, cPose.pitch, cPose.roll));
       const p = Mat4.project(mVP, worldPos);
       if (!p || p.z > 1) return;
       const sx = (p.x * 0.5 + 0.5) * window.innerWidth;
@@ -4535,6 +4624,45 @@
       dir.multiplyScalar(1 / dist);
       const res = raycastWorld(from, dir, dist - 0.15);
       return res.dist >= dist - 0.18;
+    }
+
+    function getAimRay(spread = 0, maxRange = 140) {
+      const cam = getRenderCameraPose();
+      const localDir = spread > 0
+        ? new Vec3((Math.random() - 0.5) * spread * 2, (Math.random() - 0.5) * spread * 2, -1).normalize()
+        : new Vec3(0, 0, -1);
+      const camDir = applyCameraDir(localDir, cam.yaw, cam.pitch);
+      const origin = getCamPos();
+      if (cam.blend <= 0.14 || player.breachAnim) {
+        return { origin, dir: camDir, camPos: cam.pos, muzzle: null };
+      }
+
+      const chest = new Vec3(player.pos.x, player.pos.y + (player.sliding ? 0.65 : 1.35), player.pos.z);
+      const chestFwdDist = Math.max(0.1, camDir.dot(new Vec3().subVectors(chest, cam.pos)));
+      const preWall = raycastWorld(cam.pos, camDir, chestFwdDist);
+      const safeStartDist = Math.min(Math.max(0, preWall.dist - 0.05), Math.max(0, chestFwdDist - 0.12));
+      const traceOrig = cam.pos.clone().addScaledVector(camDir, safeStartDist);
+
+      let bestDist = maxRange;
+      const wHit = raycastWorld(traceOrig, camDir, bestDist); if (wHit.dist < bestDist) bestDist = wHit.dist;
+      const eHit = raycastEnemies(traceOrig, camDir, bestDist); if (eHit && eHit.dist < bestDist) bestDist = eHit.dist;
+      const pHit = raycastProps(traceOrig, camDir, bestDist); if (pHit && pHit.dist < bestDist) bestDist = pHit.dist;
+      const bHit = raycastBalloons(traceOrig, camDir, bestDist); if (bHit && bHit.dist < bestDist) bestDist = bHit.dist;
+      const mHit = raycastMysteryButton(traceOrig, camDir, bestDist); if (mHit && mHit.dist < bestDist) bestDist = mHit.dist;
+      const aimPt = traceOrig.clone().addScaledVector(camDir, bestDist);
+
+      let dir = new Vec3().subVectors(aimPt, origin);
+      if (dir.lengthSq() < 0.04 || dir.dot(camDir) <= 0.1) dir = camDir.clone();
+      else dir.normalize();
+
+      const fwdXZ = new Vec3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+      const rightXZ = new Vec3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+      const muzzle = new Vec3(
+        player.pos.x + rightXZ.x * 0.26 + fwdXZ.x * 0.65,
+        player.pos.y + (player.sliding ? 0.62 : 1.32) + Math.sin(player.pitch) * 0.42,
+        player.pos.z + rightXZ.z * 0.26 + fwdXZ.z * 0.65
+      );
+      return { origin, dir, camPos: cam.pos, muzzle, aimPt };
     }
 
     function raycastEnemies(orig, dir, maxDist) {
@@ -4676,8 +4804,8 @@
       let anyHit = false, anyHead = false, anyKill = false;
 
       for (let p = 0; p < w.pellets; p++) {
-        const localDir = new Vec3((Math.random() - 0.5) * spread * 2, (Math.random() - 0.5) * spread * 2, -1).normalize();
-        const dir = applyCameraDir(localDir, player.yaw, player.pitch);
+        const _ray = getAimRay(spread, w.range);
+        const dir = _ray.dir;
         const wHit = raycastWorld(origin, dir, w.range);
         let endPt = origin.clone().addScaledVector(dir, wHit.dist);
 
@@ -4730,7 +4858,7 @@
           const killed = applyDamageToEnemy(eHit.enemy, dmg, eHit.point, isHead, w.code);
           anyHit = true; if (isHead) anyHead = true; if (killed) anyKill = true;
         }
-        const tStart = origin.clone().add(applyCameraDir(new Vec3(player.ads ? 0 : 0.15, -0.1, -0.45), player.yaw, player.pitch));
+        const tStart = (_ray && _ray.muzzle) ? _ray.muzzle.clone() : origin.clone().add(applyCameraDir(new Vec3(player.ads ? 0 : 0.15, -0.1, -0.45), player.yaw, player.pitch));
         tracers.push({ a: tStart, b: endPt, life: 0.065, col: [1.0, 0.94, 0.65] });
       }
 
@@ -4778,6 +4906,16 @@
       const nozzleOff = applyCameraDir(new Vec3(player.ads ? 0.03 : 0.19, -0.14, -0.68), player.yaw, player.pitch);
       const nozzlePos = origin.clone().add(nozzleOff);
 
+      const _fr = getAimRay(0, w.range);
+      if (_fr.muzzle) {
+        origin.copy(_fr.origin);
+        aimDir.copy(_fr.dir);
+        const toNoz = new Vec3().subVectors(_fr.muzzle, origin);
+        const nLen = toNoz.length();
+        if (nLen > 0.01 && raycastWorld(origin, toNoz.clone().multiplyScalar(1 / nLen), nLen + 0.08).dist > nLen) {
+          nozzlePos.copy(_fr.muzzle);
+        }
+      }
       const worldHit = raycastWorld(origin, aimDir, w.range);
       const lightReach = Math.min(4.2, Math.max(1.2, worldHit.dist * 0.62));
       player.flameLightPos.copy(origin).addScaledVector(aimDir, lightReach);
@@ -4785,14 +4923,18 @@
       // 發射 3 團高壓推進火焰粒子 + 偶發火星
       for (let i = 0; i < 3; i++) {
         const sp = player.ads ? 0.045 : 0.085;
-        const jDir = applyCameraDir(new Vec3((Math.random() - 0.5) * sp, (Math.random() - 0.5) * sp, -1).normalize(), player.yaw, player.pitch);
+        const jDir = _fr.muzzle
+          ? new Vec3(aimDir.x + (Math.random() - 0.5) * sp, aimDir.y + (Math.random() - 0.5) * sp, aimDir.z + (Math.random() - 0.5) * sp).normalize()
+          : applyCameraDir(new Vec3((Math.random() - 0.5) * sp, (Math.random() - 0.5) * sp, -1).normalize(), player.yaw, player.pitch);
         const speed = 17 + Math.random() * 6.5;
         const vel = jDir.multiplyScalar(speed);
         vel.y += 1.0 + Math.random() * 1.4;
         spawnFlameParticle(nozzlePos, vel, 'fire', 0.12 + Math.random() * 0.06, 0.44 + Math.random() * 0.16);
       }
       if (Math.random() < 0.7) {
-        const eDir = applyCameraDir(new Vec3((Math.random() - 0.5) * 0.16, (Math.random() - 0.5) * 0.14, -1).normalize(), player.yaw, player.pitch);
+        const eDir = _fr.muzzle
+          ? new Vec3(aimDir.x + (Math.random() - 0.5) * 0.15, aimDir.y + (Math.random() - 0.5) * 0.13, aimDir.z + (Math.random() - 0.5) * 0.15).normalize()
+          : applyCameraDir(new Vec3((Math.random() - 0.5) * 0.16, (Math.random() - 0.5) * 0.14, -1).normalize(), player.yaw, player.pitch);
         spawnFlameParticle(nozzlePos, eDir.multiplyScalar(22 + Math.random() * 7), 'ember', 0.045, 0.45 + Math.random() * 0.35);
       }
 
@@ -4864,8 +5006,9 @@
     }
 
     function performKnifeSlash() {
-      const origin = getCamPos();
-      const dir = getCamForward(player.yaw, player.pitch);
+      const _kr = getAimRay(0, 3.2);
+      const origin = _kr.origin;
+      const dir = _kr.dir;
       const hit = raycastEnemies(origin, dir, 3.2);
       if (hit) {
         const dmg = Math.round(WEAPONS[6].dmg * (1 + run.dmgLv * 0.2) * (hit.zone === 'head' ? 1.8 : 1));
@@ -4876,8 +5019,10 @@
     }
 
     function launchRocket() {
-      const dir = getCamForward(player.yaw, player.pitch);
-      const start = getCamPos().addScaledVector(dir, 0.85);
+      const _rr = getAimRay(0, 140);
+      const dir = _rr.dir;
+      const clr = raycastWorld(_rr.origin, dir, 0.85).dist;
+      const start = _rr.origin.clone().addScaledVector(dir, Math.min(0.75, Math.max(0.2, clr * 0.6)));
       rockets.push({ pos: start, vel: dir.multiplyScalar(32), life: 3.5, yaw: player.yaw, pitch: player.pitch });
     }
 
@@ -5053,7 +5198,7 @@
 
     function findTargetProp() {
       const camPos = getCamPos();
-      const camDir = getCamForward(player.yaw, player.pitch);
+      const camDir = getAimRay(0, 6.0).dir;
       let best = null, bestScore = Infinity;
       for (const p of physProps) {
         if (!p.alive || p.held || !p.grabbable) continue;
@@ -5127,8 +5272,9 @@
       if (!p) return;
       const ch = Math.max(0.05, Math.min(1.0, player.throwCharge));
       const { launchSpd } = computeThrowParams(p, ch);
-      const camPos = getCamPos();
-      const dir = getCamForward(player.yaw, player.pitch);
+      const _tr = getAimRay(0, 40);
+      const camPos = _tr.origin;
+      const dir = _tr.dir;
       const wHit = raycastWorld(camPos, dir, 1.55);
       const safeD = Math.max(0.65, Math.min(1.32, wHit.dist - p.radius - 0.08));
 
@@ -5526,6 +5672,9 @@
       }
 
       if (player.stoneTimer > 0) player.stoneTimer = Math.max(0, player.stoneTimer - rawDt);
+      const _wCur = WEAPONS[player.weapon];
+      const _wantTps = (config.thirdPerson && !(_wCur && _wCur.isSniper && player.ads)) ? 1 : 0;
+      player.tpsLerp += (_wantTps - (player.tpsLerp || 0)) * Math.min(1, rawDt * 12);
       const hv = document.getElementById('horror-vignette');
       if (hv) {
         const darkScore = (!player.flashlight ? 0.20 : 0) + (run.blackoutTimer > 0 ? 0.18 : 0) + (player.hp < 45 ? 0.15 : 0);
@@ -5649,6 +5798,7 @@
       const prevVy = player.vel.y;
       player.vel.y -= (player.inPool && player.pos.y < -0.05 ? 14.5 : 19.5) * dt;
       player.pos.x += player.vel.x * dt; player.pos.z += player.vel.z * dt; player.pos.y += player.vel.y * dt;
+      if (player.onGround) player.moveDist += Math.hypot(player.vel.x * dt, player.vel.z * dt);
       if (player.pos.y <= groundLevel) {
         if (!player.onGround && prevVy < -3.0) {
           player.landVel -= Math.min(0.42, Math.abs(prevVy) * 0.035);
@@ -5683,12 +5833,13 @@
       const w = WEAPONS[player.weapon];
       const canAds = player.ads && !player.shieldEnemy && !player.heldProp && !player.reloading && !w.isMelee;
       player.adsLerp += ((canAds ? 1 : 0) - player.adsLerp) * Math.min(1, rawDt * 16);
-      currentFov = 76 + (w.adsFov - 76) * player.adsLerp;
+      currentFov = (config.thirdPerson && !w.isSniper) ? (76 - 10 * player.adsLerp) : (76 + (w.adsFov - 76) * player.adsLerp);
 
-      const showScope = w.isSniper && player.adsLerp > 0.75;
+      const showScope = w.isSniper && player.adsLerp > 0.75 && player.tpsLerp < 0.25;
       document.getElementById('sniper-scope').classList.toggle('hidden', !showScope);
       const chEl = document.getElementById('crosshair');
-      chEl.style.opacity = player.adsLerp > 0.6 ? '0' : '1';
+      const hideChForAds = player.tpsLerp < 0.35 && player.adsLerp > 0.6;
+      chEl.style.opacity = hideChForAds ? '0' : '1';
       chEl.classList.toggle('holding', !!player.heldProp && !player.chargingThrow);
       chEl.classList.toggle('charging', !!player.heldProp && player.chargingThrow);
 
@@ -5735,7 +5886,8 @@
           const fwd = getCamForward(player.yaw, player.pitch);
           const pullBack = player.chargingThrow ? player.throwCharge * 0.25 : 0;
           const wHit = raycastWorld(camPos, fwd, 1.48);
-          const holdDist = Math.max(0.68, Math.min(1.24 - pullBack, wHit.dist - hp.radius - 0.12));
+          const baseHold = player.tpsLerp > 0.5 ? 0.96 : 1.24;
+          const holdDist = Math.max(0.66, Math.min(baseHold - pullBack, wHit.dist - hp.radius - 0.12));
           const tx = camPos.x + fwd.x * holdDist;
           const ty = Math.max(hp.sy * 0.5 + 0.04, camPos.y + fwd.y * holdDist - 0.14 - (player.chargingThrow ? player.throwCharge * 0.08 : 0));
           const tz = camPos.z + fwd.z * holdDist;
@@ -5829,8 +5981,9 @@
 
     function updateEnemies(dt) {
       const pEye = getCamPos();
-      const camFwd = getCamForward(player.yaw, player.pitch);
-      const mVP = Mat4.multiply(Mat4.perspective(currentFov, window.innerWidth / window.innerHeight, 0.06, 160), Mat4.view(pEye, player.yaw, player.pitch, player.roll));
+      const cPose = getRenderCameraPose();
+      const camFwd = getCamForward(cPose.yaw, cPose.pitch);
+      const mVP = Mat4.multiply(Mat4.perspective(currentFov, window.innerWidth / window.innerHeight, 0.06, 160), Mat4.view(cPose.pos, cPose.yaw, cPose.pitch, cPose.roll));
 
       enemies.forEach(e => {
         if (e.heldAsShield) return;
@@ -6448,7 +6601,39 @@
     function getRenderCameraPose() {
       const fpPos = getCamPos();
       const ba = player.breachAnim;
-      if (!ba) return { pos: fpPos, yaw: player.yaw, pitch: player.pitch, roll: player.roll, blend: 0 };
+      const tps = player.tpsLerp || 0;
+      let tpCamPos = fpPos;
+
+      if (tps > 0.005) {
+        const right = new Vec3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+        const camFwd = getCamForward(player.yaw, player.pitch);
+        const shoulderBase = new Vec3(
+          player.pos.x,
+          player.pos.y + (player.sliding ? 0.94 : 1.56) + (player.inPool && player.pos.y < -0.1 ? -0.10 : 0),
+          player.pos.z
+        );
+        const shHit = raycastWorld(shoulderBase, right, 0.56);
+        const safeRight = shHit.dist < 0.56 ? Math.max(0.05, shHit.dist - 0.14) : 0.44;
+        const shoulderOrigin = new Vec3(
+          shoulderBase.x + right.x * safeRight,
+          shoulderBase.y,
+          shoulderBase.z + right.z * safeRight
+        );
+        const backDist = player.sliding ? 1.95 : (2.35 - 0.72 * player.adsLerp);
+        const backDir = new Vec3(-camFwd.x, -camFwd.y * 0.85 + 0.09, -camFwd.z).normalize();
+        const wallCheck3p = raycastWorld(shoulderOrigin, backDir, backDist + 0.34);
+        const safeBack = Math.max(0.45, Math.min(backDist, wallCheck3p.dist - 0.34));
+        const overShoulder = shoulderOrigin.clone().addScaledVector(backDir, safeBack);
+        tpCamPos = new Vec3(
+          fpPos.x + (overShoulder.x - fpPos.x) * tps,
+          fpPos.y + (overShoulder.y - fpPos.y) * tps,
+          fpPos.z + (overShoulder.z - fpPos.z) * tps
+        );
+      }
+
+      if (!ba) {
+        return { pos: tpCamPos, yaw: player.yaw, pitch: player.pitch, roll: player.roll, blend: tps };
+      }
 
       const blend = getKickCamBlend();
       const p = Math.min(1, ba.timer / ba.duration);
@@ -6465,70 +6650,177 @@
       const offDir = desiredOffset.clone().multiplyScalar(1 / offLen);
       const wallCheck = raycastWorld(chest, offDir, offLen + 0.35);
       const safeDist = Math.max(0.75, Math.min(offLen, wallCheck.dist - 0.35));
-      const tpPos = chest.clone().addScaledVector(offDir, safeDist);
+      const kickPos = chest.clone().addScaledVector(offDir, safeDist);
 
       const camPos = new Vec3(
-        fpPos.x + (tpPos.x - fpPos.x) * blend,
-        fpPos.y + (tpPos.y - fpPos.y) * blend,
-        fpPos.z + (tpPos.z - fpPos.z) * blend
+        tpCamPos.x + (kickPos.x - tpCamPos.x) * blend,
+        tpCamPos.y + (kickPos.y - tpCamPos.y) * blend,
+        tpCamPos.z + (kickPos.z - tpCamPos.z) * blend
       );
       const impactTilt = (p > 0.30 && p < 0.50) ? -0.06 * Math.sin(((p - 0.30) / 0.20) * Math.PI) : 0;
       return {
         pos: camPos,
-        yaw: ba.kickYaw + 0.20 * blend,
-        pitch: -0.08 * blend,
+        yaw: player.yaw + (ba.kickYaw + 0.20 - player.yaw) * blend,
+        pitch: player.pitch + (-0.08 - player.pitch) * blend,
         roll: impactTilt,
-        blend
+        blend: Math.max(tps, blend)
       };
     }
 
     function drawPlayerCharacter(mProj, mView) {
       const ba = player.breachAnim;
-      if (!ba) return;
-      const p = Math.min(1, ba.timer / ba.duration);
+      const tps = player.tpsLerp || 0;
+      if (!ba && tps <= 0.10) return;
 
-      // 計算踢門腿部角度與上半身後仰力道
-      let rightLegRx = 0, leftLegRx = 0.12, torsoRx = 0, lArmRx = -0.6, rArmRx = -0.7;
-      if (p < 0.16) {
-        const t = p / 0.16;
-        rightLegRx = t * 0.65; torsoRx = -0.08 * t;
-      } else if (p < 0.30) {
-        const t = (p - 0.16) / 0.14;
-        rightLegRx = 0.65 - t * 2.15; // 猛力向前踹出 (-1.50 rad)
-        torsoRx = 0.24 * t;           // 上身後仰發力
-        lArmRx = -1.1; rArmRx = -0.9;
-      } else if (p < 0.52) {
-        rightLegRx = -1.50;
-        torsoRx = 0.24;
-        lArmRx = -1.1; rArmRx = -0.9;
+      // 計算腿部、軀幹、雙臂與武器姿態（支援門踢動畫、滑鏟、走動奔跑、跳躍及持物／肉盾）
+      let rightLegRx = 0, leftLegRx = 0, torsoRx = 0, bodyDrop = 0;
+      let lArmRx = 1.15, lArmRy = -0.34, rArmRx = 1.28, rArmRy = 0.08;
+      let charYaw = player.yaw;
+
+      if (ba) {
+        const p = Math.min(1, ba.timer / ba.duration);
+        charYaw = ba.kickYaw;
+        if (p < 0.16) {
+          const t = p / 0.16;
+          rightLegRx = -t * 0.55; leftLegRx = -0.10; torsoRx = -0.06 * t;
+          lArmRx = 0.85; rArmRx = 0.95;
+        } else if (p < 0.30) {
+          const t = (p - 0.16) / 0.14;
+          rightLegRx = -0.55 + t * 2.02; // 猛力向前踹門 (+1.47 rad -> -Z)
+          torsoRx = 0.26 * t;
+          lArmRx = 0.65; rArmRx = 0.85;
+        } else if (p < 0.52) {
+          rightLegRx = 1.47; torsoRx = 0.26;
+          lArmRx = 0.65; rArmRx = 0.85;
+        } else {
+          const t = (p - 0.52) / 0.48;
+          rightLegRx = 1.47 * (1 - t);
+          torsoRx = 0.26 * (1 - t);
+          lArmRx = 0.65 + 0.50 * t; rArmRx = 0.85 + 0.43 * t;
+        }
+      } else if (player.sliding) {
+        bodyDrop = -0.52;
+        torsoRx = 0.44;
+        rightLegRx = 1.30;
+        leftLegRx = 0.82;
+        rArmRx = 1.22 + player.pitch * 0.78;
+        lArmRx = 1.10 + player.pitch * 0.72;
       } else {
-        const t = (p - 0.52) / 0.48;
-        rightLegRx = -1.50 * (1 - t);
-        torsoRx = 0.24 * (1 - t);
-        lArmRx = -1.1 * (1 - t) - 0.55 * t;
-        rArmRx = -0.9 * (1 - t) - 0.75 * t;
+        const hSpd = Math.hypot(player.vel.x, player.vel.z);
+        const moveRatio = Math.min(1, hSpd / 5.2);
+        const phase = player.moveDist * 3.2;
+        const swing = player.onGround ? Math.sin(phase) * 0.62 * moveRatio : 0.34;
+        leftLegRx = swing;
+        rightLegRx = -swing;
+        bodyDrop = (player.onGround ? Math.abs(Math.sin(phase)) * 0.032 * moveRatio : 0.04) + (player.inPool && player.pos.y < -0.1 ? -0.12 : 0);
+        const aimPitch = player.pitch * 0.85;
+        torsoRx = player.pitch * 0.14 + Math.sin(elapsedTime * 2.2) * 0.015;
+        if (player.heldProp) {
+          rArmRx = 1.15 + aimPitch; lArmRx = 1.15 + aimPitch;
+          rArmRy = 0.18; lArmRy = -0.18;
+        } else if (player.weapon === 5 || player.weapon === 6) {
+          rArmRx = 1.32 + aimPitch + player.recoilKick * 1.1 - player.knifeSlash * 0.8;
+          rArmRy = 0.06 - player.knifeSlash * 0.45;
+          lArmRx = 0.35 - swing * 0.45;
+          lArmRy = 0.0;
+        } else {
+          rArmRx = 1.30 + aimPitch + player.recoilKick * 0.85;
+          lArmRx = 1.18 + aimPitch * 0.90;
+          lArmRy = player.shieldEnemy ? 0.25 : -0.36;
+          if (player.reloading) {
+            rArmRx -= 0.32; lArmRx -= 0.28;
+          }
+        }
       }
 
-      const base = Mat4.fromYXZ(player.pos.x, player.pos.y, player.pos.z, 0, ba.kickYaw, 0);
-      const pm = (lx, ly, lz, sx, sy, sz, rx = 0) => Mat4.multiply(base, Mat4.fromYXZ(lx, ly, lz, rx, 0, 0, sx, sy, sz));
-      const vestCol = [0.18, 0.22, 0.27], pantsCol = [0.13, 0.15, 0.19], bootCol = [0.08, 0.08, 0.09], helmCol = [0.11, 0.13, 0.16];
+      const suitCol = [1, 1, 1];
+      const base = Mat4.fromYXZ(player.pos.x, player.pos.y + bodyDrop, player.pos.z, 0, charYaw, 0);
 
-      // 支撐腳 (左腿 + 戰術靴)
-      drawBox(mProj, mView, tex.white, pm(-0.14, 0.42, 0, 0.19, 0.76, 0.20, leftLegRx), pantsCol, 1, 0);
-      drawBox(mProj, mView, tex.white, pm(-0.14, 0.08, -0.04, 0.20, 0.16, 0.28, leftLegRx), bootCol, 1, 0);
+      // 左右雙腿：黃色防毒衣褲管 + 黑色防水封口 + 黑色防水橡膠靴
+      const drawHazmatLeg = (hipX, legRx) => {
+        const hipMat = Mat4.multiply(base, Mat4.fromYXZ(hipX, 0.80, 0, legRx, 0, 0));
+        drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.28, 0, 0, 0, 0, 0.195, 0.56, 0.205)), suitCol, 1, 0);
+        drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.60, 0, 0, 0, 0, 0.205, 0.16, 0.22)),  suitCol, 1, 0);
+        drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.73, -0.045, 0, 0, 0, 0.215, 0.13, 0.30)), suitCol, 1, 0);
+      };
+      drawHazmatLeg(-0.135, leftLegRx);
+      drawHazmatLeg( 0.135, rightLegRx);
 
-      // 踹門腿 (右腿繞髖關節 y=0.82 擺動)
-      const hipMat = Mat4.multiply(base, Mat4.fromYXZ(0.14, 0.82, 0, rightLegRx, 0, 0));
-      drawBox(mProj, mView, tex.white, Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.36, 0, 0, 0, 0, 0.20, 0.74, 0.21)), pantsCol, 1, 0);
-      drawBox(mProj, mView, tex.white, Mat4.multiply(hipMat, Mat4.fromYXZ(0, -0.74, -0.05, 0, 0, 0, 0.21, 0.18, 0.30)), bootCol, 1, 0);
+      // 骨盆與黑色防水腰帶
+      drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(base, Mat4.fromYXZ(0, 0.84, 0, torsoRx * 0.4, 0, 0, 0.46, 0.18, 0.27)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(base, Mat4.fromYXZ(0, 0.90, 0, torsoRx * 0.4, 0, 0, 0.48, 0.065, 0.29)), suitCol, 1, 0);
 
-      // 戰術防彈背心 + 雙臂 + 頭盔護目鏡
-      const upperMat = Mat4.multiply(base, Mat4.fromYXZ(0, 0.88, 0, torsoRx, 0, 0));
-      drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.30, 0, 0, 0, 0, 0.48, 0.62, 0.28)), vestCol, 1, 0);
-      drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ(-0.33, 0.36, -0.10, lArmRx, 0, 0, 0.17, 0.56, 0.17)), vestCol, 1, 0);
-      drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ( 0.33, 0.36, -0.10, rArmRx, 0, 0, 0.17, 0.56, 0.17)), vestCol, 1, 0);
-      drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.78, 0, 0, 0, 0, 0.34, 0.34, 0.34)), helmCol, 1, 0);
-      drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.78, -0.16, 0, 0, 0, 0.28, 0.09, 0.08)), [0.15, 0.86, 0.96], 1, 0.92);
+      // 上半身：黃色連身防毒服軀幹 + 背部空氣濾罐／噴火燃料背包
+      const upperMat = Mat4.multiply(base, Mat4.fromYXZ(0, 0.90, 0, torsoRx, 0, 0));
+      drawBox(mProj, mView, tex.hazmatSuit, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.31, 0, 0, 0, 0, 0.50, 0.60, 0.29)), suitCol, 1, 0);
+      if (player.weapon === 8) {
+        drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ(-0.10, 0.32, 0.20, 0, 0, 0, 0.15, 0.44, 0.15)), [0.85, 0.22, 0.08], 1, 0);
+        drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ( 0.10, 0.32, 0.20, 0, 0, 0, 0.15, 0.44, 0.15)), [0.85, 0.22, 0.08], 1, 0);
+      } else {
+        drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.33, 0.18, 0, 0, 0, 0.28, 0.36, 0.11)), suitCol, 1, 0);
+        drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.33, 0.22, 0, 0, 0, 0.29, 0.07, 0.04)), suitCol, 1, 0);
+      }
+
+      // 頭部：黃色防毒連帽兜 + 黑色環頭面具束帶 + 黑色防毒面具 + 雙側濾毒罐 + 護目鏡 + 頭燈
+      const headPitch = ba ? 0 : player.pitch * 0.55;
+      const headMat = Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.78, 0, headPitch, 0, 0));
+      drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(headMat, Mat4.fromYXZ(0, 0, 0.01, 0, 0, 0, 0.38, 0.37, 0.37)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.19, 0.01, 0, 0, 0, 0.35, 0.06, 0.34)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(headMat, Mat4.fromYXZ(0, -0.17, 0.01, 0, 0, 0, 0.38, 0.10, 0.34)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.025, 0.015, 0, 0, 0, 0.395, 0.052, 0.395)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.hazmatMask,   Mat4.multiply(headMat, Mat4.fromYXZ(0, -0.01, -0.18, 0, 0, 0, 0.34, 0.32, 0.04)), suitCol, 1, 0);
+      // 3D 立體黑色防毒面具護目鏡框、呼氣口與左右濾毒罐
+      drawBox(mProj, mView, tex.white,        Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.055, -0.205, 0, 0, 0, 0.27, 0.09, 0.045)), [0.09, 0.16, 0.22], 1, 0.12);
+      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(headMat, Mat4.fromYXZ(0, -0.065, -0.22, 0, 0, 0, 0.11, 0.11, 0.09)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(headMat, Mat4.fromYXZ(-0.145, -0.075, -0.195, 0, -0.35, 0, 0.09, 0.09, 0.10)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(headMat, Mat4.fromYXZ( 0.145, -0.075, -0.195, 0,  0.35, 0, 0.09, 0.09, 0.10)), suitCol, 1, 0);
+      drawBox(mProj, mView, tex.white,        Mat4.multiply(headMat, Mat4.fromYXZ(0, 0.145, -0.195, 0, 0, 0, 0.10, 0.05, 0.05)), [0.95, 0.96, 1.0], 1, player.flashlight ? 0.92 : 0.06);
+
+      // 雙臂：黃色防毒衣長袖 + 黑色防水橡膠手套
+      const drawHazmatArm = (shX, armRx, armRy) => {
+        const am = Mat4.multiply(upperMat, Mat4.fromYXZ(shX, 0.50, -0.02, armRx, armRy, 0));
+        drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(am, Mat4.fromYXZ(0, -0.19, 0, 0, 0, 0, 0.165, 0.36, 0.165)), suitCol, 1, 0);
+        drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(am, Mat4.fromYXZ(0, -0.42, 0, 0, 0, 0, 0.155, 0.16, 0.155)), suitCol, 1, 0);
+        return am;
+      };
+      drawHazmatArm(-0.33, lArmRx, lArmRy);
+      drawHazmatArm( 0.33, rArmRx, rArmRy);
+
+      // 第三人稱手中武器模型（配合視線仰俯角度與射擊火光）
+      if (!ba && !player.heldProp) {
+        const gunPitch = player.pitch * 0.88 + player.recoilKick * 0.95 - player.knifeSlash * 0.75;
+        const gunAnchor = Mat4.multiply(upperMat, Mat4.fromYXZ(0.24, 0.42, -0.34, gunPitch, -player.knifeSlash * 0.45, 0));
+        const gPart = (lx, ly, lz, sx, sy, sz, col, em = 0) => {
+          drawBox(mProj, mView, tex.white, Mat4.multiply(gunAnchor, Mat4.fromYXZ(lx, ly, lz, 0, 0, 0, sx, sy, sz)), col, 1, em);
+        };
+        const blk = [0.12, 0.14, 0.17], mtl = [0.25, 0.29, 0.34], odg = [0.24, 0.34, 0.20], brn = [0.42, 0.26, 0.14];
+        if (player.weapon === 1) {
+          gPart(0, 0, -0.10, 0.07, 0.09, 0.42, blk); gPart(0, 0.02, -0.36, 0.032, 0.032, 0.22, mtl);
+          gPart(0, 0.06, -0.10, 0.038, 0.035, 0.06, [1, 0.2, 0.2], 0.5);
+        } else if (player.weapon === 2) {
+          gPart(0, 0, -0.12, 0.07, 0.09, 0.48, mtl); gPart(0, 0.02, -0.46, 0.03, 0.03, 0.36, blk);
+        } else if (player.weapon === 3) {
+          gPart(0, 0, -0.12, 0.075, 0.09, 0.36, blk); gPart(0, 0.02, -0.42, 0.04, 0.04, 0.48, mtl);
+          gPart(0, -0.02, -0.34, 0.065, 0.055, 0.20, brn);
+        } else if (player.weapon === 4) {
+          gPart(0, 0, -0.16, 0.07, 0.09, 0.52, odg); gPart(0, 0.02, -0.60, 0.032, 0.032, 0.56, blk);
+          gPart(0, 0.07, -0.18, 0.055, 0.055, 0.28, blk);
+        } else if (player.weapon === 5) {
+          gPart(0, 0, -0.10, 0.048, 0.058, 0.26, mtl);
+        } else if (player.weapon === 6) {
+          gPart(0, 0, -0.14, 0.02, 0.05, 0.28, [0.82, 0.90, 0.96]);
+        } else if (player.weapon === 7) {
+          gPart(0, 0.02, -0.18, 0.095, 0.095, 0.88, brn); gPart(0, 0.02, -0.66, 0.13, 0.13, 0.22, odg);
+        } else if (player.weapon === 8) {
+          gPart(0, 0, -0.14, 0.085, 0.105, 0.48, blk); gPart(0, 0.02, -0.46, 0.055, 0.055, 0.38, mtl);
+          gPart(0, 0.02, -0.68, 0.065, 0.065, 0.08, [0.78, 0.56, 0.20]);
+          gPart(0, 0.05, -0.73, 0.025, 0.035, 0.025, [0.35, 0.85, 1.0], 1);
+          if (player.flameTimer > 0) gPart(0, 0.02, -0.88, 0.12, 0.12, 0.32, [1.0, 0.52, 0.08], 1);
+        }
+        if (player.muzzleFlashTimer > 0 && player.weapon !== 6 && player.weapon !== 8) {
+          gPart(0, 0.02, -0.62, 0.12, 0.12, 0.12, [1.0, 0.90, 0.42], 1);
+        }
+      }
     }
 
     function drawMob(mProj, mView, e) {
@@ -6804,16 +7096,29 @@
 
       if (player.sliding || player.kickTimer > 0) {
         if (player.sliding) {
-          drawBox(vmProj, mViewI, tex.white, Mat4.fromYXZ(-0.17, -0.45, -0.50, 0, 0, 0, 0.16, 0.16, 0.78), [0.12, 0.14, 0.18], 1, 0, 1);
-          drawBox(vmProj, mViewI, tex.white, Mat4.fromYXZ( 0.17, -0.42, -0.58, 0, 0, 0, 0.16, 0.16, 0.78), [0.12, 0.14, 0.18], 1, 0, 1);
+          // 滑鏟雙腿：黃色防毒衣褲管 + 黑色防水膠鞋
+          drawBox(vmProj, mViewI, tex.hazmatLimb,   Mat4.fromYXZ(-0.17, -0.45, -0.34, 0, 0, 0, 0.17, 0.17, 0.50), [1, 1, 1], 1, 0, 1);
+          drawBox(vmProj, mViewI, tex.hazmatRubber, Mat4.fromYXZ(-0.17, -0.45, -0.68, 0, 0, 0, 0.19, 0.21, 0.26), [1, 1, 1], 1, 0, 1);
+          drawBox(vmProj, mViewI, tex.hazmatLimb,   Mat4.fromYXZ( 0.17, -0.42, -0.42, 0, 0, 0, 0.17, 0.17, 0.50), [1, 1, 1], 1, 0, 1);
+          drawBox(vmProj, mViewI, tex.hazmatRubber, Mat4.fromYXZ( 0.17, -0.42, -0.76, 0, 0, 0, 0.19, 0.21, 0.26), [1, 1, 1], 1, 0, 1);
         } else {
           const k = Math.sin((player.kickTimer / 0.30) * Math.PI);
-          drawBox(vmProj, mViewI, tex.white, Mat4.fromYXZ(0.14, -0.52 + k * 0.28, -0.50 - k * 0.42, 0.3, 0, 0, 0.17, 0.22, 0.78), [0.10, 0.12, 0.15], 1, 0, 1);
+          drawBox(vmProj, mViewI, tex.hazmatLimb,   Mat4.fromYXZ(0.14, -0.52 + k * 0.26, -0.34 - k * 0.30, 0.3, 0, 0, 0.18, 0.21, 0.52), [1, 1, 1], 1, 0, 1);
+          drawBox(vmProj, mViewI, tex.hazmatRubber, Mat4.fromYXZ(0.14, -0.46 + k * 0.34, -0.66 - k * 0.44, 0.3, 0, 0, 0.20, 0.24, 0.26), [1, 1, 1], 1, 0, 1);
         }
       }
 
+      if (player.heldProp) {
+        // 雙手抱住紙箱／球體時：顯示黃色防毒衣袖與黑色防水手套於兩側
+        const pull = player.chargingThrow ? player.throwCharge * 0.05 : 0;
+        [-1, 1].forEach(side => {
+          drawBox(vmProj, mViewI, tex.hazmatLimb,   Mat4.fromYXZ(side * 0.28, -0.32, -0.24 + pull, 0.25, side * -0.18, 0, 0.072, 0.072, 0.24), [1, 1, 1], 1, 0, 1);
+          drawBox(vmProj, mViewI, tex.hazmatRubber, Mat4.fromYXZ(side * 0.24, -0.26, -0.39 + pull, 0.20, side * -0.12, 0, 0.068, 0.072, 0.11), [1, 1, 1], 1, 0, 1);
+        });
+        return;
+      }
+
       const w = WEAPONS[player.weapon];
-      if (player.heldProp) return;
       if (w.isSniper && player.adsLerp > 0.75) return;
 
       const hipX = player.shieldEnemy ? 0.30 : 0.22;
@@ -6822,9 +7127,9 @@
       const vz = -0.34 + 0.12 * player.adsLerp + player.recoilKick;
       const rootM = Mat4.fromYXZ(vx, vy, vz, player.recoilKick * 1.4 - player.knifeSlash * 0.9, -player.knifeSlash * 0.5, player.shieldEnemy ? -0.18 : 0);
 
-      const part = (lx, ly, lz, sx, sy, sz, col, em = 0) => {
-        const m = Mat4.multiply(rootM, Mat4.fromYXZ(lx, ly, lz, 0, 0, 0, sx, sy, sz));
-        drawBox(vmProj, mViewI, tex.white, m, col, 1, em, 1);
+      const part = (lx, ly, lz, sx, sy, sz, col, em = 0, tx = tex.white, rx = 0, ry = 0, rz = 0) => {
+        const m = Mat4.multiply(rootM, Mat4.fromYXZ(lx, ly, lz, rx, ry, rz, sx, sy, sz));
+        drawBox(vmProj, mViewI, tx, m, col, 1, em, 1);
       };
 
       const blk = [0.12, 0.14, 0.17], mtl = [0.24, 0.28, 0.32], odg = [0.25, 0.34, 0.21], brn = [0.42, 0.26, 0.14];
@@ -6862,6 +7167,19 @@
           part(0, 0.02, -0.66, j, j, 0.26, [1.0, 0.82, 0.25], 1);
           part(0, 0.02, -0.82, j * 1.35, j * 1.35, 0.28, [1.0, 0.42, 0.06], 1);
         }
+      }
+
+      // 主角第一身右手與雙手：黃色防毒衣袖 + 黑色防水橡膠手套
+      const rHandZ = player.weapon === 5 ? 0.065 : (player.weapon === 6 ? 0.0 : 0.02);
+      const rHandY = player.weapon === 5 ? -0.072 : (player.weapon === 6 ? -0.015 : -0.068);
+      part(0.012, rHandY, rHandZ, 0.056, 0.072, 0.078, [1, 1, 1], 0, tex.hazmatRubber);
+      part(0.055, rHandY - 0.032, rHandZ + 0.135, 0.068, 0.068, 0.22, [1, 1, 1], 0, tex.hazmatLimb, -0.22, -0.24, 0);
+
+      if (!player.shieldEnemy && !player.reloading && player.weapon !== 5 && player.weapon !== 6) {
+        const lHandZ = player.weapon === 7 ? -0.22 : (player.weapon === 8 ? -0.28 : -0.21);
+        const lHandY = player.weapon === 7 ? -0.038 : -0.046;
+        part(-0.016, lHandY, lHandZ, 0.056, 0.062, 0.082, [1, 1, 1], 0, tex.hazmatRubber);
+        part(-0.088, lHandY - 0.055, lHandZ + 0.145, 0.066, 0.066, 0.24, [1, 1, 1], 0, tex.hazmatLimb, -0.28, 0.36, 0);
       }
 
       if (player.muzzleFlashTimer > 0) {
@@ -7680,6 +7998,20 @@
       if (vhsBtn) vhsBtn.textContent = config.vhsOverlay !== false ? 'VHS 錄影機濾鏡：開啟' : 'VHS 錄影機濾鏡：關閉';
       const vhsEl = document.getElementById('vhs-overlay');
       if (vhsEl) vhsEl.classList.toggle('hidden', config.vhsOverlay === false);
+      const isTP = !!config.thirdPerson;
+      const camBtn = document.getElementById('btn-cam-mode');
+      if (camBtn) {
+        camBtn.textContent = isTP ? '視角：第三人稱 (3P)' : '視角：第一人稱 (1P)';
+        camBtn.style.borderColor = isTP ? 'rgba(250,204,21,0.75)' : '';
+        camBtn.style.color = isTP ? '#fde047' : '';
+      }
+      const hudCam = document.getElementById('btn-hud-cam');
+      if (hudCam) {
+        hudCam.textContent = isTP ? '視角 3P' : '視角 1P';
+        hudCam.classList.toggle('tps-on', isTP);
+      }
+      const lblCam = document.getElementById('lbl-ctrl-cam');
+      if (lblCam) lblCam.textContent = isTP ? '3P視角' : '1P視角';
     }
 
     function resumeGame() {
@@ -7705,6 +8037,19 @@
       sfx.init();
       sfx.nextTrack();
       syncSettingsUI();
+    }
+
+    function toggleCameraView() {
+      config.thirdPerson = !config.thirdPerson;
+      saveConfig();
+      syncSettingsUI();
+      updateHUD();
+      if (gameStarted && !isPaused) {
+        showKillRewardBanner(
+          config.thirdPerson ? '📷 已切換至第三人稱視角 (3P)' : '👁️ 已切換至第一人稱視角 (1P)',
+          config.thirdPerson ? '黃色防毒衣 × 防毒面具 × 黑防水手套/膠鞋' : '按 [V] 隨時切回第三人稱'
+        );
+      }
     }
 
     function setupAllEvents() {
@@ -7822,6 +8167,7 @@
       tap('ctrl-shield', () => { if (player.shieldEnemy) executeShield(); else grabShield(findGrabTarget()); });
       tap('ctrl-kick', () => { if (!tryInteractLandmark()) doKickOrBreach(); });
       tap('ctrl-grab', togglePickupOrDrop);
+      tap('ctrl-cam', toggleCameraView);
       document.querySelectorAll('.w-sw-btn').forEach(b => {
         b.addEventListener('touchstart', e => { if (isEditingLayout || isPaused) return; e.preventDefault(); switchWeapon(parseInt(b.dataset.wslot, 10)); }, { passive: false });
         b.addEventListener('click', () => { if (!isEditingLayout && !isPaused) switchWeapon(parseInt(b.dataset.wslot, 10)); });
@@ -7832,7 +8178,7 @@
         config.difficulty = b.dataset.diff; saveConfig(); syncSettingsUI();
         if (config.difficulty === 'army' && prev !== 'army') sfx.resetAnthem();
       }));
-      document.getElementById('btn-start-game').addEventListener('click', () => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); if (!gameStarted) { gameStarted = true; player.armor = getDiff().armorStart; spawnWave(1); } resumeGame(); });
+      document.getElementById('btn-start-game').addEventListener('click', () => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); if (!gameStarted) { gameStarted = true; player.armor = getDiff().armorStart; player.tpsLerp = config.thirdPerson ? 1 : 0; spawnWave(1); } resumeGame(); });
       document.getElementById('btn-start-gear').addEventListener('click', openSettings);
       document.getElementById('btn-start-editor').addEventListener('click', openLayoutEditor);
       document.getElementById('btn-hud-gear').addEventListener('click', openSettings);
@@ -7840,11 +8186,12 @@
       document.getElementById('btn-hud-bgm').addEventListener('click', toggleBGM);
       document.getElementById('btn-next-bgm-track').addEventListener('click', nextBGMTrack);
       document.getElementById('btn-hud-flash').addEventListener('click', () => { player.flashlight = !player.flashlight; updateHUD(); });
+      document.getElementById('btn-hud-cam').addEventListener('click', toggleCameraView);
       document.getElementById('btn-close-armory').addEventListener('click', resumeGame);
       document.getElementById('btn-close-settings').addEventListener('click', () => { if (gameStarted) resumeGame(); else { document.getElementById('settings-modal').classList.add('hidden'); document.getElementById('start-overlay').classList.remove('hidden'); } });
       document.getElementById('btn-open-editor').addEventListener('click', openLayoutEditor);
-      document.getElementById('btn-reset-arena').addEventListener('click', () => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); gameStarted = true; run.kills = 0; run.streak = 0; run.credits = 350; player.hp = 100; player.armor = getDiff().armorStart; player.alive = true; player.activeSlide = null; player.stoneTimer = 0; player.pos.set(0, 0, 2); spawnWave(1); resumeGame(); });
-      document.getElementById('btn-next-wave').addEventListener('click', e => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); player.hp = 100; player.alive = true; player.activeSlide = null; player.stoneTimer = 0; player.pos.set(0, 0, 2); spawnWave(parseInt(e.target.dataset.next || '1', 10)); resumeGame(); });
+      document.getElementById('btn-reset-arena').addEventListener('click', () => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); gameStarted = true; run.kills = 0; run.streak = 0; run.credits = 350; player.hp = 100; player.armor = getDiff().armorStart; player.alive = true; player.activeSlide = null; player.stoneTimer = 0; player.tpsLerp = config.thirdPerson ? 1 : 0; player.pos.set(0, 0, 2); spawnWave(1); resumeGame(); });
+      document.getElementById('btn-next-wave').addEventListener('click', e => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); player.hp = 100; player.alive = true; player.activeSlide = null; player.stoneTimer = 0; player.tpsLerp = config.thirdPerson ? 1 : 0; player.pos.set(0, 0, 2); spawnWave(parseInt(e.target.dataset.next || '1', 10)); resumeGame(); });
 
       document.querySelectorAll('.armory-buy').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -7876,6 +8223,7 @@
       document.getElementById('btn-ads-mode').addEventListener('click', () => { config.adsToggle = !config.adsToggle; saveConfig(); syncSettingsUI(); });
       document.getElementById('btn-scare-mode').addEventListener('click', () => { config.scareIntensity = config.scareIntensity === 'normal' ? 'soft' : 'normal'; saveConfig(); syncSettingsUI(); });
       document.getElementById('btn-vhs-mode').addEventListener('click', () => { config.vhsOverlay = config.vhsOverlay === false; saveConfig(); syncSettingsUI(); });
+      document.getElementById('btn-cam-mode').addEventListener('click', toggleCameraView);
 
       document.addEventListener('pointerlockchange', () => {
         isLocked = (document.pointerLockElement === canvas);
@@ -7921,6 +8269,7 @@
         }
         if (noMod && (e.code === 'KeyM' || kLow === 'm') && gameStarted) { toggleBGM(); return; }
         if (noMod && (e.code === 'KeyN' || kLow === 'n')) { nextBGMTrack(); return; }
+        if (noMod && (e.code === 'KeyV' || kLow === 'v')) { toggleCameraView(); return; }
         if (isPaused) return;
         if (e.code.startsWith('Digit')) { const n = parseInt(e.code.slice(5), 10); if (n >= 1 && n <= 8) switchWeapon(n); }
         else if (e.code === 'KeyR') startReload();
