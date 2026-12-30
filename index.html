@@ -3398,6 +3398,77 @@
       return { buf, count: arr.length / 8 };
     }
 
+    function createUnitCylinderBuffer(gl, segs = 14) {
+      const arr = [];
+      const pushOut = (a, b, c) => {
+        const abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z;
+        const acx = c.x - a.x, acy = c.y - a.y, acz = c.z - a.z;
+        const cx = aby * acz - abz * acy, cy = abz * acx - abx * acz, cz = abx * acy - aby * acx;
+        const mx = a.x + b.x + c.x, my = a.y + b.y + c.y, mz = a.z + b.z + c.z;
+        if (cx * mx + cy * my + cz * mz < 0) { const tmp = b; b = c; c = tmp; }
+        arr.push(
+          a.x, a.y, a.z, a.nx, a.ny, a.nz, a.u, a.v,
+          b.x, b.y, b.z, b.nx, b.ny, b.nz, b.u, b.v,
+          c.x, c.y, c.z, c.nx, c.ny, c.nz, c.u, c.v
+        );
+      };
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const u0 = i / segs, u1 = (i + 1) / segs;
+        const f0 = { x: c0 * 0.5, y: s0 * 0.5, z: -0.5, nx: c0, ny: s0, nz: 0, u: u0, v: 0 };
+        const f1 = { x: c1 * 0.5, y: s1 * 0.5, z: -0.5, nx: c1, ny: s1, nz: 0, u: u1, v: 0 };
+        const b0 = { x: c0 * 0.5, y: s0 * 0.5, z:  0.5, nx: c0, ny: s0, nz: 0, u: u0, v: 1 };
+        const b1 = { x: c1 * 0.5, y: s1 * 0.5, z:  0.5, nx: c1, ny: s1, nz: 0, u: u1, v: 1 };
+        pushOut(b0, f1, b1);
+        pushOut(b0, f0, f1);
+        pushOut({ x: 0, y: 0, z:  0.5, nx: 0, ny: 0, nz:  1, u: 0.5, v: 0.5 }, { x: b0.x, y: b0.y, z:  0.5, nx: 0, ny: 0, nz:  1, u: 0.5 + c0 * 0.5, v: 0.5 + s0 * 0.5 }, { x: b1.x, y: b1.y, z:  0.5, nx: 0, ny: 0, nz:  1, u: 0.5 + c1 * 0.5, v: 0.5 + s1 * 0.5 });
+        pushOut({ x: 0, y: 0, z: -0.5, nx: 0, ny: 0, nz: -1, u: 0.5, v: 0.5 }, { x: f1.x, y: f1.y, z: -0.5, nx: 0, ny: 0, nz: -1, u: 0.5 + c1 * 0.5, v: 0.5 + s1 * 0.5 }, { x: f0.x, y: f0.y, z: -0.5, nx: 0, ny: 0, nz: -1, u: 0.5 + c0 * 0.5, v: 0.5 + s0 * 0.5 });
+      }
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+      return { buf, count: arr.length / 8 };
+    }
+
+    function createUnitConeBuffer(gl, segs = 12) {
+      // 朝 -Z 收窄尖端之錐體 (z = +0.5 半徑 0.5，z = -0.5 半徑 0.03)
+      const arr = [];
+      const rTip = 0.03;
+      const pushOut = (a, b, c) => {
+        const abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z;
+        const acx = c.x - a.x, acy = c.y - a.y, acz = c.z - a.z;
+        const cx = aby * acz - abz * acy, cy = abz * acx - abx * acz, cz = abx * acy - aby * acx;
+        const mx = a.x + b.x + c.x, my = a.y + b.y + c.y, mz = a.z + b.z + c.z;
+        if (cx * mx + cy * my + cz * mz < 0) { const tmp = b; b = c; c = tmp; }
+        arr.push(
+          a.x, a.y, a.z, a.nx, a.ny, a.nz, a.u, a.v,
+          b.x, b.y, b.z, b.nx, b.ny, b.nz, b.u, b.v,
+          c.x, c.y, c.z, c.nx, c.ny, c.nz, c.u, c.v
+        );
+      };
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const nzSlope = -0.42;
+        const b0 = { x: c0 * 0.5,  y: s0 * 0.5,  z:  0.5, nx: c0 * 0.9, ny: s0 * 0.9, nz: nzSlope, u: i / segs, v: 1 };
+        const b1 = { x: c1 * 0.5,  y: s1 * 0.5,  z:  0.5, nx: c1 * 0.9, ny: s1 * 0.9, nz: nzSlope, u: (i + 1) / segs, v: 1 };
+        const f0 = { x: c0 * rTip, y: s0 * rTip, z: -0.5, nx: c0 * 0.9, ny: s0 * 0.9, nz: nzSlope, u: i / segs, v: 0 };
+        const f1 = { x: c1 * rTip, y: s1 * rTip, z: -0.5, nx: c1 * 0.9, ny: s1 * 0.9, nz: nzSlope, u: (i + 1) / segs, v: 0 };
+        pushOut(b0, b1, f1);
+        pushOut(b0, f1, f0);
+        pushOut({ x: 0, y: 0, z:  0.5, nx: 0, ny: 0, nz:  1, u: 0.5, v: 0.5 }, { x: b0.x, y: b0.y, z:  0.5, nx: 0, ny: 0, nz:  1, u: 1, v: 0 }, { x: b1.x, y: b1.y, z:  0.5, nx: 0, ny: 0, nz:  1, u: 0, v: 1 });
+        pushOut({ x: 0, y: 0, z: -0.5, nx: 0, ny: 0, nz: -1, u: 0.5, v: 0.5 }, { x: f1.x, y: f1.y, z: -0.5, nx: 0, ny: 0, nz: -1, u: 1, v: 0 }, { x: f0.x, y: f0.y, z: -0.5, nx: 0, ny: 0, nz: -1, u: 0, v: 1 });
+      }
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+      return { buf, count: arr.length / 8 };
+    }
+
     function pushWaterGrid(arr, x0, z0, x1, z1, nx, nz, y, tile = 3.0) {
       const dx = (x1 - x0) / nx, dz = (z1 - z0) / nz, t = 1 / tile;
       for (let iz = 0; iz < nz; iz++) {
@@ -3668,6 +3739,7 @@
 
       return {
         gl, prog, loc, unitBox: createUnitBoxBuffer(gl), unitSphere: createUnitSphereBuffer(gl),
+        unitCylZ: createUnitCylinderBuffer(gl, 14), unitConeZ: createUnitConeBuffer(gl, 14),
         lProg, lPos: gl.getAttribLocation(lProg, 'aPos'),
         lProj: gl.getUniformLocation(lProg, 'uProj'),
         lView: gl.getUniformLocation(lProg, 'uView'),
@@ -4079,6 +4151,45 @@
         ctx.fillStyle = 'rgba(15,23,42,0.82)'; ctx.fillRect(10, 106, s - 20, 15);
         ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
         ctx.fillText('LEVEL 94 // MOTION', s / 2, 117);
+      });
+      // 真實槍械材質貼圖（發藍拉絲鋼鐵與皮卡汀尼導軌齒紋／戰術防滑聚合體／核桃木與電木／狙擊鏡多層鍍膜）
+      tex.gunMetal = makeTex(gl, 64, (ctx, s) => {
+        ctx.fillStyle = '#3c424c'; ctx.fillRect(0, 0, s, s);
+        for (let y = 0; y < s; y += 2) {
+          ctx.fillStyle = (y % 4 === 0) ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.16)';
+          ctx.fillRect(0, y, s, 1);
+        }
+        // 皮卡汀尼凹槽刻度條紋 (Y 上半帶紋理)
+        for (let x = 2; x < s; x += 6) {
+          ctx.fillStyle = 'rgba(0,0,0,0.34)'; ctx.fillRect(x, 0, 2, 14);
+          ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fillRect(x + 2, 0, 1, 14);
+        }
+      });
+      tex.gunPolymer = makeTex(gl, 64, (ctx, s) => {
+        ctx.fillStyle = '#252930'; ctx.fillRect(0, 0, s, s);
+        for (let y = 0; y < s; y += 4) {
+          for (let x = (y % 8 === 0 ? 0 : 2); x < s; x += 4) {
+            ctx.fillStyle = ((x + y) % 8 === 0) ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.28)';
+            ctx.fillRect(x, y, 2, 2);
+          }
+        }
+      });
+      tex.gunWoodBakelite = makeTex(gl, 64, (ctx, s) => {
+        ctx.fillStyle = '#7c431f'; ctx.fillRect(0, 0, s, s);
+        for (let y = 0; y < s; y += 3) {
+          ctx.fillStyle = (y % 6 === 0) ? 'rgba(42,18,6,0.32)' : 'rgba(195,120,62,0.18)';
+          ctx.fillRect(0, y, s, 2);
+        }
+        for (let x = 6; x < s; x += 10) {
+          ctx.fillStyle = 'rgba(30,12,4,0.22)'; ctx.fillRect(x, 0, 2, s);
+        }
+      });
+      tex.sniperScopeGlass = makeTex(gl, 64, (ctx, s) => {
+        const g = ctx.createRadialGradient(s * 0.38, s * 0.35, 3, s * 0.5, s * 0.5, s * 0.5);
+        g.addColorStop(0, '#6ee7b7'); g.addColorStop(0.35, '#0f766e'); g.addColorStop(0.8, '#0f172a'); g.addColorStop(1, '#020617');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath(); ctx.arc(s * 0.34, s * 0.32, 6, 0, Math.PI * 2); ctx.fill();
       });
 
       // -------- MINECRAFT PIXEL ART FACES & BODIES (64x64 NEAREST) --------
@@ -7915,9 +8026,9 @@
       gl.drawArrays(gl.TRIANGLES, 0, unitBox.count);
     }
 
-    function drawSphere(mProj, mView, texture, modelMat, tint = [1, 1, 1], alpha = 1, em = 0) {
-      const { gl, loc, unitSphere, unitBox } = gfx;
-      bindBox(gl, unitSphere);
+    function drawMesh(bufObj, mProj, mView, texture, modelMat, tint = [1, 1, 1], alpha = 1, em = 0, isVm = 0) {
+      const { gl, loc, unitBox } = gfx;
+      bindBox(gl, bufObj);
       gl.uniformMatrix4fv(loc.uProj, false, mProj);
       gl.uniformMatrix4fv(loc.uView, false, mView);
       gl.uniformMatrix4fv(loc.uModel, false, modelMat);
@@ -7926,9 +8037,260 @@
       gl.uniform1f(loc.uAlpha, alpha);
       gl.uniform1f(loc.uEmissive, em);
       gl.uniform1f(loc.uIsWater, 0);
-      gl.uniform1f(loc.uIsViewmodel, 0);
-      gl.drawArrays(gl.TRIANGLES, 0, unitSphere.count);
+      gl.uniform1f(loc.uIsViewmodel, isVm);
+      gl.drawArrays(gl.TRIANGLES, 0, bufObj.count);
       bindBox(gl, unitBox);
+    }
+
+    function drawSphere(mProj, mView, texture, modelMat, tint = [1, 1, 1], alpha = 1, em = 0, isVm = 0) {
+      drawMesh(gfx.unitSphere, mProj, mView, texture, modelMat, tint, alpha, em, isVm);
+    }
+    function drawCyl(mProj, mView, texture, modelMat, tint = [1, 1, 1], alpha = 1, em = 0, isVm = 0) {
+      drawMesh(gfx.unitCylZ, mProj, mView, texture, modelMat, tint, alpha, em, isVm);
+    }
+    function drawCone(mProj, mView, texture, modelMat, tint = [1, 1, 1], alpha = 1, em = 0, isVm = 0) {
+      drawMesh(gfx.unitConeZ, mProj, mView, texture, modelMat, tint, alpha, em, isVm);
+    }
+
+    // 高度擬真模組化槍械建構器（同時服務第一人稱 Viewmodel、第三人稱主角及美軍單位）
+    function drawModularWeapon(mProj, mView, weaponId, rootM, opts = {}, isVm = 0) {
+      const box = (lx, ly, lz, sx, sy, sz, col, em = 0, tx = tex.white, rx = 0, ry = 0, rz = 0) => {
+        drawBox(mProj, mView, tx, Mat4.multiply(rootM, Mat4.fromYXZ(lx, ly, lz, rx, ry, rz, sx, sy, sz)), col, 1, em, isVm);
+      };
+      const cyl = (lx, ly, lz, sx, sy, sz, col, em = 0, tx = tex.white, rx = 0, ry = 0, rz = 0) => {
+        drawCyl(mProj, mView, tx, Mat4.multiply(rootM, Mat4.fromYXZ(lx, ly, lz, rx, ry, rz, sx, sy, sz)), col, 1, em, isVm);
+      };
+      const cone = (lx, ly, lz, sx, sy, sz, col, em = 0, tx = tex.white, rx = 0, ry = 0, rz = 0) => {
+        drawCone(mProj, mView, tx, Mat4.multiply(rootM, Mat4.fromYXZ(lx, ly, lz, rx, ry, rz, sx, sy, sz)), col, 1, em, isVm);
+      };
+      const sph = (lx, ly, lz, sx, sy, sz, col, em = 0, tx = tex.white) => {
+        drawSphere(mProj, mView, tx, Mat4.multiply(rootM, Mat4.fromYXZ(lx, ly, lz, 0, 0, 0, sx, sy, sz)), col, 1, em, isVm);
+      };
+
+      const blk = [0.22, 0.24, 0.28], dark = [0.11, 0.12, 0.15], steel = [0.78, 0.82, 0.88];
+      const sil = [0.74, 0.78, 0.84], odg = [0.46, 0.64, 0.40], wood = [0.94, 0.88, 0.80];
+      const brass = [0.85, 0.66, 0.24];
+      const rec = opts.recoilKick || 0;
+
+      if (weaponId === 1) {
+        // [1] HK MP7A1 PDW：單體聚合體機匣 + 雙側及頂部導軌 + 全息鏡罩 + 摺疊垂直握把 + 雙條伸縮拖 + 40發斜插彈匣
+        box(0, 0.006, -0.04, 0.046, 0.068, 0.34, [0.46, 0.48, 0.54], 0, tex.gunPolymer); // 主機匣
+        box(0, 0.036, -0.05, 0.038, 0.022, 0.33, dark); // 上機匣脊背
+        box(0, 0.012, -0.225, 0.042, 0.052, 0.048, [0.42, 0.44, 0.48], 0, tex.gunPolymer, 0.22); // HK 斜面前護手罩
+        box(0, 0.049, -0.04, 0.026, 0.010, 0.34, steel, 0, tex.gunMetal); // 頂部皮卡汀尼 M1913 導軌
+        box(-0.026, 0.014, -0.13, 0.008, 0.018, 0.14, steel, 0, tex.gunMetal); // 左側戰術導軌
+        box( 0.026, 0.014, -0.13, 0.008, 0.018, 0.14, steel, 0, tex.gunMetal); // 右側戰術導軌
+        box( 0.024, 0.020, -0.04, 0.004, 0.016, 0.048, sil); // 拋殼口銀色槍機面
+        box(0, 0.042, 0.135, 0.036, 0.012, 0.020, dark); // 後拉 T 型拉機柄
+        cyl(0, 0.014, -0.28, 0.018, 0.018, 0.13, steel, 0, tex.gunMetal); // 圓形外露精鋼槍管
+        cyl(0, 0.014, -0.355, 0.024, 0.024, 0.044, dark); // 4齒 HK 消焰器
+        // 摺疊準星照門 + EOTech 552 全息紅點鏡 (對準視線 ly=0.072)
+        box(-0.018, 0.068, -0.01, 0.007, 0.036, 0.056, dark);
+        box( 0.018, 0.068, -0.01, 0.007, 0.036, 0.056, dark);
+        box(0, 0.086, -0.01, 0.044, 0.008, 0.056, dark);
+        box(0, 0.054, -0.045, 0.028, 0.016, 0.065, [0.40, 0.42, 0.46], 0, tex.gunMetal); // 全息電池倉
+        box(0, 0.070, -0.01, 0.005, 0.005, 0.005, [1.0, 0.16, 0.16], 1.0); // 紅點光標
+        box(0, 0.058, -0.195, 0.018, 0.018, 0.018, dark); // 前折疊準星護耳
+        // 前摺疊垂直握把 + 扳機護圈 + 手槍握把 + 40發貫穿彈匣
+        cyl(0, -0.056, -0.16, 0.025, 0.026, 0.082, [0.42, 0.45, 0.50], 0, tex.gunPolymer, Math.PI / 2 + 0.14);
+        box(0, -0.034, -0.035, 0.012, 0.034, 0.054, dark); // 前延伸扳機護圈
+        box(0, -0.060,  0.024, 0.032, 0.102, 0.044, [0.44, 0.46, 0.52], 0, tex.gunPolymer, 0.24); // MP7 握把
+        box(0, -0.128,  0.048, 0.023, 0.106, 0.034, dark, 0, tex.white, 0.24); // 下伸 40發長彈匣
+        box(0, -0.180,  0.061, 0.028, 0.012, 0.038, steel, 0, tex.gunMetal, 0.24); // 彈匣底板
+        // 雙側鋼絲伸縮托導桿 + 後托橡膠底墊
+        cyl(-0.025, 0.008, 0.165, 0.008, 0.008, 0.18, sil);
+        cyl( 0.025, 0.008, 0.165, 0.008, 0.008, 0.18, sil);
+        box(0, -0.004, 0.255, 0.052, 0.088, 0.022, dark);
+      } else if (weaponId === 2) {
+        // [2] M4A1 SOPMOD / AR-15 卡賓槍：圓形緩衝管+伸縮托 + 上下機匣/拋殼口/輔助推柄 + 弧形彈匣 + 魚骨四面導軌 + A2三角準星 + 鳥籠消焰器
+        box(0,  0.020, -0.005, 0.042, 0.048, 0.21, steel, 0, tex.gunMetal); // 上機匣
+        box(0, -0.020, -0.022, 0.038, 0.042, 0.185, dark); // 下機匣與彈匣井
+        box( 0.022, 0.022, -0.018, 0.004, 0.019, 0.066, sil); // 拋殼窗銀色槍機
+        box( 0.025, 0.019,  0.036, 0.012, 0.016, 0.020, dark); // 彈殼偏轉凸起
+        cyl( 0.025, 0.016,  0.062, 0.014, 0.014, 0.026, steel, 0, tex.gunMetal, 0, 0.45); // 前輔助推柄
+        box(0, 0.041, 0.102, 0.036, 0.010, 0.020, steel); // T型拉機柄
+        // 緩衝管 (Buffer Tube) + 伸縮斜托 (Crane/Waffle Stock)
+        cyl(0, 0.016, 0.205, 0.032, 0.032, 0.22, steel, 0, tex.gunMetal);
+        box(0, -0.012, 0.268, 0.042, 0.098, 0.145, [0.42, 0.44, 0.48], 0, tex.gunPolymer, 0.08);
+        box(0, -0.016, 0.340, 0.044, 0.108, 0.016, dark); // 橡膠托底墊
+        // A2 傾斜手槍握把 + 扳機護圈 + 雙節弧形 30發 STANAG 鋼彈匣
+        box(0, -0.068, 0.052, 0.030, 0.098, 0.042, [0.42, 0.44, 0.48], 0, tex.gunPolymer, 0.34);
+        box(0, -0.046, -0.002, 0.012, 0.007, 0.054, dark); // 扳機護圈底桿
+        box(0, -0.032,  0.004, 0.006, 0.022, 0.008, sil, 0, tex.white, 0.2); // 扳機
+        box(0, -0.074, -0.068, 0.024, 0.078, 0.060, steel, 0, tex.gunMetal, 0.03); // 彈匣直段
+        box(0, -0.136, -0.080, 0.024, 0.076, 0.060, steel, 0, tex.gunMetal, -0.24); // 彈匣彎曲下段
+        // Delta 星形環 + RIS 戰術四面魚骨護木 + KAC 垂直握把 + PEQ 雷射箱
+        cyl(0, 0.018, -0.116, 0.046, 0.046, 0.022, dark);
+        cyl(0, 0.018, -0.215, 0.042, 0.042, 0.185, dark, 0, tex.gunMetal); // 圓形護木內筒
+        box(0, 0.043, -0.215, 0.024, 0.010, 0.182, steel, 0, tex.gunMetal); // 頂部魚骨
+        box(0, -0.007, -0.215, 0.024, 0.010, 0.182, steel, 0, tex.gunMetal); // 底部魚骨
+        box(-0.025, 0.018, -0.215, 0.008, 0.022, 0.182, steel, 0, tex.gunMetal); // 左護片導軌
+        box( 0.025, 0.018, -0.215, 0.008, 0.022, 0.182, steel, 0, tex.gunMetal); // 右護片導軌
+        cyl(0, -0.056, -0.215, 0.026, 0.026, 0.088, [0.42, 0.44, 0.48], 0, tex.gunPolymer, Math.PI / 2); // KAC 垂直握把
+        if (!opts.isAR15) box(0.032, 0.022, -0.265, 0.018, 0.020, 0.056, [0.58, 0.50, 0.36]); // PEQ-15 沙色雷射指示器
+        // A2 經典三角形準星塔 (Front Sight Base) + 階梯槍管 + 鳥籠消焰器
+        box(0, 0.042, -0.340, 0.014, 0.058, 0.022, dark); // 後導氣立柱
+        box(0, 0.038, -0.360, 0.014, 0.050, 0.018, dark, 0, tex.white, 0.32); // 前斜撐邊
+        box(0, 0.068, -0.346, 0.020, 0.018, 0.016, dark); // 準星護翼
+        cyl(0, 0.018, -0.385, 0.020, 0.020, 0.34, dark); // M4 槍管
+        cyl(0, 0.018, -0.562, 0.025, 0.025, 0.046, steel, 0, tex.gunMetal); // A2 鳥籠消焰器
+        // 頂部光學瞄具（玩家/M4A1 配紅點瞄具；AR15 配經典 M16 提把）
+        if (opts.isAR15) {
+          box(0, 0.056,  0.068, 0.024, 0.028, 0.032, dark); // 後照門座
+          box(0, 0.056, -0.075, 0.022, 0.028, 0.024, dark); // 前支架
+          box(0, 0.068, -0.003, 0.022, 0.012, 0.165, dark); // M16 經典提把橫梁
+        } else {
+          box(0, 0.049, -0.010, 0.024, 0.014, 0.056, dark); // 瞄具增高座
+          cyl(0, 0.068, -0.010, 0.036, 0.036, 0.125, dark, 0, tex.gunMetal); // CompM2/ACOG 主鏡筒
+          cyl(0, 0.068, -0.072, 0.040, 0.040, 0.016, [0.40, 0.42, 0.46]); // 前物鏡環
+          box(0, 0.068, -0.012, 0.005, 0.005, 0.005, [1.0, 0.16, 0.16], 1.0); // 紅點光標
+          box(0, 0.056,  0.076, 0.024, 0.020, 0.016, dark); // 後摺疊機械照門
+        }
+      } else if (weaponId === 3) {
+        // [3] Mossberg 590 Cruiser 12G 霰彈槍：鋼製圓頂機匣+右側拋殼/左側紅殼彈架 + Cruiser無托斜握把 + 上槍管散熱孔罩 + 下彈倉管 + 連動護木pump
+        box(0, 0.010,  0.005, 0.046, 0.068, 0.23, steel, 0, tex.gunMetal); // 方形厚機匣
+        cyl(0, 0.040,  0.005, 0.044, 0.022, 0.23, steel, 0, tex.gunMetal); // 圓弧頂脊
+        box( 0.024, 0.018, -0.015, 0.004, 0.022, 0.068, sil); // 拋殼口亮鋼槍機
+        box(0, 0.016, -0.020, 0.008, 0.012, 0.026, brass); // 黃銅 12G 彈底片反光
+        // 左側機匣配彈架 (4 發紅色 12G 霰彈 + 銅底座)
+        box(-0.026, 0.008, -0.015, 0.006, 0.036, 0.11, dark);
+        for (let si = 0; si < 4; si++) {
+          const sz = -0.052 + si * 0.025;
+          cyl(-0.033, 0.014, sz, 0.015, 0.015, 0.036, [0.85, 0.16, 0.14], 0, tex.white, Math.PI / 2);
+          cyl(-0.033, -0.004, sz, 0.016, 0.016, 0.010, brass, 0, tex.white, Math.PI / 2);
+        }
+        // Cruiser 無後托大角度手槍握把 + 扳機護圈 + 後鬼環照門
+        box(0, -0.046, 0.135, 0.036, 0.095, 0.048, [0.42, 0.44, 0.48], 0, tex.gunPolymer, 0.58);
+        sph(0, -0.088, 0.162, 0.036, 0.024, 0.038, dark);
+        box(0, -0.036, 0.035, 0.012, 0.030, 0.052, dark); // 扳機護圈
+        box(0,  0.058, 0.068, 0.024, 0.018, 0.024, dark); // 後鬼環照門座
+        // 18.5" 重型上槍管 + 散熱罩 + 5+1 下置彈倉管 + 緊箍環 + 白點準星珠
+        cyl(0,  0.026, -0.355, 0.026, 0.026, 0.49, dark); // 上主槍管
+        cyl(0,  0.027, -0.255, 0.035, 0.035, 0.27, steel, 0, tex.gunMetal); // 圓形帶孔隔熱護罩
+        cyl(0, -0.010, -0.325, 0.024, 0.024, 0.43, steel, 0, tex.gunMetal); // 下方管狀彈倉
+        cyl(0, -0.010, -0.548, 0.028, 0.028, 0.026, dark); // 滾花前彈倉螺帽
+        box(0,  0.008, -0.505, 0.026, 0.052, 0.016, dark); // 上下管固定環夾
+        sph(0,  0.043, -0.578, 0.010, 0.010, 0.010, [0.98, 0.98, 1.0], 0.35); // 白點準星珠
+        // 滑動泵動護木 (Pump Action Forend — 開火回座時明顯後拉復位！)
+        const pumpBack = Math.sin(Math.min(1, rec * 7.2) * Math.PI) * 0.095;
+        cyl(0, -0.012, -0.28 + pumpBack, 0.048, 0.046, 0.175, wood, 0, tex.gunWoodBakelite);
+        box(-0.020, 0.005, -0.15 + pumpBack * 0.6, 0.005, 0.008, 0.14, sil); // 雙側連動連桿
+        box( 0.020, 0.005, -0.15 + pumpBack * 0.6, 0.005, 0.008, 0.14, sil);
+      } else if (weaponId === 4) {
+        // [4] Accuracy International AWP / L96A1：經典 OD 綠拇指孔聚合物骨架托 + 雙腳架 + 圓筒槍機/大球拉柄 + 粗浮動槍管 + 多室制退器 + PMII 長瞄準鏡
+        // 1. 經典 AI L96 拇指孔軍綠槍托 (Thumbhole Cutout Chassis)
+        box(0,  0.020,  0.220, 0.036, 0.046, 0.165, dark); // 可調黑色貼腮墊
+        box(0, -0.010,  0.220, 0.040, 0.068, 0.175, odg, 0, tex.gunPolymer); // 上托樑
+        box(0, -0.072,  0.190, 0.028, 0.022, 0.185, odg, 0, tex.gunPolymer); // 下方連接條（形成真拇指孔鏤空！）
+        box(0, -0.036,  0.312, 0.044, 0.105, 0.022, dark); // 托尾厚緩衝橡膠墊
+        box(0, -0.052,  0.088, 0.032, 0.090, 0.040, odg, 0, tex.gunPolymer, 0.28); // 獨立握把（前方與托身形成洞孔）
+        box(0, -0.008, -0.205, 0.046, 0.054, 0.380, odg, 0, tex.gunPolymer); // 長型前護木槽體
+        box(0, -0.052, -0.048, 0.028, 0.050, 0.080, dark); // 5發彈匣突出部
+        box(0, -0.042,  0.026, 0.012, 0.028, 0.048, dark); // 扳機護圈
+        // 前折疊 Harris 雙腳架 (貼護木前下方收起)
+        box(0, -0.036, -0.375, 0.038, 0.018, 0.042, dark);
+        cyl(-0.026, -0.034, -0.465, 0.012, 0.012, 0.175, steel, 0, tex.gunMetal);
+        cyl( 0.026, -0.034, -0.465, 0.012, 0.012, 0.175, steel, 0, tex.gunMetal);
+        cyl(-0.026, -0.034, -0.558, 0.018, 0.018, 0.024, dark);
+        cyl( 0.026, -0.034, -0.558, 0.018, 0.018, 0.024, dark);
+        // 2. 鋼製八角/圓形栓動槍機座 + 大球頭戰術拉柄 + 26" 浮動重槍管 + AI 雙室多孔制退器
+        box(0, 0.020, -0.022, 0.040, 0.038, 0.205, dark, 0, tex.gunMetal);
+        cyl(0, 0.024, -0.015, 0.030, 0.030, 0.165, sil); // 露銀圓形槍機芯
+        box(0.024, 0.020, 0.038, 0.024, 0.009, 0.010, sil, 0, tex.white, 0, 0, -0.45); // 外伸拉機柄
+        sph(0.038, 0.011, 0.040, 0.021, 0.021, 0.021, dark); // AI 標誌性圓球拉柄頭
+        cyl(0, 0.022, -0.440, 0.026, 0.026, 0.560, dark, 0, tex.gunMetal); // 26吋自由浮動重槍管
+        box(0, 0.022, -0.735, 0.035, 0.032, 0.072, steel, 0, tex.gunMetal); // AI 方形雙室制退器
+        box(0, 0.022, -0.720, 0.038, 0.014, 0.016, dark); // 制退器泄氣凹槽1
+        box(0, 0.022, -0.748, 0.038, 0.014, 0.016, dark); // 制退器泄氣凹槽2
+        // 3. 高倍率 PMII 光學狙擊鏡（雙環夾座 + 喇叭物鏡與目鏡罩 + 調焦旋鈕 + 翠綠鏡片）
+        cyl(0, 0.052,  0.020, 0.036, 0.030, 0.022, dark);
+        cyl(0, 0.052, -0.075, 0.036, 0.030, 0.022, dark);
+        cyl(0, 0.072, -0.040, 0.032, 0.032, 0.240, dark, 0, tex.gunMetal); // 34mm 鏡身
+        cone(0, 0.072, -0.175, 0.056, 0.056, 0.085, dark, 0, tex.gunMetal, 0, Math.PI); // 喇叭前物鏡 (朝 -Z 張開!)
+        cone(0, 0.072,  0.095, 0.044, 0.044, 0.068, dark); // 目鏡擴口
+        cyl(0, 0.094, -0.032, 0.018, 0.018, 0.018, dark, 0, tex.white, Math.PI / 2); // 頂部高低旋鈕
+        cyl(0.023, 0.072, -0.032, 0.018, 0.018, 0.016, dark, 0, tex.white, 0, Math.PI / 2); // 側風偏旋鈕
+        cyl(0, 0.072,  0.128, 0.034, 0.034, 0.008, [1, 1, 1], 0.38, tex.sniperScopeGlass); // 後鍍膜綠鏡片
+        cyl(0, 0.072, -0.218, 0.048, 0.048, 0.008, [1, 1, 1], 0.30, tex.sniperScopeGlass); // 前鍍膜綠鏡片
+      } else if (weaponId === 5) {
+        // [5] Colt M1911A1 .45 ACP：空倉/開火真實滑套後座 + 圓弧頂脊 + 拋殼窗鋼膛 + 河狸尾握把保險 + 擊錘 + 核桃木格子握把片
+        const sb = Math.min(0.052, rec * 0.45);
+        box(0,  0.028, -0.022 + sb, 0.028, 0.028, 0.220, steel, 0, tex.gunMetal); // 主滑套
+        cyl(0,  0.040, -0.022 + sb, 0.026, 0.016, 0.218, steel, 0, tex.gunMetal); // 1911 標誌性圓拱滑套頂脊
+        box( 0.015, 0.034, -0.035 + sb * 0.4, 0.004, 0.014, 0.044, sil); // 拋殼口不鏽鋼槍管外露塊
+        box(0,  0.051,  0.072 + sb, 0.018, 0.010, 0.012, dark); // 後照門 U 型槽
+        box(0,  0.051, -0.118 + sb, 0.004, 0.012, 0.014, dark); // 前刀片準星
+        // 固定下槍身與鋼製導桿套筒 + 外露不鏽鋼 .45 槍管口
+        box(0,  0.005, -0.015, 0.026, 0.020, 0.195, dark); // 下機匣防塵蓋
+        cyl(0,  0.012, -0.088, 0.018, 0.018, 0.078, steel, 0, tex.gunMetal); // 下方復進簧導桿筒
+        cyl(0,  0.030, -0.142, 0.015, 0.015, 0.032, sil); // 不鏽鋼槍管口略突出滑套
+        box(0,  0.013,  0.095, 0.020, 0.013, 0.036, dark, 0, tex.white, 0.16); // Beavertail 河狸尾保險
+        box(0,  0.026,  0.096 + sb * 0.35, 0.008, 0.020, 0.016, sil, 0, tex.white, -0.42); // 待擊圓孔擊錘
+        box(0, -0.016, -0.025, 0.010, 0.022, 0.042, dark); // 扳機護圈
+        box(0, -0.008, -0.016, 0.005, 0.015, 0.008, sil); // 銀色鋁質扳機
+        // 1911 經典斜握把 + 雙側核桃木格紋貼片 + 金屬彈匣底板
+        box(0, -0.052, 0.064, 0.025, 0.102, 0.046, dark, 0, tex.white, 0.28);
+        box(-0.0135, -0.052, 0.064, 0.005, 0.084, 0.038, wood, 0, tex.gunWoodBakelite, 0.28);
+        box( 0.0135, -0.052, 0.064, 0.005, 0.084, 0.038, wood, 0, tex.gunWoodBakelite, 0.28);
+        box(0, -0.106, 0.079, 0.024, 0.012, 0.044, steel, 0, tex.gunMetal, 0.28);
+      } else if (weaponId === 6) {
+        // [6] KA-BAR USMC 戰術格鬥軍刀：堆疊牛皮圓筒柄 + 鋼製底座 + 雙翼護手 + 帶血槽漆黑博伊刀身 + 銀光刃口 + 尖銳刀尖錐
+        cyl(0, 0.002,  0.022, 0.026, 0.034, 0.115, wood, 0, tex.gunWoodBakelite); // 疊層皮革柄
+        cyl(0, 0.002,  0.084, 0.029, 0.036, 0.018, steel, 0, tex.gunMetal); // 鉚接鋼製尾蓋
+        box(0, 0.004, -0.038, 0.014, 0.062, 0.013, dark); // S形十字鐵護手
+        box(0, 0.009, -0.132, 0.006, 0.032, 0.175, [0.16, 0.18, 0.21]); // 消光發藍刀背身
+        box(-0.0032, 0.014, -0.125, 0.002, 0.005, 0.115, steel); // 左側血槽 (Fuller)
+        box( 0.0032, 0.014, -0.125, 0.002, 0.005, 0.115, steel); // 右側血槽
+        box(0, -0.007, -0.132, 0.004, 0.006, 0.175, sil); // 拋光銀白開刃線
+        cone(0, 0.004, -0.254, 0.005, 0.030, 0.072, sil); // 博伊刀銳利斜切刀尖
+      } else if (weaponId === 7) {
+        // [7] RPG-7V2 火箭筒：圓形長發射筒 + 喇叭尾噴射喉口 + 木質防燙護套 + 雙豎握把 + 側掛 PGO-7 光學鏡 + 可見真實 PG-7V 錐形破甲彈頭 (射出後消失直到換彈!)
+        cyl(0, 0.012, -0.130, 0.054, 0.054, 0.84, dark, 0, tex.gunMetal); // 主發射筒體
+        cyl(0, 0.012, -0.025, 0.068, 0.068, 0.34, wood, 0, tex.gunWoodBakelite); // 中段膨脹防燙木護殼
+        cyl(0, 0.012,  0.145, 0.072, 0.072, 0.022, steel, 0, tex.gunMetal); // 後鋼箍圈
+        cyl(0, 0.012, -0.195, 0.072, 0.072, 0.022, steel, 0, tex.gunMetal); // 前鋼箍圈
+        cyl(0, 0.012, -0.548, 0.064, 0.064, 0.026, steel, 0, tex.gunMetal); // 砲口鋼圈補強
+        cone(0, 0.012, 0.335, 0.096, 0.096, 0.145, steel, 0, tex.gunMetal, 0, Math.PI); // 尾噴文丘里擴口喇叭 (朝後張開!)
+        // 雙垂直手槍握把（前擊發總成＋後扶握把）
+        box(0, -0.056, -0.220, 0.028, 0.092, 0.042, wood, 0, tex.gunWoodBakelite, 0.22);
+        box(0, -0.046, -0.268, 0.012, 0.026, 0.044, dark); // 擊發扳機護圈
+        box(0, -0.052,  0.035, 0.028, 0.086, 0.040, dark, 0, tex.gunPolymer, 0.18); // 後輔助握把
+        // 左側 PGO-7 光學瞄準鏡架 + 望遠鏡體 + 上翻機械準星
+        box(-0.042, 0.040, -0.065, 0.024, 0.040, 0.052, steel, 0, tex.gunMetal);
+        cyl(-0.056, 0.064, -0.060, 0.030, 0.030, 0.145, steel, 0, tex.gunMetal);
+        cyl(-0.056, 0.064,  0.015, 0.034, 0.034, 0.020, dark); // 橡膠眼罩
+        box(0, 0.060, -0.510, 0.016, 0.048, 0.016, dark); // 前立式梯形機械準星
+        // 砲口已裝填 PG-7V HEAT 反戰車火箭彈（當 mag > 0 時顯示！）
+        if (opts.ammoMag === undefined || opts.ammoMag > 0) {
+          cyl(0, 0.012, -0.585, 0.042, 0.042, 0.075, steel); // 推進尾管插槽
+          cone(0, 0.012, -0.648, 0.092, 0.092, 0.082, odg, 0, tex.gunPolymer, 0, Math.PI); // 彈體尾錐段
+          cyl(0, 0.012, -0.706, 0.092, 0.092, 0.048, odg, 0, tex.gunPolymer); // 93mm 主戰鬥部直段
+          cone(0, 0.012, -0.796, 0.092, 0.092, 0.138, odg, 0, tex.gunPolymer); // 錐形破甲戰鬥部前段
+          cone(0, 0.012, -0.885, 0.026, 0.026, 0.046, sil); // 銀色壓電觸發引信頭
+        }
+      } else if (weaponId === 8) {
+        // [8] US M2A1-7 軍用噴火槍：圓柱型主噴槍管＋帶孔散熱護罩＋黃銅調節閥輪＋雙M1點火藥筒＋喇叭型銅噴嘴＋藍白引火點＋輸油軟管
+        cyl(0,  0.008, -0.090, 0.048, 0.048, 0.34, dark, 0, tex.gunMetal); // 主閥箱圓管身
+        box(0, -0.056,  0.010, 0.032, 0.092, 0.042, [0.42, 0.44, 0.48], 0, tex.gunPolymer, 0.25); // 後發射握把
+        box(0, -0.054, -0.220, 0.030, 0.088, 0.040, dark, 0, tex.gunMetal, 0.12); // 前輔助握把
+        // 頂部黃銅主截流閥門手輪 + 壓力計圓盤
+        cyl(0, 0.048, -0.010, 0.040, 0.040, 0.014, brass, 0, tex.white, Math.PI / 2);
+        cyl(0.026, 0.026, -0.050, 0.026, 0.026, 0.016, [0.9, 0.9, 0.85], 0, tex.white, 0, Math.PI / 2);
+        // 高壓主噴火管 + 散熱多孔筒 + 雙聯裝 M1 點火管筒 + 下垂高壓燃料軟管
+        cyl(0, 0.018, -0.370, 0.032, 0.032, 0.34, steel, 0, tex.gunMetal);
+        cyl(0, 0.018, -0.330, 0.048, 0.048, 0.20, dark, 0, tex.gunMetal); // 隔熱散熱筒
+        cyl(-0.020, -0.012, -0.455, 0.022, 0.022, 0.155, odg, 0, tex.gunPolymer); // 左 M1 點火藥筒
+        cyl( 0.020, -0.012, -0.455, 0.022, 0.022, 0.155, odg, 0, tex.gunPolymer); // 右 M1 點火藥筒
+        cone(0, 0.018, -0.558, 0.056, 0.056, 0.068, brass, 0, tex.white, 0, Math.PI); // 黃銅擴口噴嘴罩
+        cyl(-0.054, -0.042, 0.020, 0.026, 0.026, 0.24, dark, 0, tex.gunPolymer, 0.18, 0.25); // 接駁燃料背罐高壓膠管
+        const pf = 0.016 + Math.sin(elapsedTime * 34) * 0.004;
+        sph(0, 0.038, -0.590, pf, pf * 1.4, pf, [0.35, 0.88, 1.0], 1.0); // 藍色常亮點火種
+        if ((opts.flameTimer || 0) > 0) {
+          const j = 0.09 + Math.sin(elapsedTime * 48) * 0.022;
+          cone(0, 0.018, -0.71, j * 1.15, j * 1.15, 0.24, [1.0, 0.82, 0.25], 1.0, tex.white, 0, Math.PI);
+          cone(0, 0.018, -0.89, j * 1.45, j * 1.45, 0.28, [1.0, 0.42, 0.06], 1.0, tex.white, 0, Math.PI);
+        }
+      }
     }
 
     function getRenderCameraPose() {
@@ -8023,8 +8385,11 @@
       const upperMat = Mat4.multiply(base, Mat4.fromYXZ(0, 0.90, 0, tr, 0, 0));
       drawBox(mProj, mView, tex.hazmatSuit, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.31, 0, 0, 0, 0, 0.50, 0.60, 0.29)), suitCol, 1, 0);
       if (o.weapon === 8) {
-        drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ(-0.10, 0.32, 0.20, 0, 0, 0, 0.15, 0.44, 0.15)), [0.85, 0.22, 0.08], 1, 0);
-        drawBox(mProj, mView, tex.white, Mat4.multiply(upperMat, Mat4.fromYXZ( 0.10, 0.32, 0.20, 0, 0, 0, 0.15, 0.44, 0.15)), [0.85, 0.22, 0.08], 1, 0);
+        drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(upperMat, Mat4.fromYXZ(-0.11, 0.32, 0.21, Math.PI / 2, 0, 0, 0.145, 0.145, 0.44)), [0.92, 0.24, 0.08], 1, 0);
+        drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(upperMat, Mat4.fromYXZ( 0.11, 0.32, 0.21, Math.PI / 2, 0, 0, 0.145, 0.145, 0.44)), [0.92, 0.24, 0.08], 1, 0);
+        drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(upperMat, Mat4.fromYXZ(0,     0.30, 0.22, Math.PI / 2, 0, 0, 0.095, 0.095, 0.38)), [0.70, 0.74, 0.78], 1, 0);
+        drawCyl(mProj, mView, tex.white,    Mat4.multiply(upperMat, Mat4.fromYXZ(-0.11, 0.56, 0.21, Math.PI / 2, 0, 0, 0.06,  0.06,  0.05)), [0.85, 0.66, 0.24], 1, 0);
+        drawCyl(mProj, mView, tex.white,    Mat4.multiply(upperMat, Mat4.fromYXZ( 0.11, 0.56, 0.21, Math.PI / 2, 0, 0, 0.06,  0.06,  0.05)), [0.85, 0.66, 0.24], 1, 0);
       } else {
         drawBox(mProj, mView, tex.hazmatLimb,   Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.33, 0.18, 0, 0, 0, 0.28, 0.36, 0.11)), suitCol, 1, 0);
         drawBox(mProj, mView, tex.hazmatRubber, Mat4.multiply(upperMat, Mat4.fromYXZ(0, 0.33, 0.22, 0, 0, 0, 0.29, 0.07, 0.04)), suitCol, 1, 0);
@@ -8052,38 +8417,16 @@
       drawHazmatArm(-0.33, o.lArmRx || 0, o.lArmRy || 0);
       drawHazmatArm( 0.33, o.rArmRx || 0, o.rArmRy || 0);
 
-      // 手中武器模型（限主角第三人稱）
+      // 手中武器模型（限主角第三人稱，使用真實多部件模組）
       if (o.weapon > 0) {
-        const gunAnchor = Mat4.multiply(upperMat, Mat4.fromYXZ(0.24, 0.42, -0.34, o.gunPitch || 0, -(o.knifeSlash || 0) * 0.45, 0));
-        const gPart = (lx, ly, lz, sx, sy, sz, col, em = 0) => {
-          drawBox(mProj, mView, tex.white, Mat4.multiply(gunAnchor, Mat4.fromYXZ(lx, ly, lz, 0, 0, 0, sx, sy, sz)), col, 1, em);
-        };
-        const blk = [0.12, 0.14, 0.17], mtl = [0.25, 0.29, 0.34], odg = [0.24, 0.34, 0.20], brn = [0.42, 0.26, 0.14];
-        if (o.weapon === 1) {
-          gPart(0, 0, -0.10, 0.07, 0.09, 0.42, blk); gPart(0, 0.02, -0.36, 0.032, 0.032, 0.22, mtl);
-          gPart(0, 0.06, -0.10, 0.038, 0.035, 0.06, [1, 0.2, 0.2], 0.5);
-        } else if (o.weapon === 2) {
-          gPart(0, 0, -0.12, 0.07, 0.09, 0.48, mtl); gPart(0, 0.02, -0.46, 0.03, 0.03, 0.36, blk);
-        } else if (o.weapon === 3) {
-          gPart(0, 0, -0.12, 0.075, 0.09, 0.36, blk); gPart(0, 0.02, -0.42, 0.04, 0.04, 0.48, mtl);
-          gPart(0, -0.02, -0.34, 0.065, 0.055, 0.20, brn);
-        } else if (o.weapon === 4) {
-          gPart(0, 0, -0.16, 0.07, 0.09, 0.52, odg); gPart(0, 0.02, -0.60, 0.032, 0.032, 0.56, blk);
-          gPart(0, 0.07, -0.18, 0.055, 0.055, 0.28, blk);
-        } else if (o.weapon === 5) {
-          gPart(0, 0, -0.10, 0.048, 0.058, 0.26, mtl);
-        } else if (o.weapon === 6) {
-          gPart(0, 0, -0.14, 0.02, 0.05, 0.28, [0.82, 0.90, 0.96]);
-        } else if (o.weapon === 7) {
-          gPart(0, 0.02, -0.18, 0.095, 0.095, 0.88, brn); gPart(0, 0.02, -0.66, 0.13, 0.13, 0.22, odg);
-        } else if (o.weapon === 8) {
-          gPart(0, 0, -0.14, 0.085, 0.105, 0.48, blk); gPart(0, 0.02, -0.46, 0.055, 0.055, 0.38, mtl);
-          gPart(0, 0.02, -0.68, 0.065, 0.065, 0.08, [0.78, 0.56, 0.20]);
-          gPart(0, 0.05, -0.73, 0.025, 0.035, 0.025, [0.35, 0.85, 1.0], 1);
-          if (o.flameTimer > 0) gPart(0, 0.02, -0.88, 0.12, 0.12, 0.32, [1.0, 0.52, 0.08], 1);
-        }
+        const wScale = 1.24;
+        const gunAnchor = Mat4.multiply(upperMat, Mat4.fromYXZ(0.24, 0.42, -0.34, o.gunPitch || 0, -(o.knifeSlash || 0) * 0.45, 0, wScale, wScale, wScale));
+        drawModularWeapon(mProj, mView, o.weapon, gunAnchor, {
+          ammoMag: o.ammoMag, flameTimer: o.flameTimer, recoilKick: o.recoilKick || 0
+        }, 0);
         if (o.muzzleFlashTimer > 0 && o.weapon !== 6 && o.weapon !== 8) {
-          gPart(0, 0.02, -0.62, 0.12, 0.12, 0.12, [1.0, 0.90, 0.42], 1);
+          const mfZ = o.weapon === 4 ? -0.78 : (o.weapon === 3 ? -0.60 : (o.weapon === 2 ? -0.58 : (o.weapon === 5 ? -0.17 : -0.39)));
+          drawBox(mProj, mView, tex.white, Mat4.multiply(gunAnchor, Mat4.fromYXZ(0, 0.02, mfZ, 0, 0, 0.4, 0.11, 0.11, 0.11)), [1.0, 0.90, 0.42], 1, 1);
         }
       }
     }
@@ -8152,6 +8495,8 @@
         leftLegRx, rightLegRx, lArmRx, lArmRy, rArmRx, rArmRy,
         flashlight: player.flashlight,
         weapon: (!ba && !player.heldProp) ? player.weapon : 0,
+        ammoMag: (player.ammo[player.weapon] ? player.ammo[player.weapon].mag : 1),
+        recoilKick: player.recoilKick,
         gunPitch: player.pitch * 0.88 + player.recoilKick * 0.95 - player.knifeSlash * 0.75,
         knifeSlash: player.knifeSlash,
         muzzleFlashTimer: player.muzzleFlashTimer,
@@ -8346,13 +8691,10 @@
       drawBox(mProj, mView, tex.armyCamo, pm(0, 1.84, 0, 0.47, 0.20, 0.47), [0.88, 0.95, 0.82], 1, 0);
       drawBox(mProj, mView, tex.white,    pm(0, 1.85, -0.25, 0.12, 0.10, 0.08), dark, 1, 0);
       const isM4 = s.rifle === 'M4A1';
-      drawBox(mProj, mView, tex.white,    pm(0.14, 1.22, -0.34 + recoil, 0.075, 0.10, 0.46), dark, 1, 0);
-      drawBox(mProj, mView, tex.white,    pm(0.14, 1.24, -0.68 + recoil, 0.042, 0.042, isM4 ? 0.36 : 0.48), [0.10, 0.11, 0.13], 1, 0);
-      drawBox(mProj, mView, tex.white,    pm(0.14, 1.11, -0.38 + recoil, 0.044, 0.17, 0.075, 0.18), [0.22, 0.22, 0.24], 1, 0);
-      drawBox(mProj, mView, tex.white,    pm(0.14, 1.29, -0.26 + recoil, 0.046, 0.052, 0.08), isM4 ? [0.18, 0.20, 0.22] : [0.14, 0.14, 0.16], 1, 0);
-      drawBox(mProj, mView, tex.white,    pm(0.14, 1.295, -0.26 + recoil, 0.015, 0.015, 0.015), [1.0, 0.18, 0.15], 1, 0.9);
+      const armyGunM = Mat4.multiply(base, Mat4.fromYXZ(0.14, 1.22, -0.30 + recoil, 0, 0, 0, 1.26, 1.26, isM4 ? 1.26 : 1.38));
+      drawModularWeapon(mProj, mView, 2, armyGunM, { isAR15: !isM4, recoilKick: recoil }, 0);
       if (s.muzzleFlash > 0) {
-        const bLen = isM4 ? -0.92 : -0.98;
+        const bLen = isM4 ? -1.04 : -1.12;
         drawBox(mProj, mView, tex.white,  pm(0.14, 1.24, bLen, 0.16, 0.16, 0.18), [1.0, 0.88, 0.35], 0.95, 1.0);
         drawBox(mProj, mView, tex.white,  pm(0.14, 1.24, bLen - 0.10, 0.09, 0.22, 0.09), [1.0, 0.62, 0.12], 0.85, 1.0);
       }
@@ -8537,65 +8879,47 @@
       const vx = hipX * (1 - player.adsLerp) + Math.cos(player.bobTime) * 0.006 * (1 - player.adsLerp);
       const vy = -0.20 + 0.13 * player.adsLerp - Math.abs(Math.sin(player.bobTime)) * 0.007 * (1 - player.adsLerp) - (player.reloading ? 0.08 : 0);
       const vz = -0.34 + 0.12 * player.adsLerp + player.recoilKick;
-      const rootM = Mat4.fromYXZ(vx, vy, vz, player.recoilKick * 1.4 - player.knifeSlash * 0.9, -player.knifeSlash * 0.5, player.shieldEnemy ? -0.18 : 0);
+      const tiltRz = player.shieldEnemy ? -0.18 : (player.weapon === 6 ? 0.24 : 0);
+      const rootM = Mat4.fromYXZ(vx, vy, vz, player.recoilKick * 1.4 - player.knifeSlash * 0.9, -player.knifeSlash * 0.5, tiltRz);
 
       const part = (lx, ly, lz, sx, sy, sz, col, em = 0, tx = tex.white, rx = 0, ry = 0, rz = 0) => {
         const m = Mat4.multiply(rootM, Mat4.fromYXZ(lx, ly, lz, rx, ry, rz, sx, sy, sz));
         drawBox(vmProj, mViewI, tx, m, col, 1, em, 1);
       };
 
-      const blk = [0.12, 0.14, 0.17], mtl = [0.24, 0.28, 0.32], odg = [0.25, 0.34, 0.21], brn = [0.42, 0.26, 0.14];
-      if (player.weapon === 1) {
-        part(0, 0, 0, 0.056, 0.086, 0.34, blk); part(0, 0.015, -0.22, 0.025, 0.025, 0.16, mtl);
-        part(-0.02, 0.06, -0.02, 0.008, 0.04, 0.055, blk); part(0.02, 0.06, -0.02, 0.008, 0.04, 0.055, blk);
-        part(0, 0.08, -0.02, 0.048, 0.008, 0.055, blk); part(0, 0.06, -0.02, 0.005, 0.005, 0.005, [1, 0.15, 0.15], 1);
-      } else if (player.weapon === 2) {
-        part(0, 0, 0, 0.058, 0.082, 0.38, mtl); part(0, 0.015, -0.34, 0.024, 0.024, 0.34, blk);
-        part(0, -0.10, -0.05, 0.036, 0.14, 0.06, blk);
-        part(0, 0.06, -0.02, 0.006, 0.006, 0.006, [1, 0.15, 0.15], 1);
-      } else if (player.weapon === 3) {
-        part(0, 0, 0, 0.062, 0.082, 0.30, blk); part(0, 0.02, -0.34, 0.032, 0.032, 0.44, mtl);
-        part(0, -0.015, -0.28, 0.054, 0.05, 0.18, brn);
-      } else if (player.weapon === 4) {
-        part(0, 0, 0, 0.058, 0.085, 0.44, odg); part(0, 0.02, -0.44, 0.026, 0.026, 0.52, blk);
-        part(0, 0.068, -0.06, 0.048, 0.048, 0.28, blk);
-      } else if (player.weapon === 5) {
-        part(0, 0, 0, 0.038, 0.048, 0.24, mtl); part(0, -0.07, 0.07, 0.036, 0.11, 0.052, brn);
-      } else if (player.weapon === 6) {
-        part(0, 0, 0, 0.032, 0.036, 0.14, blk); part(0, 0.005, -0.19, 0.012, 0.042, 0.24, [0.82, 0.89, 0.96]);
-      } else if (player.weapon === 7) {
-        part(0, 0.01, -0.12, 0.075, 0.075, 0.78, brn); part(0, 0.01, -0.58, 0.11, 0.11, 0.22, odg);
-      } else if (player.weapon === 8) {
-        // M2A1 噴火槍：重型隔熱槍管 + 橙紅色高壓燃料罐 + 槍口常亮引火苗
-        part(0, 0, -0.05, 0.074, 0.095, 0.42, blk);
-        part(0, 0.02, -0.34, 0.046, 0.046, 0.36, mtl);
-        part(0, -0.03, -0.26, 0.036, 0.036, 0.32, odg);
-        part(-0.062, -0.045, -0.06, 0.058, 0.058, 0.26, [0.85, 0.24, 0.08]); // 高壓燃料罐
-        part(0, 0.018, -0.53, 0.056, 0.056, 0.07, [0.78, 0.56, 0.20]); // 黃銅點火噴嘴
-        const pf = 0.018 + Math.sin(elapsedTime * 34) * 0.004;
-        part(0, 0.042, -0.57, pf, pf * 1.4, pf, [0.35, 0.85, 1.0], 1); // 藍白引火點
-        if (player.flameTimer > 0) {
-          const j = 0.09 + Math.sin(elapsedTime * 48) * 0.022;
-          part(0, 0.02, -0.66, j, j, 0.26, [1.0, 0.82, 0.25], 1);
-          part(0, 0.02, -0.82, j * 1.35, j * 1.35, 0.28, [1.0, 0.42, 0.06], 1);
-        }
-      }
+      const curMag = (player.ammo[player.weapon] ? player.ammo[player.weapon].mag : 1);
+      drawModularWeapon(vmProj, mViewI, player.weapon, rootM, {
+        ammoMag: curMag,
+        flameTimer: player.flameTimer,
+        recoilKick: player.recoilKick,
+        adsLerp: player.adsLerp
+      }, 1);
 
-      // 主角第一身右手與雙手：黃色防毒衣袖 + 黑色防水橡膠手套
-      const rHandZ = player.weapon === 5 ? 0.065 : (player.weapon === 6 ? 0.0 : 0.02);
-      const rHandY = player.weapon === 5 ? -0.072 : (player.weapon === 6 ? -0.015 : -0.068);
-      part(0.012, rHandY, rHandZ, 0.056, 0.072, 0.078, [1, 1, 1], 0, tex.hazmatRubber);
-      part(0.055, rHandY - 0.032, rHandZ + 0.135, 0.068, 0.068, 0.22, [1, 1, 1], 0, tex.hazmatLimb, -0.22, -0.24, 0);
+      // 主角第一身右手與雙手：黃色防毒衣袖 + 黑色防水橡膠手套（精準握住每把槍之真實握把／泵動護木）
+      const pumpBack = player.weapon === 3 ? Math.sin(Math.min(1, player.recoilKick * 7.2) * Math.PI) * 0.095 : 0;
+      const rHandMap = {
+        1: [ 0.025, -0.065], 2: [ 0.052, -0.072], 3: [ 0.128, -0.052], 4: [ 0.088, -0.060],
+        5: [ 0.064, -0.062], 6: [ 0.024, -0.008], 7: [ 0.036, -0.058], 8: [ 0.012, -0.060]
+      };
+      const [rHandZ, rHandY] = rHandMap[player.weapon] || [0.02, -0.068];
+      part(0.012, rHandY, rHandZ, 0.052, 0.068, 0.072, [1, 1, 1], 0, tex.hazmatRubber);
+      part(0.054, rHandY - 0.034, rHandZ + 0.132, 0.066, 0.066, 0.22, [1, 1, 1], 0, tex.hazmatLimb, -0.22, -0.24, 0);
 
       if (!player.shieldEnemy && !player.reloading && player.weapon !== 5 && player.weapon !== 6) {
-        const lHandZ = player.weapon === 7 ? -0.22 : (player.weapon === 8 ? -0.28 : -0.21);
-        const lHandY = player.weapon === 7 ? -0.038 : -0.046;
-        part(-0.016, lHandY, lHandZ, 0.056, 0.062, 0.082, [1, 1, 1], 0, tex.hazmatRubber);
-        part(-0.088, lHandY - 0.055, lHandZ + 0.145, 0.066, 0.066, 0.24, [1, 1, 1], 0, tex.hazmatLimb, -0.28, 0.36, 0);
+        const lHandMap = {
+          1: [-0.160, -0.062], 2: [-0.215, -0.062], 3: [-0.275 + pumpBack, -0.024],
+          4: [-0.220, -0.024], 7: [-0.220, -0.062], 8: [-0.220, -0.058]
+        };
+        const [lHandZ, lHandY] = lHandMap[player.weapon] || [-0.21, -0.046];
+        part(-0.016, lHandY, lHandZ, 0.054, 0.060, 0.078, [1, 1, 1], 0, tex.hazmatRubber);
+        part(-0.088, lHandY - 0.055, lHandZ + 0.145, 0.064, 0.064, 0.24, [1, 1, 1], 0, tex.hazmatLimb, -0.28, 0.36, 0);
       }
 
-      if (player.muzzleFlashTimer > 0) {
-        part(0, 0.015, -0.52, 0.09, 0.09, 0.09, [1.0, 0.90, 0.42], 1);
+      if (player.muzzleFlashTimer > 0 && !w.isMelee && !w.isFlamer && !w.isRPG) {
+        const mfZ = player.weapon === 4 ? -0.78 : (player.weapon === 3 ? -0.60 : (player.weapon === 2 ? -0.585 : (player.weapon === 5 ? -0.165 : -0.385)));
+        const mfY = player.weapon === 5 ? 0.030 : (player.weapon === 3 ? 0.026 : 0.018);
+        part(0, mfY, mfZ, 0.095, 0.026, 0.08, [1.0, 0.90, 0.42], 1, tex.white, 0, 0, 0.4);
+        part(0, mfY, mfZ, 0.026, 0.095, 0.08, [1.0, 0.72, 0.22], 1, tex.white, 0, 0, 0.4);
       }
     }
 
@@ -8829,7 +9153,12 @@
         drawBox(mProj, mView, tex.white, Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, 0, p.rotY, 0, 0.42, 0.42, 0.42), p.tint, 1, 0.55);
       });
       rockets.forEach(r => {
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(r.pos.x, r.pos.y, r.pos.z, r.pitch, r.yaw, 0, 0.14, 0.14, 0.48), [0.98, 0.48, 0.08], 1, 0.85);
+        const rm = Mat4.fromYXZ(r.pos.x, r.pos.y, r.pos.z, r.pitch, r.yaw, 0);
+        drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(rm, Mat4.fromYXZ(0, 0,  0.14, 0, 0, 0, 0.055, 0.055, 0.24)), [0.65, 0.68, 0.72], 1, 0);
+        drawCyl(mProj, mView, tex.gunPolymer, Mat4.multiply(rm, Mat4.fromYXZ(0, 0, -0.02, 0, 0, 0, 0.135, 0.135, 0.08)), [0.28, 0.42, 0.24], 1, 0);
+        drawCone(mProj, mView, tex.gunPolymer, Mat4.multiply(rm, Mat4.fromYXZ(0, 0, -0.13, 0, 0, 0, 0.135, 0.135, 0.18)), [0.28, 0.42, 0.24], 1, 0);
+        drawCone(mProj, mView, tex.white, Mat4.multiply(rm, Mat4.fromYXZ(0, 0, -0.24, 0, 0, 0, 0.04, 0.04, 0.06)), [0.85, 0.88, 0.92], 1, 0.1);
+        drawCone(mProj, mView, tex.white, Mat4.multiply(rm, Mat4.fromYXZ(0, 0,  0.34, 0, Math.PI, 0, 0.14, 0.14, 0.22)), [1.0, 0.56, 0.12], 0.9, 1.0);
       });
       bloodCubes.forEach(b => {
         drawBox(mProj, mView, tex.white, Mat4.fromYXZ(b.pos.x, b.pos.y, b.pos.z, b.rx, b.ry, 0, b.scale, b.scale, b.scale), b.tint, 1, 0);
