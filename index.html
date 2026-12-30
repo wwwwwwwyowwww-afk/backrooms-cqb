@@ -2299,6 +2299,46 @@
         g.gain.exponentialRampToValueAtTime(0.001, now + 0.94);
         n.connect(bp).connect(g).connect(out); n.start(now);
       }
+      playNoclipGlitch() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
+        // 現實錯位低頻墜落感 + 短促 VHS 磁帶失真雜訊
+        const sub = this.ctx.createOscillator(), sg = this.ctx.createGain();
+        sub.type = 'triangle';
+        sub.frequency.setValueAtTime(140, now);
+        sub.frequency.exponentialRampToValueAtTime(34, now + 0.55);
+        sg.gain.setValueAtTime(this.v(0.42), now);
+        sg.gain.exponentialRampToValueAtTime(0.001, now + 0.60);
+        sub.connect(sg).connect(out); sub.start(now); sub.stop(now + 0.62);
+
+        const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.24);
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(2100, now); bp.Q.setValueAtTime(2.2, now);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(this.v(0.22), now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        n.connect(bp).connect(ng).connect(this.ctx.destination); n.start(now);
+      }
+      playCameraShutter() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        // 2002 年 Sony Cyber-shot 快門清脆機械聲 + 閃光燈電容微鳴
+        [0, 0.055].forEach((dt, i) => {
+          const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.032);
+          const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(i === 0 ? 1800 : 1200, now + dt);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(this.v(i === 0 ? 0.28 : 0.20), now + dt);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dt + 0.03);
+          n.connect(hp).connect(g).connect(this.ctx.destination); n.start(now + dt);
+        });
+        const flash = this.ctx.createOscillator(), fg = this.ctx.createGain();
+        flash.type = 'sine'; flash.frequency.setValueAtTime(1680, now + 0.06);
+        flash.frequency.exponentialRampToValueAtTime(3400, now + 0.36);
+        fg.gain.setValueAtTime(0.001, now + 0.06);
+        fg.gain.linearRampToValueAtTime(this.v(0.055), now + 0.14);
+        fg.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        flash.connect(fg).connect(this.ctx.destination); flash.start(now + 0.06); flash.stop(now + 0.40);
+      }
       playArmyRifle(dist = 10) {
         if (!this.ctx || config.sfxVolume <= 0) return;
         const now = this.ctx.currentTime;
@@ -3979,6 +4019,67 @@
         ctx.fillStyle = '#fde047'; ctx.font = 'bold 15px monospace';
         ctx.fillText('LEVEL 11', s / 2, 92);
       });
+      // Wikipedia Backrooms 原點檔案牌 (Dsc00161.jpg / 807 Oregon St / Oshkosh WI 2002)
+      tex.dscArchive = makeTex(gl, 128, (ctx, s) => {
+        ctx.fillStyle = '#292214'; ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 4; ctx.strokeRect(4, 4, s - 8, s - 8);
+        // 內嵌迷你 Dutch-angle 黃牆走廊縮圖 (重現 Dsc00161.jpg 構圖)
+        ctx.save();
+        ctx.beginPath(); ctx.rect(12, 12, s - 24, 58); ctx.clip();
+        ctx.fillStyle = '#c8aa4a'; ctx.fillRect(12, 12, s - 24, 58);
+        ctx.translate(s / 2, 41); ctx.rotate(0.085);
+        ctx.fillStyle = '#e5cf75'; ctx.fillRect(-52, -32, 104, 16); // 天花光管頂
+        ctx.fillStyle = '#fff9d6'; ctx.fillRect(-34, -26, 22, 6); ctx.fillRect(12, -26, 22, 6);
+        ctx.fillStyle = '#9b8236'; ctx.fillRect(-18, -16, 28, 34); // 斜角隔間門洞
+        ctx.fillStyle = '#6f5c2e'; ctx.fillRect(-52, 18, 104, 16); // 潮濕舊地毯
+        ctx.restore();
+        ctx.strokeStyle = '#a16207'; ctx.lineWidth = 2; ctx.strokeRect(12, 12, s - 24, 58);
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('DSC00161.JPG · 2002.06.12', s / 2, 83);
+        ctx.fillStyle = '#fed7aa'; ctx.font = 'bold 9px monospace';
+        ctx.fillText('EAST (OVAL) ROOM · OSHKOSH', s / 2, 96);
+        ctx.fillStyle = '#93c5fd'; ctx.font = 'bold 8px monospace';
+        ctx.fillText('807 OREGON ST · 600M SQ MI', s / 2, 110);
+      });
+      // 2003 Revolution Raceway (HobbyTown 後室原址改建之遙控車賽道) 棋盤墊
+      tex.rcTrackMat = makeTex(gl, 64, (ctx, s) => {
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, s, s);
+        for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+          if ((x === 0 || x === 7 || y === 0 || y === 7) && ((x + y) % 2 === 0)) {
+            ctx.fillStyle = (y === 0) ? '#ef4444' : '#f8fafc';
+            ctx.fillRect(x * 8, y * 8, 8, 8);
+          }
+        }
+        ctx.fillStyle = '#facc15'; ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('REV RACEWAY', s / 2, 30);
+        ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 8px monospace';
+        ctx.fillText('2003 RC TRACK', s / 2, 42);
+      }, true);
+      // Level 94 "Motion" 超現實草原雲海與黑白城堡剪影窗景壁畫
+      tex.level94Mural = makeTex(gl, 128, (ctx, s) => {
+        const g = ctx.createLinearGradient(0, 0, 0, s);
+        g.addColorStop(0, '#60a5fa'); g.addColorStop(0.55, '#bae6fd'); g.addColorStop(1, '#dcfce7');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+        // 夢核白雲
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        [[26, 28, 14], [38, 25, 16], [50, 29, 12], [92, 22, 13], [104, 24, 15]].forEach(([cx, cy, r]) => {
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        });
+        // 鮮綠起伏山丘
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath(); ctx.moveTo(0, 92); ctx.quadraticCurveTo(32, 66, 68, 88); ctx.quadraticCurveTo(100, 102, s, 82); ctx.lineTo(s, s); ctx.lineTo(0, s); ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath(); ctx.moveTo(0, 106); ctx.quadraticCurveTo(46, 86, 94, 100); ctx.quadraticCurveTo(116, 106, s, 96); ctx.lineTo(s, s); ctx.lineTo(0, s); ctx.fill();
+        // Level 94 標誌性懸空黑白城堡剪影
+        ctx.fillStyle = '#334155'; ctx.fillRect(46, 36, 36, 32);
+        ctx.fillStyle = '#475569'; ctx.fillRect(42, 26, 10, 42); ctx.fillRect(76, 26, 10, 42); ctx.fillRect(58, 20, 12, 48);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(60, 48, 8, 20);
+        // 外框與標題
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 5; ctx.strokeRect(2.5, 2.5, s - 5, s - 5);
+        ctx.fillStyle = 'rgba(15,23,42,0.82)'; ctx.fillRect(10, 106, s - 20, 15);
+        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('LEVEL 94 // MOTION', s / 2, 117);
+      });
 
       // -------- MINECRAFT PIXEL ART FACES & BODIES (64x64 NEAREST) --------
       const px = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x * 8, y * 8, w * 8, h * 8); };
@@ -4595,6 +4696,7 @@
       { id: 'fun',  x: -9.50,  z:  22.0, yaw: Math.PI / 2, isMain: false }
     ];
     const elecEvent = { stabilizedTimer: 0, sparkCD: 0.45, mainRewarded: false };
+    const wikiOriginEvent = { x: -4.4, z: -27.54, rcX: -3.2, rcZ: -26.85, inspected: false };
     const waterRipple = { x: 25, z: 15, age: 8.0, amp: 0.0 };
     const frozenHazmats = [];
 
@@ -4602,14 +4704,15 @@
       wave: 1, active: false, kills: 0, streak: 0, lastKillTime: 0,
       credits: 350, dmgLv: 0, relLv: 0, armLv: 0, breachSlowMo: 0, scareCD: 0,
       blackoutTimer: 0, nextBlackout: 18, ambientCD: 4.5, heartCD: 0, crowCD: 6.5, echoCD: 2.8,
-      waterEchoCD: 2.2, radioCD: 5.5, radioGlitchTimer: 0, elecBuzzCD: 1.6, pipeSteamCD: 4.0
+      waterEchoCD: 2.2, radioCD: 5.5, radioGlitchTimer: 0, elecBuzzCD: 1.6, pipeSteamCD: 4.0,
+      heardAlertCD: 0, heardAlertTimer: 0
     };
 
     const player = {
       pos: new Vec3(0, 0, 2), vel: new Vec3(),
       yaw: 0, pitch: 0, roll: 0, hp: 100, armor: 50, maxArmor: 100,
       alive: true, onGround: true, eyeHeight: 1.66, inPool: false, wasInPool: false,
-      landDip: 0, landVel: 0,
+      landDip: 0, landVel: 0, noclipTimer: 0,
       focus: 100, slowMo: false, flashlight: true,
       sliding: false, slideTimer: 0, slideDir: new Vec3(), slideCD: 0,
       kickTimer: 0, breachAnim: null, shieldEnemy: null, shieldHp: 0, shieldMaxHp: 150,
@@ -5083,6 +5186,27 @@
       pushWreckBox('doorSignB',    -13.52,   0.0,  -Math.PI / 2, 0, 3.36, 0, 0, 0, 0, 1.32, 0.48, 0.06, [1, 1, 1], 0.32);
       pushWreckBox('hubSubwaySign', -14.54,  -1.8,  Math.PI / 2, 0, 2.72, 0, 0, 0, 0, 1.18, 0.72, 0.06, [1, 1, 1], 0.28);
 
+      // 5d. Wikipedia 《The Backrooms》原址檔案牌 (Dsc00161.jpg · 807 Oregon St · Oshkosh) + 2003 遙控車 + Level 94 窗景
+      if (typeof wikiOriginEvent !== 'undefined') {
+        const { x: ox, z: oz, rcX, rcZ } = wikiOriginEvent;
+        pushWreckBox('dscArchive', ox, oz, 0, 0, 1.82, 0, 0, 0, 0, 1.36, 1.36, 0.07, [1, 1, 1], 0.26);
+        pushWreckBox('shipWood',   ox, oz, 0, 0, 1.02, 0.14, 0, 0, 0, 1.24, 0.08, 0.28, [0.75, 0.62, 0.42]);
+        // Level 0 主廳北牆入口旁同步展示縮小版檔案告示牌
+        pushWreckBox('dscArchive', 4.6, -11.55, 0, 0, 1.86, 0, 0, 0, 0, 0.96, 0.96, 0.05, [1, 1, 1], 0.22);
+        // 2003 Revolution Raceway 棋盤墊與迷你遙控越野車 (RC Buggy)
+        pushWreckBox('rcTrackMat', rcX, rcZ, 0.24, 0, 0.015, 0, 0, 0, 0, 1.32, 0.018, 0.92, [1, 1, 1], 0.08);
+        pushWreckBox('white', rcX, rcZ, -0.38, 0, 0.11, 0,    0, 0, 0, 0.30, 0.08, 0.48, [0.88, 0.22, 0.18], 0.08);
+        pushWreckBox('white', rcX, rcZ, -0.38, 0, 0.19, -0.02, 0, 0, 0, 0.22, 0.08, 0.24, [0.96, 0.80, 0.18], 0.12);
+        pushWreckBox('white', rcX, rcZ, -0.38, 0, 0.22,  0.22, 0.15, 0, 0, 0.28, 0.02, 0.08, [0.16, 0.18, 0.22]); // 尾翼
+        [[-0.17, -0.15], [0.17, -0.15], [-0.17, 0.15], [0.17, 0.15]].forEach(([wx, wz]) => {
+          pushWreckBox('white', rcX, rcZ, -0.38, wx, 0.075, wz, 0, 0, 0, 0.07, 0.14, 0.14, [0.10, 0.11, 0.12]);
+        });
+        pushWreckBox('white', rcX, rcZ, -0.38, -0.08, 0.36, 0.16, -0.12, 0, 0, 0.014, 0.34, 0.014, [0.25, 0.28, 0.32]); // 天線
+      }
+      // Level 94 ("Motion" 草原與黑白城堡) 夢核透視窗框壁畫（南區 z = 18 走廊入口北側牆面）
+      pushWreckBox('white',        2.4, 17.56, Math.PI, 0, 1.92, -0.02, 0, 0, 0, 2.16, 1.56, 0.05, [0.12, 0.14, 0.18]);
+      pushWreckBox('level94Mural', 2.4, 17.54, Math.PI, 0, 1.92,  0.00, 0, 0, 0, 1.96, 1.38, 0.04, [1, 1, 1], 0.44);
+
       // 6. 大量靜止喺各區域（尤其泳池正中央水池群聚）嘅黃色防毒衣主角複製品 (ReturnToRender / Time-Loop 主角群)
       frozenHazmats.length = 0;
       const cloneLayouts = [
@@ -5254,12 +5378,21 @@
       run.blackoutTimer = 0; run.nextBlackout = diff.blackoutInt; run.crowCD = 5.5; run.echoCD = 2.6;
       run.waterEchoCD = 1.8; run.radioCD = 4.2; run.radioGlitchTimer = 0;
       run.elecBuzzCD = 1.5; run.pipeSteamCD = 3.5;
+      run.heardAlertCD = 0; run.heardAlertTimer = 0;
       player.breachAnim = null; player.activeSlide = null; player.stoneTimer = 0; debrisCubes.length = 0;
       player.heldProp = null; player.throwCharge = 0; player.chargingThrow = false;
+      player.noclipTimer = diff.isArmy ? 0 : 1.65;
+      if (!diff.isArmy) {
+        player.landDip = -0.32; player.landVel = 2.4; player.roll = 0.15;
+        sfx.playNoclipGlitch();
+      } else {
+        player.roll = 0;
+      }
       if (typeof mysteryBtn !== 'undefined') { mysteryBtn.cooldown = 0; mysteryBtn.pressAnim = 0; mysteryBtn.pressCount = 0; }
       if (typeof elevatorEvent !== 'undefined') { elevatorEvent.resolved = false; elevatorEvent.sparkCD = 0.6; }
       if (typeof a24SetEvent !== 'undefined') { a24SetEvent.cavemanRewarded = false; a24SetEvent.cavemanCD = 0; a24SetEvent.backpackFound = false; }
       if (typeof elecEvent !== 'undefined') { elecEvent.stabilizedTimer = 0; elecEvent.sparkCD = 0.45; elecEvent.mainRewarded = false; }
+      if (typeof wikiOriginEvent !== 'undefined') { wikiOriginEvent.inspected = false; }
       curColorTone.levelId = '';
       applyBackroomsLevel(getBackroomsLevel(player.pos), false);
       flameParticles.length = 0; scorchMarks.length = 0; waterDroplets.length = 0;
@@ -5329,6 +5462,7 @@
         addKillFeed('🇺🇸 美軍 20 人突擊隊已空降後室各戰區');
       } else {
         document.getElementById('hud-wave').textContent = `第 ${run.wave} 波 · ${diff.label}`;
+        showKillRewardBanner(`⚡ NOCLIP 現實錯位 · 第 ${run.wave} 波`, '6 億平方英里後室——若聽到暗處動靜，因為牠已經聽到你了');
       }
       document.getElementById('hud-enemies').textContent = enemies.length;
       document.getElementById('result-overlay').classList.add('hidden');
@@ -5366,6 +5500,37 @@
         clearTimeout(alertEl._t);
         alertEl._t = setTimeout(() => alertEl.classList.add('hidden'), 1700);
       }
+    }
+
+    function wakeMonstersByNoise(origin, radius, sourceLabel = '槍聲') {
+      if (!origin || radius <= 0 || typeof enemies === 'undefined') return 0;
+      let wokenCount = 0;
+      let firstLabel = '';
+      for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
+        if (!e.alive || !e.ambushDormant || e.heldAsShield) continue;
+        const dist = e.pos.distanceTo(origin);
+        if (dist <= radius) {
+          e.ambushDormant = false;
+          e.lungeTimer = Math.max(e.lungeTimer, 0.70);
+          e.yaw = Math.atan2(-(origin.x - e.pos.x), -(origin.z - e.pos.z));
+          wokenCount++;
+          if (!firstLabel) firstLabel = e.label;
+        }
+      }
+      if (wokenCount > 0 && run.heardAlertCD <= 0) {
+        run.heardAlertCD = 4.6;
+        run.heardAlertTimer = 2.4;
+        sfx.playEerieCreak();
+        const alertEl = document.getElementById('ambush-alert');
+        if (alertEl) {
+          alertEl.textContent = `⚠ 聲響驚動：${firstLabel} 聽到${sourceLabel}正撲向你！(IT HAS HEARD YOU)`;
+          alertEl.classList.remove('hidden');
+          clearTimeout(alertEl._t);
+          alertEl._t = setTimeout(() => alertEl.classList.add('hidden'), 2000);
+        }
+      }
+      return wokenCount;
     }
 
     function sprayVoxelBlood(pos, count, force = 6.5) {
@@ -5623,6 +5788,9 @@
         return;
       }
 
+      const noiseRadius = w.isFlamer ? 12 : (w.isRPG ? 23 : ((w.id === 3 || w.id === 4) ? 25 : (w.id === 5 ? 14 : 20)));
+      wakeMonstersByNoise(player.pos, noiseRadius, `${w.code} 槍聲`);
+
       if (w.isFlamer) {
         fireFlamethrower(w);
         player.pitch = Math.min(Math.PI / 2 - 0.05, player.pitch + w.recP);
@@ -5875,6 +6043,7 @@
     function detonateBlast(pos, radius, maxDmg, label, hurtPlayer = false) {
       sfx.playExplosion();
       player.shakeAmt = Math.max(player.shakeAmt, 0.12);
+      wakeMonstersByNoise(pos, Math.max(24, radius * 3.5), '爆炸巨響');
       explosions.push({ pos: pos.clone(), life: 0.36, maxLife: 0.36, col: [1.0, 0.45, 0.05] });
       spawnFlameBurst(pos, 16);
       spawnScorchMark(pos.x, pos.z);
@@ -6372,6 +6541,18 @@
           };
         }
       }
+      if (typeof wikiOriginEvent !== 'undefined') {
+        const dw = Math.hypot(player.pos.x - wikiOriginEvent.x, player.pos.z - (wikiOriginEvent.z + 0.55));
+        if (dw < 2.75) {
+          return {
+            kind: 'wikiOrigin',
+            btnLabel: '檔案',
+            hint: wikiOriginEvent.inspected
+              ? '<span style="color:#fde047;">[E]</span> 重溫 2002 年《DSC00161.JPG》Oshkosh 原址紀錄'
+              : '<span style="color:#fde047;">[E]</span> 檢視 2002 年《DSC00161.JPG》Oshkosh 原址檔案 (+$120・+15 護甲)'
+          };
+        }
+      }
       return null;
     }
 
@@ -6518,6 +6699,21 @@
         updateHUD();
         return true;
       }
+      if (lm.kind === 'wikiOrigin' && typeof wikiOriginEvent !== 'undefined') {
+        sfx.playCameraShutter();
+        if (!wikiOriginEvent.inspected) {
+          wikiOriginEvent.inspected = true;
+          run.credits += 120;
+          player.armor = Math.min(player.maxArmor, player.armor + 15);
+          sfx.playKillChime();
+          showKillRewardBanner('📸 尋獲 2002《DSC00161.JPG》原址檔案 +$120！', '807 Oregon St · Oshkosh East (Oval) Room · 2003 改建 Revolution Raceway (+15 護甲)');
+          addKillFeed('📸 檢視 [DSC00161.JPG · 2002 Oshkosh 後室原址] +$120 · +15 護甲');
+          updateHUD();
+        } else {
+          showKillRewardBanner('📸 OSHKOSH ARCHIVE // DSC00161.JPG', '2002.06.12 HobbyTown 東廳實拍 —— 2019 年誕生約 6 億平方英里後室傳說');
+        }
+        return true;
+      }
       return false;
     }
 
@@ -6560,6 +6756,8 @@
       const tcEl = document.getElementById('vhs-timecode');
       const stEl = document.getElementById('vhs-status');
       if (run.radioGlitchTimer > 0) run.radioGlitchTimer = Math.max(0, run.radioGlitchTimer - rawDt);
+      if (run.heardAlertCD > 0) run.heardAlertCD = Math.max(0, run.heardAlertCD - rawDt);
+      if (run.heardAlertTimer > 0) run.heardAlertTimer = Math.max(0, run.heardAlertTimer - rawDt);
       let nearCloneDist = Infinity;
       if (typeof frozenHazmats !== 'undefined') {
         for (let i = 0; i < frozenHazmats.length; i++) {
@@ -6575,7 +6773,13 @@
         tcEl.textContent = `1998-06-14  00:${mins}:${remS}:${frames}`;
       }
       if (stEl) {
-        if (run.radioGlitchTimer > 0) {
+        if (player.noclipTimer > 0) {
+          stEl.textContent = 'NOCLIP // 600M SQ MI [DUTCH ANGLE]';
+          stEl.style.color = '#fde047';
+        } else if (run.heardAlertTimer > 0) {
+          stEl.textContent = 'AUDIO AGGRO // IT HAS HEARD YOU';
+          stEl.style.color = '#f87171';
+        } else if (run.radioGlitchTimer > 0) {
           stEl.textContent = nearCloneDist < 7.0 ? 'SIGNAL LOST // DUPLICATE STATIC [CH-04]' : 'SIGNAL LOST // RADIO INTERFERENCE';
           stEl.style.color = '#67e8f9';
         } else if (nearCloneDist < 6.5) {
@@ -6887,7 +7091,9 @@
       });
 
       player.eyeHeight += ((player.sliding ? 0.74 : 1.66) - player.eyeHeight) * Math.min(1, rawDt * 14);
-      player.roll += ((player.sliding ? -0.1 : 0) - player.roll) * Math.min(1, rawDt * 12);
+      if (player.noclipTimer > 0) player.noclipTimer = Math.max(0, player.noclipTimer - rawDt);
+      const noclipRoll = player.noclipTimer > 0 ? Math.sin(player.noclipTimer * 3.6) * 0.135 * (player.noclipTimer / 1.65) : 0;
+      player.roll += (((player.sliding ? -0.1 : 0) + noclipRoll) - player.roll) * Math.min(1, rawDt * 12);
 
       const w = WEAPONS[player.weapon];
       const canAds = player.ads && !player.shieldEnemy && !player.heldProp && !player.reloading && !w.isMelee;
@@ -7326,6 +7532,7 @@
           e.walkCycle += dt * 9;
         } else {
           e.hpEl.style.display = 'none';
+          let foughtArmy = false;
           if (armyUnits.length > 0 && !e.ambushDormant) {
             let nearS = null, bestSD = 10.5;
             for (let si = 0; si < armyUnits.length; si++) {
@@ -7335,6 +7542,7 @@
               if (ds < bestSD) { bestSD = ds; nearS = s; }
             }
             if (nearS) {
+              foughtArmy = true;
               const dx = nearS.pos.x - e.pos.x, dz = nearS.pos.z - e.pos.z;
               const len = Math.hypot(dx, dz) || 1;
               e.yaw = Math.atan2(-dx, -dz);
@@ -7348,6 +7556,16 @@
               }
               e.walkCycle += dt * 8;
             }
+          }
+          if (!foughtArmy && player.alive && !e.ambushDormant && dist < 24 && dist > 1.8) {
+            if (e.lungeTimer > 0) e.lungeTimer -= dt;
+            const dx = player.pos.x - e.pos.x, dz = player.pos.z - e.pos.z;
+            const len = Math.hypot(dx, dz) || 1;
+            e.yaw = Math.atan2(-dx, -dz);
+            const stalkSpd = e.spec.speed * getDiff().spdMult * (e.lungeTimer > 0 ? 0.78 : 0.48);
+            e.pos.x += (dx / len) * stalkSpd * dt;
+            e.pos.z += (dz / len) * stalkSpd * dt;
+            e.walkCycle += dt * 7;
           }
         }
         // 物理物件阻擋與塞住門口（重量越大越難推開；靜物雖會猛撞路障但重型鐵球可大幅拖慢牠）
@@ -8747,6 +8965,10 @@
         elecPanels.forEach(ep => {
           ctx.fillRect(toX(ep.x) - 2.0, toY(ep.z) - 2.0, 4.0, 4.0);
         });
+      }
+      if (typeof wikiOriginEvent !== 'undefined') {
+        ctx.fillStyle = wikiOriginEvent.inspected ? '#38bdf8' : '#fde047';
+        ctx.fillRect(toX(wikiOriginEvent.x) - 2.2, toY(wikiOriginEvent.z) - 2.2, 4.4, 4.4);
       }
       armyFlags.forEach(f => {
         const fx = toX(f.x), fy = toY(f.z);
