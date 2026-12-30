@@ -1448,6 +1448,15 @@
           { sub: 46.25, pad: [185.00, 220.00, 277.18, 369.99], arp: [277.18, 369.99, 440.00, 554.37], mel: [554.37, 440.00, 369.99, 277.18] },
           { sub: 51.91, pad: [103.83, 155.56, 207.65, 246.94], arp: [207.65, 246.94, 311.13, 415.30], mel: [493.88, 415.30, 311.13, 246.94] }
         ]
+      },
+      {
+        title: '11/11 · Six Forty Seven (Backrooms)', stepDur: 0.32, barLen: 16, inst: 'six47', beat: 'soft', cycles: 2, warpBase: 0.85,
+        chords: [
+          { sub: 58.27, pad: [116.54, 174.61, 207.65, 261.63], arp: [466.16, 698.46, 554.37, 523.25], mel: [698.46, 622.25, 554.37, 466.16] },
+          { sub: 46.25, pad: [185.00, 233.08, 277.18, 349.23], arp: [369.99, 554.37, 466.16, 415.30], mel: [554.37, 466.16, 415.30, 369.99] },
+          { sub: 69.30, pad: [138.59, 174.61, 207.65, 261.63], arp: [554.37, 698.46, 622.25, 523.25], mel: [698.46, 622.25, 554.37, 523.25] },
+          { sub: 51.91, pad: [155.56, 207.65, 261.63, 311.13], arp: [415.30, 622.25, 523.25, 466.16], mel: [622.25, 523.25, 466.16, 415.30] }
+        ]
       }
     ];
 
@@ -1729,6 +1738,44 @@
         const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(920, now);
         const g = this.ctx.createGain(); g.gain.setValueAtTime(this.v(0.09), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
         n.connect(f).connect(g).connect(out); n.start(now);
+      }
+      playWetCarpetStep() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
+        const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.13);
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(420, now); bp.frequency.exponentialRampToValueAtTime(1050, now + 0.11);
+        bp.Q.setValueAtTime(1.8, now);
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(this.v(0.13), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        n.connect(bp).connect(g).connect(out); n.start(now);
+        const thud = this.ctx.createOscillator(), tg = this.ctx.createGain();
+        thud.type = 'sine'; thud.frequency.setValueAtTime(118, now); thud.frequency.exponentialRampToValueAtTime(44, now + 0.085);
+        tg.gain.setValueAtTime(this.v(0.11), now); tg.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        thud.connect(tg).connect(out); thud.start(now); thud.stop(now + 0.095);
+      }
+      playIntercomLine() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime, out = this.sfxEcho || this.ctx.destination;
+        const click = this.ctx.createOscillator(), cg = this.ctx.createGain();
+        click.type = 'square'; click.frequency.setValueAtTime(1180, now);
+        cg.gain.setValueAtTime(this.v(0.12), now); cg.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+        click.connect(cg).connect(out); click.start(now); click.stop(now + 0.035);
+        const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.75);
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(1650, now); bp.Q.setValueAtTime(2.6, now);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(this.v(0.06), now + 0.02);
+        ng.gain.linearRampToValueAtTime(this.v(0.14), now + 0.18);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.74);
+        n.connect(bp).connect(ng).connect(out); n.start(now);
+        [587.33, 440.00, 392.00].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + 0.08 + idx * 0.16);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.94, now + 0.23 + idx * 0.16);
+          g.gain.setValueAtTime(this.v(0.10), now + 0.08 + idx * 0.16);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.30 + idx * 0.16);
+          osc.connect(g).connect(out); osc.start(now + 0.08 + idx * 0.16); osc.stop(now + 0.32 + idx * 0.16);
+        });
       }
       playHit(isHead = false) {
         if (!this.ctx || config.sfxVolume <= 0) return;
@@ -2775,7 +2822,7 @@
         let chord = track.chords[this.bgmChordIdx % track.chords.length];
 
         // 空間低通與混響：模擬 Dreamcore/Weirdcore 磁帶昏暗空氣與泳池水下泛音
-        const baseCut = track.inst === 'musicbox' || track.inst === 'guitar' || track.inst === 'psych' ? 1820 : 1540;
+        const baseCut = track.inst === 'musicbox' || track.inst === 'guitar' || track.inst === 'psych' || track.inst === 'six47' ? 1860 : 1540;
         const cutoff = paused ? 520 : (state && state.zone === 'pool' ? 1240 : (state && state.blackout ? 980 : baseCut));
         this.bgmFilter.frequency.setTargetAtTime(cutoff, now, 0.25);
         if (this.bgmRevGain) {
@@ -2904,6 +2951,21 @@
             }
             if (!paused && barStep === 8) {
               this.playPhaserChord(chord.pad, stepDur * 6.5, 0.095, warp);
+            }
+          } else if (track.inst === 'six47') {
+            // 11 Six Forty Seven (Backrooms)：Bb 小調懷舊電鋼鐘琴琶音 + 潮濕走廊深沉低音
+            const sMask = [0, 1, 2, 3, 0, 1, 2, 3, 0, 2, 1, 3, 2, 1, 0, 2];
+            const si = sMask[barStep % sMask.length];
+            const zp = (state && state.zone === 'tunnel') ? 0.5 : 1.0;
+            if (!paused || barStep % 2 === 0) {
+              this.playMusicBox(chord.arp[si % chord.arp.length] * zp, paused ? 0.065 : 0.115, warp * 0.72, false);
+            }
+            if (!paused && (barStep === 0 || barStep === 8)) {
+              this.playHorrorPiano(chord.arp[0] * 0.5 * zp, 0.085, warp * 0.65);
+              this.playMusicBox(chord.mel[(barStep === 0 ? 0 : 2) % chord.mel.length] * zp, 0.105, warp * 0.55, true);
+            }
+            if (!paused && (barStep === 0 || barStep === 6 || barStep === 8)) {
+              this.playSynthBass(chord.sub * 2, stepDur * 3.1, 0.145, false);
             }
           }
 
@@ -3558,6 +3620,153 @@
         ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, s, 8); ctx.fillRect(0, s - 8, s, 8);
       });
 
+      // A24 × Level 188 × HobbyTown Oshkosh 場景異常貼圖 (vxzJfXtx9HA)
+      tex.stopSignInv = makeTex(gl, 128, (ctx, s) => {
+        ctx.clearRect(0, 0, s, s);
+        const cx = s / 2, cy = s / 2, r = 56;
+        const drawOct = rad => {
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const a = (i + 0.5) * Math.PI / 4;
+            const px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad;
+            i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+        };
+        ctx.fillStyle = '#f8fafc'; drawOct(r); ctx.fill();
+        ctx.fillStyle = '#b91c1c'; drawOct(r - 5); ctx.fill();
+        ctx.save();
+        ctx.translate(cx, cy + 12);
+        ctx.scale(-1, 1); // 水平鏡像顛倒 STOP
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('STOP', 0, 0);
+        ctx.restore();
+      }, true);
+
+      tex.salePoster = makeTex(gl, 128, (ctx, s) => {
+        ctx.fillStyle = '#fef08a'; ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = '#991b1b'; ctx.lineWidth = 5; ctx.strokeRect(4, 4, s - 8, s - 8);
+        ctx.fillStyle = '#b91c1c'; ctx.fillRect(10, 12, s - 20, 22);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+        ctx.fillText("CAP'N CLARK'S", s / 2, 27);
+        ctx.fillStyle = '#18181b'; ctx.font = 'bold 17px monospace';
+        ctx.fillText('ENTIRE', s / 2, 54);
+        ctx.fillText('STORE', s / 2, 74);
+        ctx.fillStyle = '#dc2626'; ctx.font = 'bold 28px monospace';
+        ctx.fillText('SALE!', s / 2, 106);
+        ctx.fillStyle = 'rgba(113,63,18,0.18)';
+        ctx.beginPath(); ctx.arc(98, 98, 18, 0, Math.PI * 2); ctx.fill();
+      });
+
+      tex.exitSignTex = makeTex(gl, 128, (ctx, s) => {
+        ctx.fillStyle = '#18181b'; ctx.fillRect(0, 0, s, s);
+        ctx.fillStyle = '#064e3b'; ctx.fillRect(8, 14, s - 16, s - 28);
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3; ctx.strokeRect(10, 16, s - 20, s - 32);
+        ctx.save();
+        ctx.translate(s / 2, s / 2 + 12);
+        ctx.scale(-1, 1); // 鏡像反轉 EXIT 雙面玻璃門
+        ctx.fillStyle = '#6ee7b7'; ctx.font = 'bold 34px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('EXIT', 0, 0);
+        ctx.restore();
+      });
+
+      tex.cavemanTex = makeTex(gl, 128, (ctx, s) => {
+        ctx.clearRect(0, 0, s, s);
+        // 紙板底座陰影輪廓 + 粗曠原始人立牌
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(46, 86, 12, 38); ctx.fillRect(70, 86, 12, 38); // legs
+        ctx.fillStyle = '#c2410c';
+        ctx.fillRect(42, 48, 44, 44); // pelt tunic
+        ctx.fillStyle = '#1c1917';
+        for (let i = 0; i < 6; i++) ctx.fillRect(46 + (i % 3) * 13, 54 + Math.floor(i / 3) * 16, 6, 6);
+        // head & beard
+        ctx.fillStyle = '#d69e74'; ctx.fillRect(48, 18, 32, 30);
+        ctx.fillStyle = '#292524'; ctx.fillRect(44, 12, 40, 14); // wild hair
+        ctx.fillRect(46, 36, 36, 18); // beard
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(54, 26, 6, 6); ctx.fillRect(68, 26, 6, 6);
+        ctx.fillStyle = '#09090b'; ctx.fillRect(56, 28, 3, 3); ctx.fillRect(70, 28, 3, 3);
+        // wooden club + cardboard rim
+        ctx.fillStyle = '#78350f'; ctx.fillRect(22, 22, 14, 48);
+        ctx.fillStyle = '#b45309'; ctx.fillRect(18, 14, 22, 20);
+        ctx.fillStyle = '#d69e74'; ctx.fillRect(28, 52, 16, 12);
+        // yellow shoulder speaker clip
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(74, 46, 12, 10);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(78, 49, 4, 4);
+      }, true);
+
+      tex.beachMural = makeTex(gl, 128, (ctx, s) => {
+        const sky = ctx.createLinearGradient(0, 0, 0, 72);
+        sky.addColorStop(0, '#38bdf8'); sky.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, s, 74);
+        // sunny clouds
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(16, 16, 28, 10); ctx.fillRect(22, 11, 16, 8);
+        ctx.fillRect(82, 20, 32, 9);
+        // turquoise tropical ocean
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(0, 72, s, 26);
+        ctx.fillStyle = '#22d3ee'; ctx.fillRect(0, 92, s, 8);
+        // golden Beau Vallon sand
+        ctx.fillStyle = '#fde68a'; ctx.fillRect(0, 98, s, 30);
+        // palm silhouettes
+        ctx.fillStyle = '#78350f'; ctx.fillRect(18, 46, 6, 54);
+        ctx.fillStyle = '#15803d';
+        ctx.fillRect(6, 40, 28, 6); ctx.fillRect(14, 34, 22, 6);
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('BEAU VALLON BEACH', s / 2, 118);
+      });
+
+      tex.level188Grid = makeTex(gl, 128, (ctx, s) => {
+        // Level 188 粗獷灰白中庭高層內凹窗格牆
+        ctx.fillStyle = '#b4b2a8'; ctx.fillRect(0, 0, s, s);
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const x = c * 32 + 4, y = r * 32 + 4;
+            ctx.fillStyle = '#78756c'; ctx.fillRect(x, y, 24, 24);
+            ctx.fillStyle = '#d6d3c8'; ctx.fillRect(x, y + 21, 24, 3);
+            const lit = (r === 1 && c === 2) || (r === 2 && c === 0);
+            ctx.fillStyle = lit ? '#fef08a' : '#0f172a';
+            ctx.fillRect(x + 3, y + 3, 18, 17);
+            ctx.fillStyle = 'rgba(148,163,184,0.35)';
+            ctx.fillRect(x + 11, y + 3, 2, 17);
+          }
+        }
+        ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 2;
+        for (let i = 0; i <= 128; i += 32) {
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(s, i); ctx.stroke();
+        }
+      });
+
+      tex.xmasFoliage = makeTex(gl, 64, ctx => {
+        ctx.fillStyle = '#14532d'; ctx.fillRect(0, 0, 64, 64);
+        for (let i = 0; i < 90; i++) {
+          ctx.fillStyle = i % 3 === 0 ? '#166534' : (i % 3 === 1 ? '#052e16' : '#22c55e');
+          ctx.fillRect(Math.random() * 60, Math.random() * 60, 4, 3);
+        }
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(14, 18, 4, 4); ctx.fillRect(46, 42, 4, 4);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(36, 12, 4, 4); ctx.fillRect(18, 48, 4, 4);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(28, 32, 4, 4);
+      }, true);
+
+      tex.shipWood = makeTex(gl, 64, ctx => {
+        ctx.fillStyle = '#6b3e1b'; ctx.fillRect(0, 0, 64, 64);
+        for (let y = 0; y < 64; y += 8) {
+          ctx.fillStyle = y % 16 === 0 ? '#522e12' : '#7c4a24';
+          ctx.fillRect(0, y, 64, 7);
+        }
+        ctx.fillStyle = '#ca8a04';
+        ctx.fillRect(8, 8, 4, 4); ctx.fillRect(52, 52, 4, 4);
+      }, true);
+
+      tex.wetCarpet = makeTex(gl, 128, (ctx, s) => {
+        ctx.clearRect(0, 0, s, s);
+        ctx.fillStyle = 'rgba(42, 34, 12, 0.92)';
+        ctx.beginPath(); ctx.ellipse(64, 64, 54, 42, 0.18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(28, 22, 7, 0.95)';
+        ctx.beginPath(); ctx.ellipse(58, 60, 38, 28, -0.22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(92, 108, 96, 0.55)';
+        ctx.beginPath(); ctx.ellipse(68, 56, 22, 14, 0.1, 0, Math.PI * 2); ctx.fill();
+      }, true);
+
       // -------- MINECRAFT PIXEL ART FACES & BODIES (64x64 NEAREST) --------
       const px = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x * 8, y * 8, w * 8, h * 8); };
 
@@ -4099,6 +4308,15 @@
       { id: 'red',   name: '紅色滑梯 (Red)',   x: 19.8, z0:  2.4, z1:  8.8, col: [0.92, 0.20, 0.22], railCol: [0.64, 0.10, 0.12], radarColor: '#ef4444' }
     ];
     const elevatorEvent = { x: 13.4, z: -15.5, bx: 12.2, bz: -15.3, resolved: false, sparkCD: 0.6 };
+    const a24SetEvent = {
+      cx: 5.4, cz: -2.0, cavemanRewarded: false, cavemanCD: 0,
+      bx: -12.4, bz: -14.5, backpackFound: false
+    };
+    const wetCarpetZones = [
+      { x:  2.8, z:  3.4, rx: 1.75, rz: 1.35 },
+      { x: -1.8, z: -6.2, rx: 1.85, rz: 1.35 },
+      { x: -6.4, z: -22.8, rx: 2.15, rz: 1.65 }
+    ];
     const waterRipple = { x: 25, z: 15, age: 8.0, amp: 0.0 };
     const frozenHazmats = [];
 
@@ -4146,7 +4364,7 @@
       const batches = {
         yellowWall: [], carpet: [], ceiling: [],
         poolTile: [], tunnel: [], pipe: [],
-        fakeDoorRepeat: [], liminalMotif: []
+        fakeDoorRepeat: [], liminalMotif: [], level188Grid: []
       };
       const waterVerts = [];
 
@@ -4197,9 +4415,17 @@
         addStatic('poolTile', 18.6, -0.45, (pz0 + pz1) / 2, 1.2, 0.35, 3.0, false);
       });
 
-      // 天花板 (Level 0 吸音板 + 東側泳池天花 + 西側管道暗道低頂)
+      // 天花板 (Level 0 吸音板 + 東側泳池周邊天花 + 中央 Level 188 天井開口 + 西側管道暗道低頂)
       pushBoxWorldUV(batches.ceiling, -14, H, -36, 14, H + 0.4, 36, 2.0);
-      pushBoxWorldUV(batches.poolTile, 14, H, -36, 36, H + 0.4, 36, 2.0);
+      pushBoxWorldUV(batches.poolTile, 14, H, -36, 18, H + 0.4, 36, 2.0);
+      pushBoxWorldUV(batches.poolTile, 32, H, -36, 36, H + 0.4, 36, 2.0);
+      pushBoxWorldUV(batches.poolTile, 18, H, -36, 32, H + 0.4, -12, 2.0);
+      pushBoxWorldUV(batches.poolTile, 18, H,  12, 32, H + 0.4,  36, 2.0);
+      // Level 188 中庭天井高聳外牆窗格 (y = 4.2..13.8, x: 18..32, z: -12..12) + 高空天井蓋頂
+      pushBoxWorldUV(batches.level188Grid, 17.6, H, -12.4, 18.0, 14.0, 12.4, 4.0);
+      pushBoxWorldUV(batches.level188Grid, 32.0, H, -12.4, 32.4, 14.0, 12.4, 4.0);
+      pushBoxWorldUV(batches.level188Grid, 18.0, H, -12.4, 32.0, 14.0, -12.0, 4.0);
+      pushBoxWorldUV(batches.level188Grid, 18.0, H,  12.0, 32.0, 14.0,  12.4, 4.0);
       pushBoxWorldUV(batches.tunnel, -36, 3.3, -36, -14, 3.8, 36, 2.0);
 
       // --- 區域 1：中央 Level 0 黃色大廳 (X: -14..14, Z: -12..12) ---
@@ -4272,15 +4498,25 @@
       addStatic('liminalMotif',   14.44, 0.6,  18.0, 0.06, 2.2, 20.0, false, '#0891b2', 2.5);
       addStatic('liminalMotif',  -35.46, 0.5, 0,    0.06, 2.4, 52.0, false, '#475569', 2.8);
 
+      // --- A24 × Level 188 × Oshkosh：False Wall 隱藏夾縫暗室 + Level 188 內凹窗格牆 ---
+      addStatic('yellowWall', -10.8, 0, -16.1, 0.45, H, 2.0, true, '#ca8a04');
+      addStatic('yellowWall', -10.8, 0, -12.9, 0.45, H, 1.2, true, '#ca8a04');
+      addStatic('yellowWall', -10.8, 2.05, -14.3, 0.45, H - 2.05, 1.6, false, '#ca8a04');
+      addStatic('yellowWall', -12.2, 0, -16.9, 2.6, H, 0.45, true, '#ca8a04');
+      addStatic('level188Grid', 13.55, 0.05, -26.5, 0.08, 4.1, 10.0, false, '#94a3b8', 3.4);
+      addStatic('level188Grid', 35.42, 0.15,   0.0, 0.08, 4.0, 22.0, false, '#94a3b8', 3.8);
+      pushBoxWorldUV(batches.ceiling, 17.6, 14.0, -12.4, 32.4, 14.4, 12.4, 3.0);
+
       // --- 後室燈光與故障閃爍燈管（陰暗對比更強烈） ---
       // Level 0 昏黃日光燈
       addFluo(0, 4.1, 0, 1.8, 0.45, [0.78, 0.72, 0.44], 0.25);
       addFluo(0, 4.1, -18, 1.8, 0.45, [0.76, 0.68, 0.40], 0.82); // 嚴重故障閃爍
       addFluo(-6, 4.1, -28, 1.8, 0.45, [0.58, 0.52, 0.30], 0.95);
       addFluo(0, 4.1, 22, 1.8, 0.45, [0.64, 0.58, 0.34], 0.72);
-      // Level 37 泳池區冷青幽光
+      // Level 37 泳池區冷青幽光 & Level 188 天井天窗漫射光
       addFluo(25, 4.1, -15, 2.2, 1.0, [0.38, 0.84, 0.94], 0.08);
       addFluo(25, 4.1,  15, 2.2, 1.0, [0.38, 0.84, 0.94], 0.20);
+      addFluo(25, 13.6,  0, 5.2, 5.2, [0.68, 0.82, 0.94], 0.05);
       // Level 2 暗道暗紅緊急燈
       addFluo(-24, 3.2, -13, 1.4, 0.35, [0.85, 0.24, 0.14], 0.62);
       addFluo(-24, 3.2,  13, 1.4, 0.35, [0.85, 0.38, 0.14], 0.38);
@@ -4294,6 +4530,7 @@
         { tex: tex.tunnel,         tint: [1, 1, 1], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.tunnel) },
         { tex: tex.fakeDoorRepeat, tint: [1, 1, 1], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.fakeDoorRepeat) },
         { tex: tex.liminalMotif,   tint: [1, 1, 1], em: 0.04, isPool: 0, buf: createBatchBuffer(gl, batches.liminalMotif) },
+        { tex: tex.level188Grid,   tint: [1, 1, 1], em: 0.12, isPool: 0, buf: createBatchBuffer(gl, batches.level188Grid) },
         { tex: tex.white,          tint: [0.46, 0.50, 0.55], em: 0, isPool: 0, buf: createBatchBuffer(gl, batches.pipe) }
       ];
       waterBatch = createBatchBuffer(gl, waterVerts);
@@ -4473,6 +4710,82 @@
       addBrokenSofa(3.2, 22.5, -0.45, [0.58, 0.64, 0.56]);
       addBrokenTableTV(-4.8, 22.0, 0.28);
 
+      // 5b. A24 《Backrooms (experience)》 × HobbyTown Oshkosh 超現實異常物件 (vxzJfXtx9HA)
+      // Oshkosh 錯位斜角黃牆隔間與可見濕地毯水漬
+      [[-7.2, -25.8, 0.36], [-4.9, -24.2, -0.34]].forEach(([ox, oz, oyaw]) => {
+        pushWreckBox('yellowWall', ox, oz, oyaw, 0, 2.1, 0, 0, 0, 0, 2.7, 4.2, 0.38, [1, 0.98, 0.86]);
+        addSolidFootprint(ox, oz, oyaw, 1.35, 0.22, 4.2, '#ca8a04');
+      });
+      wetCarpetZones.forEach((wz, idx) => {
+        pushWreckBox('wetCarpet', wz.x, wz.z, idx * 0.7, 0, 0.011, 0, 0, 0, 0, wz.rx * 2.0, 0.008, wz.rz * 2.0, [0.92, 0.90, 0.84], 0.04);
+      });
+
+      // 雙船舵半融合成黃牆與地面 + 復古發光立燈 + 原始人對講機立牌碰撞
+      if (typeof a24SetEvent !== 'undefined') {
+        addSolidFootprint(a24SetEvent.cx, a24SetEvent.cz, -0.48, 0.32, 0.14, 1.9, '#d97706');
+      }
+      // 1號船舵：半嵌在西側黃色大廳牆面 (x = -13.52, y = 1.72, z = -6.2) 旁邊配復古站立檯燈
+      staticWrecks.push({ texKey: 'shipWood', x: -13.48, y: 1.72, z: -6.2, rx: 0, ry: Math.PI / 2, rz: 0, sx: 0.24, sy: 0.24, sz: 0.16, tint: [1, 0.92, 0.8], em: 0, isSphere: true, flash: false });
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4;
+        staticWrecks.push({ texKey: 'shipWood', x: -13.46, y: 1.72 + Math.sin(a) * 0.28, z: -6.2 + Math.cos(a) * 0.28, rx: a, ry: Math.PI / 2, rz: 0, sx: 0.06, sy: 0.62, sz: 0.06, tint: [1, 0.9, 0.78], em: 0, isSphere: false, flash: false });
+        staticWrecks.push({ texKey: 'shipWood', x: -13.46, y: 1.72 + Math.sin(a) * 0.52, z: -6.2 + Math.cos(a) * 0.52, rx: a + Math.PI / 2, ry: Math.PI / 2, rz: 0, sx: 0.08, sy: 0.42, sz: 0.09, tint: [0.92, 0.84, 0.70], em: 0, isSphere: false, flash: false });
+      }
+      // 溫暖發光復古落地燈 (-12.3, -5.4)
+      pushWreckBox('shipWood', -12.3, -5.4, 0, 0, 0.05, 0, 0, 0, 0, 0.42, 0.10, 0.42, [0.85, 0.72, 0.35]);
+      pushWreckBox('shipWood', -12.3, -5.4, 0, 0, 0.92, 0, 0, 0, 0, 0.07, 1.74, 0.07, [0.88, 0.76, 0.38]);
+      pushWreckBox('white',    -12.3, -5.4, 0, 0, 1.82, 0, 0, 0, 0, 0.48, 0.40, 0.48, [1.0, 0.90, 0.64], 0.82);
+      addSolidFootprint(-12.3, -5.4, 0, 0.24, 0.24, 1.9, '#eab308');
+
+      // 2號船舵：半融合傾斜插進北廊末端地毯 (9.0, 0.25, -34.8)
+      pushWreckBox('shipWood', 9.0, -34.8, 0.2, 0, 0.22, 0, 0.72, 0, 0, 0.22, 0.22, 0.14, [1, 0.92, 0.8], 0, true);
+      for (let k = 0; k < 4; k++) {
+        pushWreckBox('shipWood', 9.0, -34.8, 0.2, 0, 0.26, 0, 0.72, 0, (k * Math.PI) / 4, 0.06, 1.24, 0.06, [0.95, 0.86, 0.72]);
+      }
+
+      // 半融合進黃牆裡的木質餐椅 (x = 4.62, z = -22.2，半張椅身嵌進 x=5 隔牆)
+      pushWreckBox('shipWood', 4.60, -22.2, 0, 0, 0.48, 0, 0, 0, 0, 0.56, 0.07, 0.52, [0.92, 0.84, 0.74]);
+      pushWreckBox('shipWood', 4.60, -22.2, 0, -0.22, 0.24, -0.20, 0, 0, 0, 0.07, 0.48, 0.07, [0.90, 0.82, 0.72]);
+      pushWreckBox('shipWood', 4.60, -22.2, 0, -0.22, 0.24,  0.20, 0, 0, 0, 0.07, 0.48, 0.07, [0.90, 0.82, 0.72]);
+      pushWreckBox('shipWood', 4.60, -22.2, 0, -0.24, 0.84, 0, 0, 0, -0.10, 0.07, 0.68, 0.50, [0.94, 0.85, 0.75]);
+
+      // 水平鏡像顛倒紅色 STOP 標誌牌 (x = -1.9, z = -8.6，面向玩家出生點)
+      pushWreckBox('white', -1.9, -8.6, 0, 0, 0.08, 0, 0, 0, 0, 0.36, 0.16, 0.36, [0.24, 0.26, 0.30]);
+      pushWreckBox('white', -1.9, -8.6, 0, 0, 1.08, 0, 0, 0, 0, 0.08, 2.04, 0.08, [0.68, 0.72, 0.76]);
+      pushWreckBox('stopSignInv', -1.9, -8.6, 0, 0, 2.06, 0.06, 0, 0, 0, 0.84, 0.84, 0.04, [1, 1, 1], 0.14);
+      addSolidFootprint(-1.9, -8.6, 0, 0.20, 0.20, 2.4, '#ef4444');
+
+      // 「ENTIRE STORE SALE! (Cap'n Clark's)」復古特賣海報 + 雙面鏡像 EXIT 玻璃門燈箱
+      [
+        [-7.8, -11.52, 0], [7.8, -11.52, 0],
+        [-6.0,  11.52, Math.PI], [6.0, 11.52, Math.PI]
+      ].forEach(([px, pz, pyaw]) => {
+        pushWreckBox('salePoster', px, pz, pyaw, 0, 2.95, 0, 0, 0, 0, 1.35, 1.45, 0.04, [1, 1, 1], 0.08);
+      });
+      pushWreckBox('exitSignTex', 13.48,  0.0,  Math.PI / 2, 0, 3.35, 0, 0, 0, 0, 1.25, 0.42, 0.12, [1, 1, 1], 0.78);
+      pushWreckBox('exitSignTex',  0.0, 11.52, Math.PI,     0, 3.35, 0, 0, 0, 0, 1.25, 0.42, 0.12, [1, 1, 1], 0.78);
+
+      // False-Wall 隱藏夾縫暗室：Beau Vallon Beach 熱帶沙灘壁紙 + 沙灘摺椅 + Sony PVM CRT 監視器
+      pushWreckBox('beachMural', -13.52, -14.2, Math.PI / 2, 0, 1.55, 0, 0, 0, 0, 2.55, 2.30, 0.05, [1, 1, 1], 0.36);
+      // 小沙灘椅 (-12.5, -13.3)
+      pushWreckBox('white', -12.5, -13.3, 0.65, 0, 0.24, 0, -0.15, 0, 0, 0.64, 0.06, 0.54, [0.18, 0.76, 0.92], 0.08);
+      pushWreckBox('white', -12.5, -13.3, 0.65, 0, 0.50, -0.24, 0.28, 0, 0, 0.64, 0.58, 0.06, [0.95, 0.96, 0.98], 0.06);
+      // 復古 Sony CRT 監視器 (-12.85, -15.3)
+      pushWreckBox('white',    -12.85, -15.3, 0.42, 0, 0.28, 0,    0, 0, 0, 0.56, 0.54, 0.52, [0.18, 0.20, 0.22]);
+      pushWreckBox('tvStatic', -12.85, -15.3, 0.42, 0, 0.30, 0.27, 0, 0, 0, 0.44, 0.36, 0.03, [0.75, 1.0, 0.85], 0.52, false, true);
+      addSolidFootprint(-12.85, -15.3, 0.42, 0.30, 0.30, 0.58, '#38bdf8');
+
+      // 違背邏輯佇立黃牆角落嘅孤單聖誕樹 (x = -10.8, z = -1.2)
+      pushWreckBox('shipWood',    -10.8, -1.2, 0, 0, 0.35, 0, 0, 0, 0, 0.28, 0.70, 0.28, [0.65, 0.48, 0.32]);
+      pushWreckBox('xmasFoliage', -10.8, -1.2, 0.2, 0, 0.95, 0, 0, 0, 0, 1.38, 0.75, 1.38, [1, 1, 1], 0.05);
+      pushWreckBox('xmasFoliage', -10.8, -1.2, 0.6, 0, 1.58, 0, 0, 0, 0, 1.02, 0.68, 1.02, [1, 1, 1], 0.05);
+      pushWreckBox('xmasFoliage', -10.8, -1.2, 1.0, 0, 2.12, 0, 0, 0, 0, 0.64, 0.58, 0.64, [1, 1, 1], 0.06);
+      pushWreckBox('white',       -10.8, -1.2, 0, 0, 2.54, 0, 0, 0.5, 0, 0.22, 0.22, 0.22, [1.0, 0.84, 0.16], 0.88, true, true);
+      [[-0.58, 0.92, 0.32, [0.95, 0.16, 0.16]], [0.54, 1.04, -0.34, [0.22, 0.78, 0.98]], [0.36, 1.62, 0.38, [0.98, 0.82, 0.18]], [-0.42, 1.68, -0.26, [0.96, 0.20, 0.22]]].forEach(([ox, oy, oz, oc]) => {
+        pushWreckBox('white', -10.8, -1.2, 0, ox, oy, oz, 0, 0, 0, 0.13, 0.13, 0.13, oc, 0.78, true);
+      });
+      addSolidFootprint(-10.8, -1.2, 0, 0.68, 0.68, 2.6, '#16a34a');
+
       // 6. 大量靜止喺各區域（尤其泳池正中央水池群聚）嘅黃色防毒衣主角複製品 (ReturnToRender / Time-Loop 主角群)
       frozenHazmats.length = 0;
       const cloneLayouts = [
@@ -4647,6 +4960,7 @@
       player.heldProp = null; player.throwCharge = 0; player.chargingThrow = false;
       if (typeof mysteryBtn !== 'undefined') { mysteryBtn.cooldown = 0; mysteryBtn.pressAnim = 0; mysteryBtn.pressCount = 0; }
       if (typeof elevatorEvent !== 'undefined') { elevatorEvent.resolved = false; elevatorEvent.sparkCD = 0.6; }
+      if (typeof a24SetEvent !== 'undefined') { a24SetEvent.cavemanRewarded = false; a24SetEvent.cavemanCD = 0; a24SetEvent.backpackFound = false; }
       flameParticles.length = 0; scorchMarks.length = 0; waterDroplets.length = 0;
       enemies.forEach(e => { if (e.hpEl) e.hpEl.remove(); });
       enemies.length = 0; pickups.length = 0; bloodSplats.length = 0;
@@ -5723,6 +6037,26 @@
           };
         }
       }
+      if (typeof a24SetEvent !== 'undefined') {
+        const dCav = Math.hypot(player.pos.x - a24SetEvent.cx, player.pos.z - a24SetEvent.cz);
+        if (dCav < 2.75) {
+          return {
+            kind: 'caveman',
+            btnLabel: '對講機',
+            hint: '<span style="color:#fbbf24;">[E]</span> 觸碰「Caveman Cutout」接聽天花對講機' + (!a24SetEvent.cavemanRewarded ? ' (+$100)' : '')
+          };
+        }
+        if (!a24SetEvent.backpackFound) {
+          const dBag = Math.hypot(player.pos.x - a24SetEvent.bx, player.pos.z - a24SetEvent.bz);
+          if (dBag < 2.45) {
+            return {
+              kind: 'crawlspace',
+              btnLabel: '背包',
+              hint: '<span style="color:#38bdf8;">[E]</span> 搜查假牆夾縫隱藏背包 (+25 HP・彈藥・+$220)'
+            };
+          }
+        }
+      }
       return null;
     }
 
@@ -5819,6 +6153,38 @@
         updateHUD();
         return true;
       }
+      if (lm.kind === 'caveman') {
+        if (a24SetEvent.cavemanCD <= 0) {
+          a24SetEvent.cavemanCD = 2.2;
+          run.radioGlitchTimer = Math.max(run.radioGlitchTimer, 1.4);
+          sfx.playIntercomLine();
+          const bonus = !a24SetEvent.cavemanRewarded ? 100 : 0;
+          if (!a24SetEvent.cavemanRewarded) {
+            a24SetEvent.cavemanRewarded = true;
+            run.credits += bonus;
+            sfx.playKillChime();
+            addKillFeed('📻 觸碰 [Caveman Cutout] 接通天花對講機 +$100');
+          }
+          showKillRewardBanner(bonus ? '📻 天花板對講機回響！ +$100' : '📻 天花板對講機雜訊...', '「誰在那邊？(Caveman Intercom)」');
+          updateHUD();
+        }
+        return true;
+      }
+      if (lm.kind === 'crawlspace') {
+        a24SetEvent.backpackFound = true;
+        run.credits += 220;
+        player.hp = Math.min(100, player.hp + 25);
+        Object.keys(player.ammo).forEach(k => {
+          const wSpec = WEAPONS[k];
+          if (wSpec && wSpec.res > 0) player.ammo[k].res = Math.min(wSpec.res, player.ammo[k].res + Math.max(1, wSpec.mag));
+        });
+        sfx.playBriefcaseClick();
+        sfx.playKillChime();
+        showKillRewardBanner('🎒 搜查假牆夾縫背包 +$220！', '尋獲探索者補給 (+25 HP・全武器彈藥 / Beau Vallon 暗室)');
+        addKillFeed('🎒 發現 [False-Wall 夾縫背包] 補給 +$220');
+        updateHUD();
+        return true;
+      }
       return false;
     }
 
@@ -5826,6 +6192,9 @@
       if (typeof mysteryBtn !== 'undefined') {
         if (mysteryBtn.cooldown > 0) mysteryBtn.cooldown = Math.max(0, mysteryBtn.cooldown - rawDt);
         if (mysteryBtn.pressAnim > 0) mysteryBtn.pressAnim = Math.max(0, mysteryBtn.pressAnim - rawDt * 2.4);
+      }
+      if (typeof a24SetEvent !== 'undefined' && a24SetEvent.cavemanCD > 0) {
+        a24SetEvent.cavemanCD = Math.max(0, a24SetEvent.cavemanCD - rawDt);
       }
       if (typeof elevatorEvent !== 'undefined' && !elevatorEvent.resolved) {
         elevatorEvent.sparkCD -= rawDt;
@@ -5861,6 +6230,9 @@
         } else if (nearCloneDist < 6.5) {
           stEl.textContent = 'ANOMALY // MOTIONLESS SUBJECT(S) DETECTED';
           stEl.style.color = '#fde047';
+        } else if (player.inWetCarpet) {
+          stEl.textContent = 'OSH-CARPET // DAMP FLOOR DETECTED';
+          stEl.style.color = '#93c5fd';
         } else if (run.blackoutTimer > 0 || player.stoneTimer > 0) {
           stEl.textContent = 'SIGNAL TRACKING // ANOMALY DETECTED';
           stEl.style.color = '#fca5a5';
@@ -6151,6 +6523,7 @@
       }
 
       const horizSpd = Math.hypot(player.vel.x, player.vel.z);
+      player.inWetCarpet = !player.inPool && (typeof wetCarpetZones !== 'undefined') && wetCarpetZones.some(wz => Math.abs(player.pos.x - wz.x) < wz.rx && Math.abs(player.pos.z - wz.z) < wz.rz);
       if (horizSpd > 0.6 && player.onGround && !player.sliding) {
         player.bobTime += dt * 10;
         if (player.inPool) {
@@ -6159,6 +6532,12 @@
             player.footstepCD = 0.34;
             sfx.playSplash();
             triggerWaterRipple(player.pos.x, player.pos.z, 0.56, 3);
+          }
+        } else if (player.inWetCarpet) {
+          player.footstepCD -= rawDt;
+          if (player.footstepCD <= 0) {
+            player.footstepCD = 0.36;
+            sfx.playWetCarpetStep();
           }
         }
       }
@@ -7414,6 +7793,29 @@
         drawBox(mProj, mView, tex.white, Mat4.fromYXZ(px, py * 0.5 + 0.4, pz, 0, 0, 0, 0.015, py - 0.8, 0.015), [0.85, 0.85, 0.9], 1, 0);
         drawSphere(mProj, mView, tex.white, Mat4.fromYXZ(px, py, pz, 0, 0, 0, 0.34, 0.42, 0.34), pc, 1, 0.24);
       });
+
+      // 5. 「Caveman Cutout 原始人立牌 & 天花板懸線對講機」(A24 Backrooms 實體佈景)
+      if (typeof a24SetEvent !== 'undefined') {
+        const { cx, cz, cavemanCD, cavemanRewarded, bx, bz, backpackFound } = a24SetEvent;
+        const cYaw = -0.48;
+        // 硬紙板背面斜撐支架 + 原始人剪影立牌
+        drawBox(mProj, mView, tex.shipWood, Mat4.fromYXZ(cx + 0.09, 0.62, cz + 0.22, 0.26, cYaw, 0, 0.20, 1.32, 0.04), [0.82, 0.68, 0.48], 1, 0);
+        drawBox(mProj, mView, tex.cavemanTex, Mat4.fromYXZ(cx, 0.92, cz, 0, cYaw, 0, 1.08, 1.84, 0.045), [1, 1, 1], 1, 0.08);
+        // 天花板懸掛對講機喇叭盒 + 垂降接線至原始人肩部
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(cx, 4.14, cz, 0, cYaw, 0, 0.38, 0.12, 0.38), [0.22, 0.24, 0.27], 1, 0.02);
+        const icEm = cavemanCD > 0 ? (0.45 + Math.abs(Math.sin(elapsedTime * 22)) * 0.55) : (cavemanRewarded ? 0.4 : 0.72);
+        const icCol = cavemanCD > 0 ? [0.25, 0.98, 0.45] : (cavemanRewarded ? [0.35, 0.82, 0.42] : [0.98, 0.22, 0.16]);
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(cx, 4.06, cz, 0, cYaw, 0, 0.10, 0.04, 0.10), icCol, 1, icEm);
+        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(cx + 0.12, 2.75, cz - 0.05, 0, 0, 0.04, 0.022, 2.65, 0.022), [0.12, 0.13, 0.15], 1, 0);
+
+        // 6. 「False-Wall 夾縫暗室隱藏背包」(Beau Vallon Beach 牆前可搜刮)
+        if (!backpackFound) {
+          const bobY = 0.02 * Math.sin(elapsedTime * 2.6);
+          drawBox(mProj, mView, tex.shipWood, Mat4.fromYXZ(bx, 0.22 + bobY, bz, 0.08, 0.35, 0, 0.46, 0.44, 0.28), [0.42, 0.52, 0.34], 1, 0.16);
+          drawBox(mProj, mView, tex.white,    Mat4.fromYXZ(bx + 0.05, 0.18 + bobY, bz + 0.12, 0.08, 0.35, 0, 0.30, 0.22, 0.08), [0.58, 0.46, 0.28], 1, 0.18);
+          drawBox(mProj, mView, tex.white,    Mat4.fromYXZ(bx, 0.45 + bobY, bz, 0.08, 0.35, 0, 0.14, 0.05, 0.05), [0.96, 0.78, 0.18], 1, 0.55);
+        }
+      }
     }
 
     function drawViewmodelsAndLegs(mProj) {
@@ -7846,6 +8248,20 @@
       if (typeof elevatorEvent !== 'undefined' && !elevatorEvent.resolved) {
         const ex = toX(elevatorEvent.bx), ey = toY(elevatorEvent.bz);
         ctx.fillStyle = '#22d3ee'; ctx.fillRect(ex - 2.4, ey - 2.4, 4.8, 4.8);
+      }
+      if (typeof wetCarpetZones !== 'undefined') {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+        wetCarpetZones.forEach(wz => {
+          ctx.fillRect(toX(wz.x - wz.rx), toY(wz.z - wz.rz), Math.max(4, toX(wz.x + wz.rx) - toX(wz.x - wz.rx)), Math.max(4, toY(wz.z + wz.rz) - toY(wz.z - wz.rz)));
+        });
+      }
+      if (typeof a24SetEvent !== 'undefined') {
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(toX(a24SetEvent.cx) - 2.2, toY(a24SetEvent.cz) - 2.2, 4.4, 4.4);
+        if (!a24SetEvent.backpackFound) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(toX(a24SetEvent.bx) - 2.2, toY(a24SetEvent.bz) - 2.2, 4.4, 4.4);
+        }
       }
       armyFlags.forEach(f => {
         const fx = toX(f.x), fy = toY(f.z);
