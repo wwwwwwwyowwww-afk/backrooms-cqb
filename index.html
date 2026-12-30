@@ -130,7 +130,7 @@
       box-shadow: 0 0 8px #ef4444;
     }
 
-    /* Crosshair & Hitmarker */
+    /* Crosshair (+), Throw Charge Meter & Hitmarker */
     #crosshair {
       position: fixed;
       top: 50%; left: 50%;
@@ -140,14 +140,53 @@
       transition: opacity 0.08s ease;
     }
     .ch-dot {
-      width: 3px; height: 3px; background: #fff; border-radius: 50%;
-      box-shadow: 0 0 3px #000; position: absolute; left: -1.5px; top: -1.5px;
+      width: 3px; height: 3px; background: #ffffff; border-radius: 50%;
+      box-shadow: 0 0 3px #000, 0 0 1px #000; position: absolute; left: -1.5px; top: -1.5px;
     }
-    .ch-bar { position: absolute; background: rgba(255,255,255,0.92); box-shadow: 0 0 2px #000; }
-    #ch-t { width: 2px; height: 8px; left: -1px; bottom: 6px; }
-    #ch-b { width: 2px; height: 8px; left: -1px; top: 6px; }
-    #ch-l { height: 2px; width: 8px; top: -1px; right: 6px; }
-    #ch-r { height: 2px; width: 8px; top: -1px; left: 6px; }
+    .ch-bar {
+      position: absolute; background: rgba(255,255,255,0.96);
+      box-shadow: 0 0 3px #000, 0 0 1px #000;
+      transition: background 0.1s, transform 0.06s;
+    }
+    #ch-t { width: 2.5px; height: 9px; left: -1.25px; bottom: 4px; }
+    #ch-b { width: 2.5px; height: 9px; left: -1.25px; top: 4px; }
+    #ch-l { height: 2.5px; width: 9px; top: -1.25px; right: 4px; }
+    #ch-r { height: 2.5px; width: 9px; top: -1.25px; left: 4px; }
+    #crosshair.holding .ch-bar, #crosshair.holding .ch-dot { background: #67e8f9; }
+    #crosshair.charging .ch-bar, #crosshair.charging .ch-dot { background: #facc15; box-shadow: 0 0 6px rgba(250,204,21,0.85), 0 0 2px #000; }
+
+    #throw-charge-wrap {
+      position: fixed;
+      top: calc(50% + 24px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 132px;
+      pointer-events: none;
+      z-index: 21;
+      text-align: center;
+    }
+    .tc-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(12, 13, 10, 0.86);
+      border: 1px solid rgba(255,255,255,0.32);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    #throw-charge-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #facc15, #ef4444);
+      transition: width 0.03s linear;
+    }
+    #throw-charge-lbl {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 1px 3px #000, 0 0 2px #000;
+      margin-bottom: 3px;
+      white-space: nowrap;
+    }
 
     #hitmarker {
       position: fixed;
@@ -563,6 +602,7 @@
     #ctrl-slowmo { width: 52px; height: 52px; font-size: 11px; color: #67e8f9; }
     #ctrl-shield { width: 58px; height: 58px; font-size: 12px; color: #fca5a5; }
     #ctrl-kick { width: 58px; height: 58px; font-size: 12px; color: #fcd34d; }
+    #ctrl-grab { width: 58px; height: 58px; font-size: 12px; color: #86efac; }
     #ctrl-weapons {
       background: rgba(14, 15, 12, 0.84);
       border: 1px solid rgba(255,255,255,0.24);
@@ -858,6 +898,10 @@
     <div id="ch-l" class="ch-bar"></div>
     <div id="ch-r" class="ch-bar"></div>
   </div>
+  <div id="throw-charge-wrap" class="hidden">
+    <div id="throw-charge-lbl">儲力拋出 0%</div>
+    <div class="tc-track"><div id="throw-charge-fill"></div></div>
+  </div>
   <div id="hitmarker">
     <div class="hm-line" style="top:3px; left:1px; transform:rotate(45deg);"></div>
     <div class="hm-line" style="top:3px; right:1px; transform:rotate(-45deg);"></div>
@@ -960,6 +1004,7 @@
     <div id="ctrl-slowmo" class="t-ctrl t-btn" data-ctrl="slowmo"><span>慢動作</span></div>
     <div id="ctrl-shield" class="t-ctrl t-btn" data-ctrl="shield"><span id="lbl-ctrl-shield">肉盾</span></div>
     <div id="ctrl-kick" class="t-ctrl t-btn" data-ctrl="kick"><span id="lbl-ctrl-kick">踢門</span></div>
+    <div id="ctrl-grab" class="t-ctrl t-btn" data-ctrl="grab"><span id="lbl-ctrl-grab">拾獲</span></div>
     <div id="ctrl-weapons" class="t-ctrl" data-ctrl="weapons">
       <button data-wslot="1" class="w-sw-btn active">MP7</button>
       <button data-wslot="2" class="w-sw-btn">M4A1</button>
@@ -1113,8 +1158,8 @@
       <div class="feature-grid">
         <div><strong style="color:#fff;">1–8 / 滾輪</strong> 切換 8 款武器 (含噴火槍)</div>
         <div><strong style="color:#fde047;">B / 軍火庫</strong> 補給與升級</div>
-        <div><strong style="color:#fb923c;">E / 踢門</strong> 第三人稱破門・肉盾</div>
-        <div><strong style="color:#f87171;">F / 飛踢</strong> 猛推撞飛・近戰飛踢</div>
+        <div><strong style="color:#fb923c;">E / F</strong> 第三人稱踢門・肉盾・飛踢</div>
+        <div><strong style="color:#4ade80;">G / 長按左鍵</strong> 拾獲紙箱球體・蓄力拋・塞門</div>
         <div><strong style="color:#38bdf8;">C / 滑鏟</strong> 滑鏟射擊</div>
         <div><strong style="color:#22d3ee;">Q / T / M / N</strong> 慢動作 / 電筒 / 音樂與換曲</div>
       </div>
@@ -1142,9 +1187,10 @@
     // =========================================================================
     const STORAGE_KEY = 'backrooms_cqb_mc_v1';
     const CTRL_LABELS = {
-      joystick: '移動搖桿', fire: '主開火鍵 (拖動瞄準)', fireLeft: '左側副開火鍵',
+      joystick: '移動搖桿', fire: '主開火 / 蓄力拋鍵', fireLeft: '左側副開火鍵',
       ads: '開鏡鍵', jump: '跳躍鍵', slide: '滑鏟鍵', reload: '換彈鍵',
-      slowmo: '慢動作鍵', shield: '肉盾/處決鍵', kick: '踢門/推飛鍵', weapons: '武器切換列'
+      slowmo: '慢動作鍵', shield: '肉盾/處決鍵', kick: '踢門/推飛鍵',
+      grab: '拾獲/放下鍵', weapons: '武器切換列'
     };
 
     const PRESET_MOBILE = {
@@ -1158,6 +1204,7 @@
       slowmo:   { x: 64, y: 56, scale: 0.85, opacity: 0.85, visible: true },
       shield:   { x: 28, y: 82, scale: 0.88, opacity: 0.9,  visible: true },
       kick:     { x: 28, y: 64, scale: 0.88, opacity: 0.9,  visible: true },
+      grab:     { x: 28, y: 46, scale: 0.88, opacity: 0.9,  visible: true },
       weapons:  { x: 50, y: 92, scale: 0.88, opacity: 0.9,  visible: true }
     };
 
@@ -1172,6 +1219,7 @@
       slowmo:   { x: 69, y: 58, scale: 0.95, opacity: 0.85, visible: true },
       shield:   { x: 26, y: 82, scale: 1.0,  opacity: 0.9,  visible: true },
       kick:     { x: 26, y: 66, scale: 1.0,  opacity: 0.9,  visible: true },
+      grab:     { x: 26, y: 50, scale: 1.0,  opacity: 0.9,  visible: true },
       weapons:  { x: 50, y: 92, scale: 1.05, opacity: 0.9,  visible: true }
     };
 
@@ -1197,7 +1245,12 @@
     function loadConfig() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) config = { ...config, ...JSON.parse(raw) };
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const defPreset = (parsed.controlMode === 'ipad' || (parsed.controlMode !== 'mobile' && detectDevice() === 'ipad')) ? PRESET_IPAD : PRESET_MOBILE;
+          const mergedLayout = { ...deepCopy(defPreset), ...(parsed.layout || {}) };
+          config = { ...config, ...parsed, layout: mergedLayout };
+        }
       } catch (e) {}
     }
     function saveConfig() {
@@ -1625,6 +1678,41 @@
         osc.type = 'square'; osc.frequency.setValueAtTime(185, now); osc.frequency.exponentialRampToValueAtTime(55, now + 0.09);
         g.gain.setValueAtTime(this.v(0.11), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
         osc.connect(g).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.11);
+      }
+      playPickup() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(210, now); osc.frequency.exponentialRampToValueAtTime(340, now + 0.07);
+        g.gain.setValueAtTime(this.v(0.14), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(g).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.09);
+      }
+      playDrop() {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(160, now); osc.frequency.exponentialRampToValueAtTime(75, now + 0.09);
+        g.gain.setValueAtTime(this.v(0.14), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
+        osc.connect(g).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.11);
+      }
+      playThrow(charge = 0.5) {
+        if (!this.ctx || config.sfxVolume <= 0) return;
+        const now = this.ctx.currentTime;
+        const n = this.ctx.createBufferSource(); n.buffer = this.noise(0.18);
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass';
+        f.frequency.setValueAtTime(320 + charge * 460, now);
+        f.frequency.exponentialRampToValueAtTime(1400 + charge * 1100, now + 0.15);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(this.v(0.14 + charge * 0.22), now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+        n.connect(f).connect(ng).connect(this.ctx.destination); n.start(now);
+        const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(120 + charge * 90, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.12);
+        g.gain.setValueAtTime(this.v(0.14 + charge * 0.16), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.connect(g).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.14);
       }
 
       // --- Backrooms 夢核／記憶衰敗懸疑配樂引擎 (Slowed Felt-Piano + Vinyl Crackle + VHS Wow/Flutter + Dread Morphing) ---
@@ -2459,6 +2547,42 @@
       return { buf, count: 36 };
     }
 
+    function createUnitSphereBuffer(gl, lat = 12, lon = 16) {
+      const arr = [];
+      const pt = (i, j) => {
+        const phi = (i / lat) * Math.PI;
+        const th = (j / lon) * Math.PI * 2;
+        const sp = Math.sin(phi), cp = Math.cos(phi);
+        const nx = sp * Math.cos(th), ny = cp, nz = sp * Math.sin(th);
+        return { x: nx * 0.5, y: ny * 0.5, z: nz * 0.5, nx, ny, nz, u: j / lon, v: 1 - i / lat };
+      };
+      const pushOutwardTri = (a, b, c) => {
+        const abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z;
+        const acx = c.x - a.x, acy = c.y - a.y, acz = c.z - a.z;
+        const cx = aby * acz - abz * acy;
+        const cy = abz * acx - abx * acz;
+        const cz = abx * acy - aby * acx;
+        const mx = a.x + b.x + c.x, my = a.y + b.y + c.y, mz = a.z + b.z + c.z;
+        if (cx * mx + cy * my + cz * mz < 0) { const tmp = b; b = c; c = tmp; }
+        arr.push(
+          a.x, a.y, a.z, a.nx, a.ny, a.nz, a.u, a.v,
+          b.x, b.y, b.z, b.nx, b.ny, b.nz, b.u, b.v,
+          c.x, c.y, c.z, c.nx, c.ny, c.nz, c.u, c.v
+        );
+      };
+      for (let i = 0; i < lat; i++) {
+        for (let j = 0; j < lon; j++) {
+          const p00 = pt(i, j), p10 = pt(i + 1, j), p11 = pt(i + 1, j + 1), p01 = pt(i, j + 1);
+          if (i > 0) pushOutwardTri(p00, p10, p01);
+          if (i < lat - 1) pushOutwardTri(p01, p10, p11);
+        }
+      }
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+      return { buf, count: arr.length / 8 };
+    }
+
     function pushWaterGrid(arr, x0, z0, x1, z1, nx, nz, y, tile = 3.0) {
       const dx = (x1 - x0) / nx, dz = (z1 - z0) / nz, t = 1 / tile;
       for (let iz = 0; iz < nz; iz++) {
@@ -2726,7 +2850,7 @@
       gl.linkProgram(lProg);
 
       return {
-        gl, prog, loc, unitBox: createUnitBoxBuffer(gl),
+        gl, prog, loc, unitBox: createUnitBoxBuffer(gl), unitSphere: createUnitSphereBuffer(gl),
         lProg, lPos: gl.getAttribLocation(lProg, 'aPos'),
         lProj: gl.getUniformLocation(lProg, 'uProj'),
         lView: gl.getUniformLocation(lProg, 'uView'),
@@ -2925,6 +3049,91 @@
         ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(0, 0, s, 10); ctx.fillRect(0, s - 10, s, 10);
       });
 
+      tex.cardboard = makeTex(gl, 128, (ctx, s) => {
+        ctx.fillStyle = '#b98b56'; ctx.fillRect(0, 0, s, s);
+        for (let y = 0; y < s; y += 6) {
+          ctx.fillStyle = y % 12 === 0 ? 'rgba(92,62,30,0.12)' : 'rgba(255,235,205,0.08)';
+          ctx.fillRect(0, y, s, 2);
+        }
+        ctx.strokeStyle = '#785228'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, s - 4, s - 4);
+        // 封箱膠帶與易碎箭頭標誌
+        ctx.fillStyle = '#d6b680'; ctx.fillRect(s / 2 - 12, 0, 24, s);
+        ctx.fillStyle = 'rgba(65,40,18,0.65)';
+        ctx.fillRect(14, 18, 22, 6); ctx.fillRect(14, 28, 16, 4);
+        ctx.fillRect(s - 26, s - 28, 10, 14);
+      });
+
+      tex.sphereBeach = makeTex(gl, 128, (ctx, s) => {
+        const cols = ['#f8fafc', '#0ea5e9', '#f97316', '#facc15', '#ec4899', '#22c55e'];
+        const seg = s / cols.length;
+        cols.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(i * seg, 0, seg + 1, s); });
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, s, 16); ctx.fillRect(0, s - 16, s, 16);
+      });
+
+      tex.sphereHeavy = makeTex(gl, 128, (ctx, s) => {
+        ctx.fillStyle = '#27272a'; ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 420; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.22)';
+          ctx.fillRect(Math.random() * s, Math.random() * s, 3, 3);
+        }
+        ctx.fillStyle = '#eab308'; ctx.fillRect(0, s / 2 - 5, s, 10);
+        ctx.fillStyle = '#09090b';
+        ctx.beginPath(); ctx.arc(36, 36, 7, 0, Math.PI * 2); ctx.arc(54, 34, 7, 0, Math.PI * 2); ctx.fill();
+      });
+
+      tex.wreckCar = makeTex(gl, 128, (ctx, s) => {
+        ctx.fillStyle = '#52575e'; ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 420; i++) {
+          ctx.fillStyle = Math.random() > 0.45 ? 'rgba(138,65,24,0.34)' : 'rgba(20,22,26,0.28)';
+          ctx.fillRect(Math.random() * s, Math.random() * s, 4 + Math.random() * 10, 2 + Math.random() * 6);
+        }
+        ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(0, 44, s, 8);
+        ctx.strokeStyle = '#18181b'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(14, 18); ctx.lineTo(54, 46); ctx.moveTo(80, 12); ctx.lineTo(116, 62); ctx.stroke();
+      });
+
+      tex.fabric = makeTex(gl, 128, (ctx, s) => {
+        ctx.fillStyle = '#8b8372'; ctx.fillRect(0, 0, s, s);
+        for (let y = 0; y < s; y += 8) {
+          ctx.fillStyle = y % 16 === 0 ? 'rgba(65,58,46,0.22)' : 'rgba(215,205,185,0.12)';
+          ctx.fillRect(0, y, s, 2);
+        }
+        for (let x = 0; x < s; x += 16) {
+          ctx.fillStyle = 'rgba(55,48,38,0.16)'; ctx.fillRect(x, 0, 2, s);
+        }
+        // 發霉污漬與撕裂破口
+        ctx.fillStyle = 'rgba(42,36,24,0.45)';
+        ctx.beginPath(); ctx.arc(38, 48, 16, 0, Math.PI * 2); ctx.arc(92, 82, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#292218';
+        ctx.fillRect(28, 72, 24, 5); ctx.fillRect(72, 28, 28, 4);
+      });
+
+      tex.brokenWood = makeTex(gl, 128, (ctx, s) => {
+        ctx.fillStyle = '#5c3c22'; ctx.fillRect(0, 0, s, s);
+        for (let y = 0; y < s; y += 16) {
+          ctx.fillStyle = 'rgba(30,18,8,0.42)'; ctx.fillRect(0, y, s, 2);
+          ctx.fillStyle = 'rgba(130,90,52,0.18)'; ctx.fillRect(0, y + 3, s, 4);
+        }
+        ctx.strokeStyle = '#1c1006'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(22, 6); ctx.lineTo(44, 54); ctx.lineTo(36, 98); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(92, 18); ctx.lineTo(74, 88); ctx.stroke();
+      });
+
+      tex.tvStatic = makeTex(gl, 64, (ctx, s) => {
+        ctx.fillStyle = '#0c0d10'; ctx.fillRect(0, 0, s, s);
+        for (let y = 0; y < s; y += 2) {
+          for (let x = 0; x < s; x += 2) {
+            const v = Math.random() > 0.55 ? 160 + Math.random() * 80 : 18 + Math.random() * 35;
+            ctx.fillStyle = `rgb(${v | 0},${v | 0},${(v * 1.05) | 0})`;
+            ctx.fillRect(x, y, 2, 2);
+          }
+        }
+        // 破裂螢幕黑裂紋
+        ctx.strokeStyle = '#050507'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(8, 10); ctx.lineTo(34, 32); ctx.lineTo(56, 20); ctx.moveTo(34, 32); ctx.lineTo(42, 58); ctx.stroke();
+        ctx.strokeStyle = '#27272a'; ctx.lineWidth = 6; ctx.strokeRect(2, 2, s - 4, s - 4);
+      });
+
       const p32 = (ctx, x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x * 2, y * 2, w * 2, h * 2); };
       const pxLine32 = (ctx, x0, y0, x1, y1, col) => {
         ctx.fillStyle = col;
@@ -3079,6 +3288,7 @@
     const bloodDecals = [];
     const clownProps = [];
     const redBalloons = [];
+    const staticWrecks = [];
     const waterRipple = { x: 25, z: 15, age: 8.0, amp: 0.0 };
 
     const run = {
@@ -3103,7 +3313,8 @@
       },
       reloading: false, reloadTimer: 0, fireCD: 0, firing: false, ads: false, adsLerp: 0,
       recoilKick: 0, knifeSlash: 0, bobTime: 0, shakeAmt: 0, muzzleFlashTimer: 0,
-      flameTimer: 0, flameLightPos: new Vec3(), flamePopupCD: 0, footstepCD: 0
+      flameTimer: 0, flameLightPos: new Vec3(), flamePopupCD: 0, footstepCD: 0,
+      heldProp: null, throwCharge: 0, chargingThrow: false
     };
 
     const keys = {};
@@ -3326,6 +3537,108 @@
         { x: 16.6, z: -7.5, baseY: 1.95 },
         { x: 24.8, z:  0.8, baseY: 1.82 }
       ].forEach((b, idx) => redBalloons.push({ id: idx, x: b.x, z: b.z, baseY: b.baseY, pos: new Vec3(b.x, b.baseY, b.z), alive: true }));
+
+      // 5. 破損汽車與廢棄臥室 / 廊道爛咗嘅家具（支援實心碰撞與視覺破損傾倒姿態）
+      staticWrecks.length = 0;
+      const rotLocal = (cx, cz, ry, lx, lz) => [
+        cx + Math.cos(ry) * lx + Math.sin(ry) * lz,
+        cz - Math.sin(ry) * lx + Math.cos(ry) * lz
+      ];
+      const pushWreckBox = (texKey, cx, cz, yaw, lx, ly, lz, rx, lry, rz, sx, sy, sz, tint = [1, 1, 1], em = 0, isSphere = false, flash = false) => {
+        const [wx, wz] = rotLocal(cx, cz, yaw, lx, lz);
+        staticWrecks.push({ texKey, x: wx, y: ly, z: wz, rx, ry: yaw + lry, rz, sx, sy, sz, tint, em, isSphere, flash });
+      };
+      const addSolidFootprint = (cx, cz, yaw, hw, hd, hh, radarColor) => {
+        const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw));
+        const rx = c * hw + s * hd, rz = s * hw + c * hd;
+        colliders.push({ minX: cx - rx, maxX: cx + rx, minY: 0, maxY: hh, minZ: cz - rz, maxZ: cz + rz, active: true, radarColor });
+      };
+
+      const addWreckCar = (cx, cz, yaw, bodyTint, tiltZ = 0.09, missingFL = true, siren = false) => {
+        // 下層破損車體 + 生鏽引擎室
+        pushWreckBox('wreckCar', cx, cz, yaw, 0, 0.56, 0, 0, 0, tiltZ, 1.86, 0.58, 4.05, bodyTint);
+        pushWreckBox('wreckCar', cx, cz, yaw, 0, 0.54, -1.42, 0, 0, tiltZ, 1.12, 0.42, 0.92, [0.24, 0.22, 0.20]);
+        // 翹起變形嘅引擎蓋
+        pushWreckBox('wreckCar', cx, cz, yaw, 0, 0.96, -1.44, -0.44, 0, tiltZ * 1.3, 1.72, 0.09, 1.18, bodyTint);
+        // 凹陷車頂棚與破裂前後檔風玻璃枠
+        pushWreckBox('wreckCar', cx, cz, yaw, 0, 1.14, 0.16, 0.04, 0, tiltZ * 1.1, 1.66, 0.58, 1.78, bodyTint);
+        pushWreckBox('white', cx, cz, yaw, 0, 1.12, -0.74, -0.45, 0, tiltZ, 1.50, 0.48, 0.06, [0.10, 0.13, 0.16], 0.02);
+        // 歪斜鬆脫前保險桿 + 左前撞毀大燈
+        pushWreckBox('white', cx, cz, yaw, 0, 0.28, -2.06, 0.08, 0.06, tiltZ + 0.14, 1.88, 0.20, 0.18, [0.20, 0.20, 0.22]);
+        pushWreckBox('white', cx, cz, yaw, 0.68, 0.56, -2.04, 0, 0, tiltZ, 0.30, 0.18, 0.08, [0.96, 0.86, 0.52], 0.55, false, true);
+        // 故障閃爍紅色尾燈
+        pushWreckBox('white', cx, cz, yaw, -0.66, 0.62, 2.04, 0, 0, tiltZ, 0.32, 0.16, 0.08, [0.95, 0.14, 0.10], 0.65, false, true);
+        // 被撞開彈飛嘅左側車門
+        pushWreckBox('wreckCar', cx, cz, yaw, -1.24, 0.58, -0.18, 0.05, 0.72, 0.14, 0.10, 0.66, 1.16, bodyTint);
+        // 四輪（缺失其中一隻輪胎跌落喺隔離地毯）
+        const wheels = [[-0.94, -1.26, missingFL], [0.94, -1.26, false], [-0.94, 1.24, false], [0.94, 1.24, !missingFL]];
+        wheels.forEach(([wx, wz, fallen]) => {
+          if (fallen) {
+            pushWreckBox('white', cx, cz, yaw, wx * 1.48, 0.14, wz - 0.35, 1.48, 0.3, 0.2, 0.58, 0.58, 0.24, [0.11, 0.11, 0.13], 0, true);
+          } else {
+            pushWreckBox('white', cx, cz, yaw, wx, 0.30, wz, 0, 0, 0, 0.24, 0.60, 0.60, [0.11, 0.11, 0.13], 0, true);
+            pushWreckBox('white', cx, cz, yaw, wx, 0.30, wz, 0, 0, 0, 0.26, 0.28, 0.28, [0.46, 0.46, 0.50], 0);
+          }
+        });
+        if (siren) {
+          pushWreckBox('white', cx, cz, yaw, -0.28, 1.50, 0.15, 0, 0, tiltZ + 0.12, 0.46, 0.14, 0.24, [0.22, 0.55, 0.98], 0.75, false, true);
+          pushWreckBox('white', cx, cz, yaw,  0.28, 1.48, 0.15, 0, 0, tiltZ + 0.12, 0.46, 0.14, 0.24, [0.95, 0.18, 0.18], 0.75, false, true);
+        }
+        addSolidFootprint(cx, cz, yaw, 0.96, 2.04, 1.45, '#64748b');
+      };
+
+      const addBrokenBed = (cx, cz, yaw) => {
+        // 斷裂傾斜木床架 + 脫落床腳
+        pushWreckBox('brokenWood', cx, cz, yaw, 0, 0.54, -1.04, -0.08, 0, 0.06, 1.58, 1.02, 0.12, [1, 0.95, 0.9]);
+        pushWreckBox('brokenWood', cx, cz, yaw, 0, 0.24, 0, 0.04, 0, 0.09, 1.52, 0.24, 2.12, [0.92, 0.88, 0.82]);
+        pushWreckBox('brokenWood', cx, cz, yaw, -0.82, 0.07, 1.24, 1.5, 0.65, 0, 0.12, 0.44, 0.12, [0.9, 0.85, 0.8]);
+        // 發霉撕裂歪斜床墊 + 翻跌枕頭與被單
+        pushWreckBox('fabric', cx, cz, yaw, 0.06, 0.46, 0.08, 0.03, -0.09, 0.10, 1.42, 0.24, 1.98, [0.95, 0.92, 0.82]);
+        pushWreckBox('fabric', cx, cz, yaw, -0.38, 0.60, -0.74, 0.12, 0.35, 0.14, 0.56, 0.14, 0.36, [0.85, 0.84, 0.78]);
+        pushWreckBox('fabric', cx, cz, yaw, 0.55, 0.14, 0.62, 0.18, 0.55, -0.32, 0.96, 0.12, 0.84, [0.48, 0.38, 0.34]);
+        addSolidFootprint(cx, cz, yaw, 0.82, 1.08, 0.92, '#92400e');
+      };
+
+      const addBrokenSofa = (cx, cz, yaw, tint = [0.76, 0.68, 0.58]) => {
+        // 翻倒斜傾沙發主體 + 外露斷腳 + 跌出地面坐墊
+        pushWreckBox('fabric', cx, cz, yaw, 0, 0.44, 0, 0.36, 0, -0.22, 2.08, 0.56, 0.92, tint);
+        pushWreckBox('fabric', cx, cz, yaw, 0, 0.76, -0.38, 0.48, 0, -0.22, 2.04, 0.58, 0.26, tint);
+        pushWreckBox('brokenWood', cx, cz, yaw, -0.82, 0.16, 0.36, 0.36, 0, -0.22, 0.12, 0.28, 0.12, [0.85, 0.8, 0.75]);
+        pushWreckBox('fabric', cx, cz, yaw, 0.65, 0.12, 0.82, 0.04, 0.42, 0.08, 0.78, 0.18, 0.68, [tint[0] * 0.9, tint[1] * 0.9, tint[2] * 0.88]);
+        addSolidFootprint(cx, cz, yaw, 1.08, 0.56, 0.95, '#78350f');
+      };
+
+      const addBrokenTableTV = (cx, cz, yaw) => {
+        // 折腳歪斜桌面 + 裂紋雪花舊款 CRT 電視
+        pushWreckBox('brokenWood', cx, cz, yaw, 0, 0.46, 0, 0.16, 0, 0.22, 1.18, 0.09, 0.76, [1, 0.95, 0.9]);
+        pushWreckBox('brokenWood', cx, cz, yaw, -0.46, 0.26, -0.26, 0.16, 0, 0.22, 0.10, 0.52, 0.10, [0.9, 0.86, 0.8]);
+        pushWreckBox('brokenWood', cx, cz, yaw, 0.52, 0.06, 0.58, 1.5, 0.8, 0, 0.10, 0.54, 0.10, [0.9, 0.86, 0.8]);
+        pushWreckBox('white', cx, cz, yaw, -0.06, 0.70, -0.04, 0.12, 0.28, 0.24, 0.52, 0.42, 0.42, [0.22, 0.22, 0.25]);
+        pushWreckBox('tvStatic', cx, cz, yaw, -0.01, 0.70, 0.17, 0.12, 0.28, 0.24, 0.40, 0.30, 0.03, [1, 1, 1], 0.36, false, true);
+        addSolidFootprint(cx, cz, yaw, 0.64, 0.44, 0.92, '#713f12');
+      };
+
+      const addBrokenBookshelf = (cx, cz, yaw) => {
+        pushWreckBox('brokenWood', cx, cz, yaw, 0, 0.88, 0, 0.08, 0, -0.20, 1.24, 1.76, 0.42, [0.85, 0.78, 0.72]);
+        pushWreckBox('brokenWood', cx, cz, yaw, 0, 0.62, 0.05, 0.08, 0, -0.28, 1.14, 0.07, 0.38, [1, 0.92, 0.85]);
+        pushWreckBox('brokenWood', cx, cz, yaw, 0.12, 1.18, 0.05, 0.08, 0, -0.14, 1.14, 0.07, 0.38, [1, 0.92, 0.85]);
+        addSolidFootprint(cx, cz, yaw, 0.70, 0.34, 1.75, '#78350f');
+      };
+
+      // 破損汽車分佈（Level 0 黃牆大廳西南角 + Level 2 管道隧道兩處車骸）
+      addWreckCar(-9.6,   8.0,  0.42, [0.82, 0.64, 0.24], 0.10, true, false);
+      addWreckCar(-24.0, -19.2, -0.32, [0.54, 0.62, 0.66], -0.09, false, false);
+      addWreckCar(-31.6,  18.8,  0.36, [0.36, 0.48, 0.66], 0.11, true, true);
+
+      // 廢棄破損臥室區（Level 0 大廳東側 + 北區暗房深處）及散落爛家具
+      addBrokenBed(10.6, -7.2, -0.18);
+      addBrokenTableTV(10.6, -4.4, 0.48);
+      addBrokenBed(10.8, -26.2, -0.12);
+      addBrokenBookshelf(12.6, -29.8, -Math.PI / 2);
+      addBrokenTableTV(8.4, -22.2, 0.35);
+      addBrokenSofa(-9.5, -8.0, 2.15, [0.68, 0.56, 0.46]);
+      addBrokenSofa(3.2, 22.5, -0.45, [0.58, 0.64, 0.56]);
+      addBrokenTableTV(-4.8, 22.0, 0.28);
     }
 
     // =========================================================================
@@ -3372,34 +3685,76 @@
       }
     }
 
+    const PROP_SPECS = {
+      cardboard:    { label: '紙箱',     sx: 0.78, sy: 0.68, sz: 0.78, radius: 0.44, mass: 0.75, rest: 0.28, hp: 9999, isSphere: false },
+      sphere:       { label: '彈力球',   sx: 0.58, sy: 0.58, sz: 0.58, radius: 0.29, rest: 0.76, mass: 0.55, hp: 9999, isSphere: true },
+      heavySphere:  { label: '重型鐵球', sx: 0.64, sy: 0.64, sz: 0.64, radius: 0.32, rest: 0.35, mass: 2.60, hp: 9999, isSphere: true },
+      brokenChair:  { label: '爛木椅',   sx: 0.56, sy: 0.72, sz: 0.56, radius: 0.38, rest: 0.25, mass: 1.05, hp: 9999, isSphere: false },
+      brokenDrawer: { label: '爛抽屜櫃', sx: 0.68, sy: 0.58, sz: 0.54, radius: 0.40, rest: 0.22, mass: 1.65, hp: 9999, isSphere: false },
+      wood:         { label: '木箱',     sx: 0.84, sy: 0.84, sz: 0.84, radius: 0.46, rest: 0.32, mass: 1.35, hp: 9999, isSphere: false },
+      barrel:       { label: '燃料桶',   sx: 0.68, sy: 1.12, sz: 0.68, radius: 0.40, rest: 0.28, mass: 2.10, hp: 50,   isSphere: false },
+      float:        { label: '泳池浮具', sx: 0.92, sy: 0.26, sz: 0.92, radius: 0.48, rest: 0.42, mass: 0.45, hp: 9999, isSphere: false }
+    };
+
+    const DOORWAY_ZONES = [
+      { x: 0,   z: -12, rx: 2.2, rz: 2.2, name: '北區暗房門口' },
+      { x: -14, z: 0,   rx: 2.4, rz: 2.4, name: '維修暗道門口' },
+      { x: 14,  z: 0,   rx: 2.4, rz: 2.4, name: '泳池房門口' },
+      { x: 0,   z: 12,  rx: 3.4, rz: 2.2, name: '南區迷宮通道口' }
+    ];
+
+    function isPropBlockingDoorway(p) {
+      return DOORWAY_ZONES.find(dz => Math.abs(p.pos.x - dz.x) <= dz.rx && Math.abs(p.pos.z - dz.z) <= dz.rz) || null;
+    }
+
     function spawnPhysicsProps() {
       physProps.length = 0;
       const layout = [
+        // 出生點前方立即可見的紙箱、彈力球與重型鐵球（方便立即測試拾獲/儲力拋/塞門）
+        { kind: 'cardboard',   x: -1.5, z: -1.6 },
+        { kind: 'cardboard',   x:  1.7, z: -1.8 },
+        { kind: 'sphere',      x:  0.9, z: -0.9 },
+        { kind: 'heavySphere', x: -0.9, z: -2.6 },
+        // 廢棄臥室區與車骸旁可拾獲／拋擲／塞門的爛家具（爛木椅、爛抽屜櫃）
+        { kind: 'brokenChair',  x:  8.4, z: -6.2 },
+        { kind: 'brokenDrawer', x:  8.8, z: -9.2 },
+        { kind: 'brokenChair',  x: -7.1, z:  6.4 },
+        { kind: 'brokenChair',  x:  8.2, z: -25.8 },
+        { kind: 'brokenDrawer', x: 11.4, z: -21.8 },
+        { kind: 'brokenChair',  x: -1.8, z:  15.2 },
+        { kind: 'brokenDrawer', x:  5.4, z:  20.2 },
+        // 塞住門口／通道嘅預設障礙物（玩家可按 G 拎開開路，或搬去塞住其他門口）
+        { kind: 'cardboard',   x: -12.7, z: -0.75 }, { kind: 'wood',        x: -12.7, z: 0.65 }, { kind: 'heavySphere', x: -15.2, z: 0.0 },
+        { kind: 'cardboard',   x:  12.7, z: -0.65 }, { kind: 'sphere',      x:  12.7, z: 0.65 },
+        { kind: 'cardboard',   x:  -1.4, z:  11.9 }, { kind: 'heavySphere', x:   0.0, z: 12.1 }, { kind: 'cardboard',   x:   1.4, z: 11.9 },
+        { kind: 'cardboard',   x:  -0.7, z: -10.5 }, { kind: 'sphere',      x:   1.1, z: -10.6 },
+        // 走廊與暗房散落可互動紙箱與球體
+        { kind: 'cardboard',   x: -3.8, z: -16.2 },  { kind: 'sphere',      x:  3.2, z: -18.5 },
+        { kind: 'heavySphere', x: -21.5, z: -10.0 }, { kind: 'cardboard',   x: -23.5, z: 13.5 },
+        { kind: 'cardboard',   x: -4.2, z:  21.5 },  { kind: 'sphere',      x:  3.6, z:  23.5 },
         // Level 0 黃牆大廳與迷宮可推動/踢飛木箱
-        { kind: 'wood', x: -3.2, z: -2.5 }, { kind: 'wood', x: 3.4, z: -2.8 },
-        { kind: 'wood', x: -2.0, z: 3.8 },  { kind: 'wood', x: 2.5, z: 4.5 },
-        { kind: 'wood', x: -2.5, z: -15.5 },{ kind: 'wood', x: 2.2, z: -19.5 },
-        { kind: 'wood', x: -3.0, z: 15.5 }, { kind: 'wood', x: 3.5, z: 22.0 },
+        { kind: 'wood', x: -3.2, z: -2.8 }, { kind: 'wood', x: 3.4, z: -3.0 },
+        { kind: 'wood', x: -2.2, z: 4.0 },  { kind: 'wood', x: 2.6, z: 4.6 },
+        { kind: 'wood', x: -2.5, z: -15.5 },{ kind: 'wood', x: 2.2, z: -20.5 },
+        { kind: 'wood', x: -3.2, z: 15.8 }, { kind: 'wood', x: 3.5, z: 22.0 },
         // 可射爆/引爆的危險紅黃燃料桶
         { kind: 'barrel', x: -7.5, z: -8.5 }, { kind: 'barrel', x: 7.5, z: -8.5 },
         { kind: 'barrel', x: -23.5, z: -6.5 },{ kind: 'barrel', x: -24.5, z: 9.5 },
         { kind: 'barrel', x: 1.5, z: -24.5 }, { kind: 'barrel', x: 4.5, z: 15.0 },
-        // Level 37 泳池漂浮物（隨真實水波起伏與浮力漂流）
-        { kind: 'float', x: 23.5, z: -14.0 }, { kind: 'float', x: 27.5, z: -18.5 },
-        { kind: 'float', x: 22.5, z: 13.0 },  { kind: 'float', x: 28.0, z: 17.5 }
+        // Level 37 泳池漂浮物與漂浮彈力球（隨真實水波起伏與浮力漂流）
+        { kind: 'float',  x: 23.5, z: -14.0 }, { kind: 'float',  x: 27.5, z: -18.5 },
+        { kind: 'sphere', x: 25.0, z: -11.5 }, { kind: 'sphere', x: 26.5, z: 14.5 },
+        { kind: 'float',  x: 22.5, z: 13.0 },  { kind: 'float',  x: 28.0, z: 17.5 }
       ];
       layout.forEach((p, i) => {
-        const isBarrel = p.kind === 'barrel', isFloat = p.kind === 'float';
+        const sp = PROP_SPECS[p.kind];
         physProps.push({
-          id: i, kind: p.kind,
-          pos: new Vec3(p.x, isFloat ? 0.12 : (isBarrel ? 0.56 : 0.42), p.z),
+          id: i, kind: p.kind, label: sp.label, isSphere: sp.isSphere, grabbable: true,
+          pos: new Vec3(p.x, p.kind === 'float' ? 0.12 : sp.sy * 0.5, p.z),
           vel: new Vec3(), rotX: 0, rotY: Math.random() * 6, rotZ: 0, rotVel: new Vec3(),
-          sx: isFloat ? 0.92 : (isBarrel ? 0.68 : 0.84),
-          sy: isFloat ? 0.26 : (isBarrel ? 1.12 : 0.84),
-          sz: isFloat ? 0.92 : (isBarrel ? 0.68 : 0.84),
-          radius: isFloat ? 0.48 : (isBarrel ? 0.40 : 0.46),
-          mass: isFloat ? 0.45 : (isBarrel ? 2.1 : 1.3),
-          hp: isBarrel ? 50 : 9999, alive: true, inWater: false
+          sx: sp.sx, sy: sp.sy, sz: sp.sz,
+          radius: sp.radius, mass: sp.mass, restitution: sp.rest,
+          hp: sp.hp, alive: true, inWater: false, held: false, hitEnemyCD: 0
         });
       });
     }
@@ -3409,6 +3764,7 @@
       run.wave = waveNum; run.active = true;
       run.blackoutTimer = 0; run.nextBlackout = diff.blackoutInt; run.crowCD = 5.5; run.echoCD = 3.0;
       player.breachAnim = null; debrisCubes.length = 0;
+      player.heldProp = null; player.throwCharge = 0; player.chargingThrow = false;
       flameParticles.length = 0; scorchMarks.length = 0; waterDroplets.length = 0;
       enemies.forEach(e => { if (e.hpEl) e.hpEl.remove(); });
       enemies.length = 0; pickups.length = 0; bloodSplats.length = 0;
@@ -3623,7 +3979,7 @@
     function raycastProps(orig, dir, maxDist) {
       let best = null;
       for (const p of physProps) {
-        if (!p.alive) continue;
+        if (!p.alive || p.held) continue;
         const hx = p.sx * 0.52, hy = p.sy * 0.52, hz = p.sz * 0.52;
         const t = rayAABB(orig, dir, p.pos.x - hx, p.pos.y - hy, p.pos.z - hz, p.pos.x + hx, p.pos.y + hy, p.pos.z + hz, best ? best.dist : maxDist);
         if (t !== null) {
@@ -3664,7 +4020,9 @@
     }
 
     function switchWeapon(slot) {
-      if (!WEAPONS[slot] || player.weapon === slot) return;
+      if (!WEAPONS[slot]) return;
+      if (player.heldProp) dropHeldProp(true);
+      if (player.weapon === slot) return;
       player.weapon = slot; player.reloading = false; player.ads = false;
       document.getElementById('reload-wrap').classList.add('hidden');
       document.getElementById('sniper-scope').classList.add('hidden');
@@ -4064,6 +4422,7 @@
 
     function grabShield(e) {
       if (!e || !e.alive || player.shieldEnemy) return;
+      if (player.heldProp) dropHeldProp(false);
       player.shieldEnemy = e; player.shieldHp = player.shieldMaxHp; e.heldAsShield = true; e.ambushDormant = false;
       e.hpEl.style.display = 'none';
       player.ads = false; sfx.playThud();
@@ -4092,6 +4451,113 @@
     function releaseShield() {
       if (player.shieldEnemy) { player.shieldEnemy.heldAsShield = false; player.shieldEnemy = null; }
       document.getElementById('shield-hud').classList.add('hidden');
+    }
+
+    function findTargetProp() {
+      const camPos = getCamPos();
+      const camDir = getCamForward(player.yaw, player.pitch);
+      let best = null, bestScore = Infinity;
+      for (const p of physProps) {
+        if (!p.alive || p.held || !p.grabbable) continue;
+        const toP = new Vec3().subVectors(p.pos, camPos);
+        const dist = toP.length();
+        if (dist > 3.7 || dist < 0.25) continue;
+        const dirP = toP.clone().multiplyScalar(1 / dist);
+        const dot = camDir.dot(dirP);
+        if (dot < 0.86) continue;
+        const wHit = raycastWorld(camPos, dirP, dist);
+        if (wHit.dist < dist - p.radius - 0.12) continue;
+        const score = dist - dot * 2.1;
+        if (score < bestScore) { bestScore = score; best = p; }
+      }
+      return best;
+    }
+
+    function pickUpProp(p) {
+      if (!p || !p.alive || p.held || player.heldProp || player.shieldEnemy || player.breachAnim || !player.alive) return false;
+      player.heldProp = p;
+      player.targetProp = null;
+      player.chargingThrow = false;
+      player.throwCharge = 0;
+      player.ads = false;
+      player.reloading = false;
+      document.getElementById('reload-wrap').classList.add('hidden');
+      document.getElementById('sniper-scope').classList.add('hidden');
+      p.held = true;
+      p.vel.set(0, 0, 0);
+      p.rotVel.set(0, 0, 0);
+      sfx.playPickup();
+      updateContextUI();
+      return true;
+    }
+
+    function computeThrowParams(prop, charge) {
+      const c = Math.max(0, Math.min(1, charge));
+      // 牛頓衝量定律 J = F*Δt = m*v -> 輕球飛更快更遠，重球需儲力且動量與衝擊力更大
+      const impulse = 5.5 + 21.0 * Math.pow(c, 1.2);
+      const launchSpd = Math.min(26.5, Math.max(4.5, impulse / Math.sqrt(Math.max(0.25, prop.mass))));
+      const momentum = prop.mass * launchSpd;
+      return { impulse, launchSpd, momentum };
+    }
+
+    function dropHeldProp(gentle = true) {
+      const p = player.heldProp;
+      if (!p) return;
+      player.heldProp = null;
+      player.chargingThrow = false;
+      player.throwCharge = 0;
+      p.held = false;
+      if (gentle) {
+        const camPos = getCamPos();
+        const fwd = getCamForward(player.yaw, Math.max(-0.45, Math.min(0.45, player.pitch)));
+        const wHit = raycastWorld(camPos, fwd, 1.65);
+        const safeD = Math.max(0.75, Math.min(1.42, wHit.dist - p.radius - 0.1));
+        p.pos.set(camPos.x + fwd.x * safeD, Math.max(p.sy * 0.5 + 0.04, p.pos.y), camPos.z + fwd.z * safeD);
+        resolveCollision(p.pos, p.radius);
+        p.vel.set(fwd.x * 1.9 + player.vel.x * 0.35, -0.35, fwd.z * 1.9 + player.vel.z * 0.35);
+      } else {
+        resolveCollision(p.pos, p.radius);
+        p.vel.set(player.vel.x * 0.4, 0, player.vel.z * 0.4);
+      }
+      p.rotVel.set(0, 0, 0);
+      sfx.playDrop();
+      updateContextUI();
+    }
+
+    function throwHeldProp() {
+      const p = player.heldProp;
+      if (!p) return;
+      const ch = Math.max(0.05, Math.min(1.0, player.throwCharge));
+      const { launchSpd } = computeThrowParams(p, ch);
+      const camPos = getCamPos();
+      const dir = getCamForward(player.yaw, player.pitch);
+      const wHit = raycastWorld(camPos, dir, 1.55);
+      const safeD = Math.max(0.65, Math.min(1.32, wHit.dist - p.radius - 0.08));
+
+      player.heldProp = null;
+      player.chargingThrow = false;
+      player.throwCharge = 0;
+      p.held = false;
+      p.hitEnemyCD = 0;
+      p.pos.set(camPos.x + dir.x * safeD, Math.max(p.sy * 0.5 + 0.06, camPos.y + dir.y * safeD - 0.08), camPos.z + dir.z * safeD);
+      resolveCollision(p.pos, p.radius);
+
+      // 疊加玩家自身移動速度向量（伽利略動量疊加）+ 抛物線上仰角
+      p.vel.copy(dir).multiplyScalar(launchSpd);
+      p.vel.x += player.vel.x * 0.65;
+      p.vel.z += player.vel.z * 0.65;
+      p.vel.y += 1.5 + 1.45 * ch;
+      p.rotVel.set((Math.random() - 0.5) * (6 + ch * 11), (Math.random() - 0.5) * (6 + ch * 11), (Math.random() - 0.5) * (6 + ch * 11));
+      player.recoilKick = 0.055 + ch * 0.07;
+      sfx.playThrow(ch);
+      updateContextUI();
+    }
+
+    function togglePickupOrDrop() {
+      if (!player.alive || player.breachAnim) return;
+      if (player.heldProp) { dropHeldProp(true); return; }
+      const tp = findTargetProp();
+      if (tp) pickUpProp(tp);
     }
 
     function findNearbyDoor() {
@@ -4141,6 +4607,7 @@
 
     function startDoorKick(d) {
       if (!d || d.breached || player.breachAnim || !player.alive) return;
+      if (player.heldProp) dropHeldProp(false);
       const dx = d.originPos.x - player.pos.x, dz = d.originPos.z - player.pos.z;
       const kickYaw = Math.atan2(-dx, -dz);
       player.ads = false;
@@ -4368,9 +4835,9 @@
       player.landVel += (-player.landDip * 85 - player.landVel * 14) * rawDt;
       player.landDip += player.landVel * rawDt;
 
-      // 玩家碰觸並推動物理木箱 / 油桶 / 泳圈
+      // 玩家碰觸並推動物理紙箱 / 球體 / 木箱 / 油桶 / 泳圈
       physProps.forEach(p => {
-        if (!p.alive) return;
+        if (!p.alive || p.held) return;
         const dx = p.pos.x - player.pos.x, dz = p.pos.z - player.pos.z;
         const d = Math.hypot(dx, dz), minR = p.radius + 0.48;
         if (d > 0.001 && d < minR && Math.abs(player.pos.y + 0.5 - p.pos.y) < 1.35) {
@@ -4387,13 +4854,29 @@
       player.roll += ((player.sliding ? -0.1 : 0) - player.roll) * Math.min(1, rawDt * 12);
 
       const w = WEAPONS[player.weapon];
-      const canAds = player.ads && !player.shieldEnemy && !player.reloading && !w.isMelee;
+      const canAds = player.ads && !player.shieldEnemy && !player.heldProp && !player.reloading && !w.isMelee;
       player.adsLerp += ((canAds ? 1 : 0) - player.adsLerp) * Math.min(1, rawDt * 16);
       currentFov = 76 + (w.adsFov - 76) * player.adsLerp;
 
       const showScope = w.isSniper && player.adsLerp > 0.75;
       document.getElementById('sniper-scope').classList.toggle('hidden', !showScope);
-      document.getElementById('crosshair').style.opacity = player.adsLerp > 0.6 ? '0' : '1';
+      const chEl = document.getElementById('crosshair');
+      chEl.style.opacity = player.adsLerp > 0.6 ? '0' : '1';
+      chEl.classList.toggle('holding', !!player.heldProp && !player.chargingThrow);
+      chEl.classList.toggle('charging', !!player.heldProp && player.chargingThrow);
+
+      if (player.heldProp && player.chargingThrow && player.alive) {
+        player.throwCharge = Math.min(1, player.throwCharge + rawDt * 1.15);
+        const { launchSpd, momentum } = computeThrowParams(player.heldProp, player.throwCharge);
+        const pct = Math.round(player.throwCharge * 100);
+        document.getElementById('throw-charge-wrap').classList.remove('hidden');
+        document.getElementById('throw-charge-fill').style.width = `${pct}%`;
+        document.getElementById('throw-charge-lbl').textContent = `儲力拋出 ${pct}% · ${launchSpd.toFixed(1)} m/s (${momentum.toFixed(1)} N·s)`;
+      } else {
+        player.chargingThrow = false;
+        player.throwCharge = 0;
+        document.getElementById('throw-charge-wrap').classList.add('hidden');
+      }
 
       const horizSpd = Math.hypot(player.vel.x, player.vel.z);
       if (horizSpd > 0.6 && player.onGround && !player.sliding) {
@@ -4416,6 +4899,33 @@
         s.yaw = player.yaw + Math.PI;
       }
 
+      if (player.heldProp) {
+        const hp = player.heldProp;
+        if (!hp.alive) {
+          player.heldProp = null; player.chargingThrow = false; player.throwCharge = 0;
+        } else {
+          const camPos = getCamPos();
+          const fwd = getCamForward(player.yaw, player.pitch);
+          const pullBack = player.chargingThrow ? player.throwCharge * 0.25 : 0;
+          const wHit = raycastWorld(camPos, fwd, 1.48);
+          const holdDist = Math.max(0.68, Math.min(1.24 - pullBack, wHit.dist - hp.radius - 0.12));
+          const tx = camPos.x + fwd.x * holdDist;
+          const ty = Math.max(hp.sy * 0.5 + 0.04, camPos.y + fwd.y * holdDist - 0.14 - (player.chargingThrow ? player.throwCharge * 0.08 : 0));
+          const tz = camPos.z + fwd.z * holdDist;
+          const kLerp = Math.min(1, rawDt * 22);
+          hp.pos.x += (tx - hp.pos.x) * kLerp;
+          hp.pos.y += (ty - hp.pos.y) * kLerp;
+          hp.pos.z += (tz - hp.pos.z) * kLerp;
+          const rLerp = Math.min(1, rawDt * 12);
+          hp.rotY += (player.yaw - hp.rotY) * rLerp;
+          hp.rotX += ((player.chargingThrow ? -0.35 * player.throwCharge : 0) - hp.rotX) * rLerp;
+          hp.rotZ += (0 - hp.rotZ) * rLerp;
+          player.targetProp = null;
+        }
+      } else {
+        player.targetProp = (!player.shieldEnemy && !player.breachAnim && player.alive) ? findTargetProp() : null;
+      }
+
       for (let i = pickups.length - 1; i >= 0; i--) {
         const p = pickups[i];
         p.rotY += rawDt * 2.5;
@@ -4433,6 +4943,7 @@
       const rz = document.getElementById('radar-zone');
       if (player.pos.x > 14) rz.textContent = 'LEVEL 37 泳池房';
       else if (player.pos.x < -14) rz.textContent = 'LEVEL 2 維修隧道';
+      else if ((player.pos.x > 7.5 && player.pos.x <= 14 && player.pos.z < -3.0 && player.pos.z > -12) || (player.pos.x > 5.5 && player.pos.x <= 14 && player.pos.z < -20.5)) rz.textContent = 'LEVEL 0 廢棄臥室區';
       else if (player.pos.z > 12) rz.textContent = 'LEVEL 0 暗黑迷宮';
       else rz.textContent = 'LEVEL 0 黃牆大廳';
 
@@ -4442,7 +4953,19 @@
     function updateContextUI() {
       const pEl = document.getElementById('context-prompt');
       const lS = document.getElementById('lbl-ctrl-shield'), lK = document.getElementById('lbl-ctrl-kick');
+      const lG = document.getElementById('lbl-ctrl-grab');
+      const fMain = document.querySelector('#ctrl-fire span'), fLeft = document.querySelector('#ctrl-fireLeft span');
+      if (lG) lG.textContent = player.heldProp ? '放下' : '拾獲';
+      if (fMain) fMain.textContent = player.heldProp ? '儲力拋' : '開火';
+      if (fLeft) fLeft.textContent = player.heldProp ? '儲力拋' : '副開火';
       if (player.breachAnim) { pEl.classList.add('hidden'); return; }
+      if (player.heldProp) {
+        lS.textContent = '肉盾'; lK.textContent = '踢門';
+        const dz = isPropBlockingDoorway(player.heldProp);
+        const dzHint = dz ? ` · <span style="color:#4ade80;">放下即可塞住${dz.name}</span>` : '';
+        pEl.innerHTML = `<span style="color:#fbbf24;">手持 ${player.heldProp.label}</span> (${player.heldProp.mass.toFixed(1)}kg) · 長按左鍵儲力拋 · [右鍵/G] 放下${dzHint}`;
+        pEl.classList.remove('hidden'); return;
+      }
       if (player.shieldEnemy) {
         lS.textContent = '處決'; lK.textContent = '推飛';
         pEl.innerHTML = '<span style="color:#f87171;">[E]</span> 處決 &nbsp;|&nbsp; <span style="color:#facc15;">[F]</span> 猛推撞飛';
@@ -4452,12 +4975,20 @@
       const nearDoor = findNearbyDoor();
       if (nearDoor) {
         lK.textContent = '踢門';
-        pEl.innerHTML = `<span style="color:#fde047;">[E]</span> 踢開 ${nearDoor.label} (第三人稱破門)`;
+        const extra = player.targetProp ? ` &nbsp;|&nbsp; <span style="color:#7dd3fc;">[G]</span> 拎開 ${player.targetProp.label}` : '';
+        pEl.innerHTML = `<span style="color:#fde047;">[E]</span> 踢開 ${nearDoor.label} (第三人稱破門)${extra}`;
         pEl.classList.remove('hidden'); return;
       }
       if (findGrabTarget()) {
         lK.textContent = '飛踢';
         pEl.innerHTML = '<span style="color:#f87171;">[E]</span> 抓作肉盾 &nbsp;|&nbsp; <span style="color:#7dd3fc;">[F]</span> 飛踢';
+        pEl.classList.remove('hidden'); return;
+      }
+      if (player.targetProp) {
+        lK.textContent = '踢門';
+        const dz = isPropBlockingDoorway(player.targetProp);
+        const tag = dz ? `<span style="color:#facc15;">正塞住${dz.name}</span> · ` : '';
+        pEl.innerHTML = `${tag}<span style="color:#fde047;">[G]</span> 拾獲 ${player.targetProp.label} (${player.targetProp.mass.toFixed(1)}kg)`;
         pEl.classList.remove('hidden'); return;
       }
       lK.textContent = '踢門'; pEl.classList.add('hidden');
@@ -4609,6 +5140,30 @@
         } else {
           e.hpEl.style.display = 'none';
         }
+        // 物理物件阻擋與塞住門口（重量越大越難推開，卡在牆邊或門框可直接攔住怪物）
+        for (let pi = 0; pi < physProps.length; pi++) {
+          const p = physProps[pi];
+          if (!p.alive || p.held) continue;
+          if (Math.abs(p.pos.y - (e.pos.y + 0.7)) > p.sy * 0.5 + 0.85) continue;
+          const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z;
+          const d = Math.hypot(dx, dz), minR = p.radius + 0.46;
+          if (d < minR) {
+            const nx = d > 0.001 ? dx / d : 0, nz = d > 0.001 ? dz / d : 1;
+            const ov = minR - d;
+            const pushShare = 1 / (p.mass + 0.9);
+            const propMove = ov * Math.min(0.65, pushShare * 0.55);
+            const ox = p.pos.x, oz = p.pos.z;
+            p.pos.x -= nx * propMove;
+            p.pos.z -= nz * propMove;
+            resolveCollision(p.pos, p.radius);
+            const actualPropMoved = Math.hypot(p.pos.x - ox, p.pos.z - oz);
+            const remOv = Math.max(0, ov - actualPropMoved);
+            e.pos.x += nx * remOv;
+            e.pos.z += nz * remOv;
+            p.vel.x -= nx * (pushShare * 0.85) * dt * 8;
+            p.vel.z -= nz * (pushShare * 0.85) * dt * 8;
+          }
+        }
         resolveCollision(e.pos, 0.45);
       });
     }
@@ -4627,7 +5182,7 @@
       const absorb = Math.min(player.armor, Math.round(dmg * 0.5));
       player.armor -= absorb; player.hp -= (dmg - absorb);
       const vig = document.getElementById('damage-vignette'); vig.style.opacity = '1'; setTimeout(() => vig.style.opacity = '0', 150);
-      if (player.hp <= 0) { player.hp = 0; player.alive = false; run.active = false; releaseShield(); showResult(false); }
+      if (player.hp <= 0) { player.hp = 0; player.alive = false; run.active = false; releaseShield(); if (player.heldProp) dropHeldProp(false); showResult(false); }
       updateHUD();
     }
 
@@ -4653,6 +5208,22 @@
       gl.uniform1f(loc.uIsWater, 0);
       gl.uniform1f(loc.uIsViewmodel, isVm);
       gl.drawArrays(gl.TRIANGLES, 0, unitBox.count);
+    }
+
+    function drawSphere(mProj, mView, texture, modelMat, tint = [1, 1, 1], alpha = 1, em = 0) {
+      const { gl, loc, unitSphere, unitBox } = gfx;
+      bindBox(gl, unitSphere);
+      gl.uniformMatrix4fv(loc.uProj, false, mProj);
+      gl.uniformMatrix4fv(loc.uView, false, mView);
+      gl.uniformMatrix4fv(loc.uModel, false, modelMat);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.uniform3fv(loc.uTint, tint);
+      gl.uniform1f(loc.uAlpha, alpha);
+      gl.uniform1f(loc.uEmissive, em);
+      gl.uniform1f(loc.uIsWater, 0);
+      gl.uniform1f(loc.uIsViewmodel, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, unitSphere.count);
+      bindBox(gl, unitBox);
     }
 
     function getRenderCameraPose() {
@@ -4846,6 +5417,7 @@
       }
 
       const w = WEAPONS[player.weapon];
+      if (player.heldProp) return;
       if (w.isSniper && player.adsLerp > 0.75) return;
 
       const hipX = player.shieldEnemy ? 0.30 : 0.22;
@@ -5012,13 +5584,45 @@
         drawBox(mProj, mView, tex.door, m, dtint, 1, 0);
       });
 
-      // 物理剛體雜物（木箱、燃料桶、泳池浮具）
+      // 物理剛體雜物（紙箱、彈力球、重型鐵球、爛木椅、爛抽屜櫃、木箱、燃料桶、泳池浮具）
       physProps.forEach(p => {
         if (!p.alive) return;
         const m = Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, p.rotX, p.rotY, p.rotZ, p.sx, p.sy, p.sz);
-        if (p.kind === 'wood') drawBox(mProj, mView, tex.crate, m, [1, 1, 1], 1, 0);
-        else if (p.kind === 'barrel') drawBox(mProj, mView, tex.barrel, m, [1, 1, 1], 1, 0);
-        else drawBox(mProj, mView, tex.white, m, [0.98, 0.45, 0.14], 1, 0.18);
+        const hi = (player.targetProp === p && !player.heldProp) ? 1.18 : 1.0;
+        const tint = [hi, hi, hi];
+        if (p.kind === 'cardboard') drawBox(mProj, mView, tex.cardboard, m, tint, 1, p.held ? 0.06 : 0);
+        else if (p.kind === 'sphere') drawSphere(mProj, mView, tex.sphereBeach, m, tint, 1, p.held ? 0.08 : 0.04);
+        else if (p.kind === 'heavySphere') drawSphere(mProj, mView, tex.sphereHeavy, m, tint, 1, p.held ? 0.06 : 0);
+        else if (p.kind === 'brokenChair') {
+          const mB = Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, p.rotX, p.rotY, p.rotZ);
+          const em = p.held ? 0.06 : 0;
+          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0, -0.02, 0, 0, 0, 0, 0.52, 0.08, 0.50)), tint, 1, em);
+          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0, 0.18, -0.22, -0.14, 0, 0.12, 0.50, 0.38, 0.07)), tint, 1, em);
+          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(-0.20, -0.19, -0.20, 0, 0, 0.06, 0.08, 0.32, 0.08)), tint, 1, em);
+          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0.20, -0.19, -0.20, 0, 0, -0.05, 0.08, 0.32, 0.08)), tint, 1, em);
+          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(-0.20, -0.19, 0.20, 0.08, 0, 0, 0.08, 0.32, 0.08)), tint, 1, em);
+        } else if (p.kind === 'brokenDrawer') {
+          const mB = Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, p.rotX, p.rotY, p.rotZ);
+          const em = p.held ? 0.06 : 0;
+          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0, 0, 0, 0, 0, 0.04, 0.64, 0.56, 0.48)), tint, 1, em);
+          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0.04, 0.06, 0.22, 0.22, 0.12, -0.08, 0.52, 0.18, 0.24)), [0.85 * hi, 0.82 * hi, 0.78 * hi], 1, em);
+        }
+        else if (p.kind === 'wood') drawBox(mProj, mView, tex.crate, m, tint, 1, p.held ? 0.06 : 0);
+        else if (p.kind === 'barrel') drawBox(mProj, mView, tex.barrel, m, tint, 1, p.held ? 0.06 : 0);
+        else drawBox(mProj, mView, tex.white, m, [0.98 * hi, 0.45 * hi, 0.14 * hi], 1, 0.18);
+      });
+
+      // 破損汽車與廢棄臥室 / 廊道爛咗嘅家具（含故障閃爍車燈 / 破裂雪花 CRT 電視）
+      staticWrecks.forEach((sw, idx) => {
+        const m = Mat4.fromYXZ(sw.x, sw.y, sw.z, sw.rx, sw.ry, sw.rz, sw.sx, sw.sy, sw.sz);
+        let em = sw.em || 0;
+        if (sw.flash) {
+          const blink = Math.sin(elapsedTime * 7.5 + idx * 1.9) * Math.cos(elapsedTime * 13.0 + idx);
+          em = blink > 0.15 ? (sw.em * (0.45 + 0.55 * blink)) : 0.04;
+        }
+        const tObj = tex[sw.texKey] || tex.white;
+        if (sw.isSphere) drawSphere(mProj, mView, tObj, m, sw.tint, 1, em);
+        else drawBox(mProj, mView, tObj, m, sw.tint, 1, em);
       });
 
       // 牆壁與地下小小像素血跡（含牆面血手印，靠 Alpha Cutout 去背）
@@ -5164,9 +5768,15 @@
         ctx.fillRect(toX(b.minX), toY(b.minZ), Math.max(1.5, toX(b.maxX) - toX(b.minX)), Math.max(1.5, toY(b.maxZ) - toY(b.minZ)));
       });
       physProps.forEach(p => {
-        if (!p.alive) return;
-        ctx.fillStyle = p.kind === 'barrel' ? '#f97316' : (p.kind === 'float' ? '#22d3ee' : '#a16207');
-        ctx.fillRect(toX(p.pos.x) - 1.6, toY(p.pos.z) - 1.6, 3.2, 3.2);
+        if (!p.alive || p.held) return;
+        const rx = toX(p.pos.x), ry = toY(p.pos.z);
+        if (p.isSphere) {
+          ctx.fillStyle = p.kind === 'heavySphere' ? '#e4e4e7' : '#f472b6';
+          ctx.beginPath(); ctx.arc(rx, ry, 1.9, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = p.kind === 'barrel' ? '#f97316' : (p.kind === 'float' ? '#22d3ee' : (p.kind === 'cardboard' ? '#d6b680' : ((p.kind === 'brokenChair' || p.kind === 'brokenDrawer') ? '#b45309' : '#a16207')));
+          ctx.fillRect(rx - 1.6, ry - 1.6, 3.2, 3.2);
+        }
       });
       pickups.forEach(p => { ctx.fillStyle = '#38bdf8'; ctx.fillRect(toX(p.pos.x) - 2, toY(p.pos.z) - 2, 4, 4); });
       enemies.forEach(e => {
@@ -5187,7 +5797,7 @@
     function updatePhysicsProps(dt) {
       for (let i = 0; i < physProps.length; i++) {
         const p = physProps[i];
-        if (!p.alive) continue;
+        if (!p.alive || p.held) continue;
         if (p.hitEnemyCD > 0) p.hitEnemyCD -= dt;
 
         const inPool = pools.some(pl => p.pos.x > pl.minX && p.pos.x < pl.maxX && p.pos.z > pl.minZ && p.pos.z < pl.maxZ);
@@ -5226,21 +5836,28 @@
         p.rotY += p.rotVel.y * dt;
         p.rotZ += p.rotVel.z * dt;
 
-        // 地面與池底反彈 + 摩擦阻力
+        // 地面與池底反彈 + 球體真實滾動與摩擦阻力
+        const bounce = p.restitution !== undefined ? p.restitution : 0.32;
         if (p.pos.y <= floorY) {
-          if (p.vel.y < -3.2) {
-            p.vel.y *= -0.32;
+          if (p.vel.y < (p.isSphere ? -2.0 : -3.2)) {
+            p.vel.y *= -bounce;
             sfx.playPropImpact();
           } else {
             p.vel.y = 0;
           }
           p.pos.y = floorY;
-          const fric = inPool ? 0.16 : 0.035;
+          const fric = inPool ? 0.16 : (p.isSphere ? 0.42 : 0.035);
           p.vel.x *= Math.pow(fric, dt);
           p.vel.z *= Math.pow(fric, dt);
-          p.rotX *= Math.pow(0.08, dt);
-          p.rotZ *= Math.pow(0.08, dt);
-          p.rotVel.multiplyScalar(Math.pow(0.05, dt));
+          if (p.isSphere) {
+            p.rotX += (p.vel.z / Math.max(0.2, p.radius)) * dt;
+            p.rotZ -= (p.vel.x / Math.max(0.2, p.radius)) * dt;
+            p.rotVel.multiplyScalar(Math.pow(0.25, dt));
+          } else {
+            p.rotX *= Math.pow(0.08, dt);
+            p.rotZ *= Math.pow(0.08, dt);
+            p.rotVel.multiplyScalar(Math.pow(0.05, dt));
+          }
         } else {
           const airDrag = submerged > 0 ? 0.35 : 0.86;
           p.vel.x *= Math.pow(airDrag, dt);
@@ -5253,31 +5870,34 @@
         resolveCollision(p.pos, p.radius);
         p.pos.x = Math.max(-35 + p.radius, Math.min(35 - p.radius, p.pos.x));
         p.pos.z = Math.max(-35 + p.radius, Math.min(35 - p.radius, p.pos.z));
+        const wallBounce = p.isSphere ? Math.min(0.84, bounce * 1.05) : 0.45;
         if (Math.abs(p.pos.x - ox) > 0.001) {
           if (Math.abs(p.vel.x) > 2.2) sfx.playPropImpact();
-          p.vel.x *= -0.45; p.rotVel.z *= -0.5;
+          p.vel.x *= -wallBounce; p.rotVel.z *= -0.5;
         }
         if (Math.abs(p.pos.z - oz) > 0.001) {
           if (Math.abs(p.vel.z) > 2.2) sfx.playPropImpact();
-          p.vel.z *= -0.45; p.rotVel.x *= -0.5;
+          p.vel.z *= -wallBounce; p.rotVel.x *= -0.5;
         }
 
-        // 高速物理物件撞擊敵人造成動能傷害（燃料桶高速撞擊更會引爆）
+        // 高速物理物件撞擊敵人造成動能傷害（Ek = ½mv²，燃料桶高速撞擊更會引爆）
         const hSpd = Math.hypot(p.vel.x, p.vel.z);
-        if (hSpd > 4.2 && (!p.hitEnemyCD || p.hitEnemyCD <= 0)) {
+        const totalSpd = Math.hypot(p.vel.x, p.vel.y * 0.4, p.vel.z);
+        if (totalSpd > 4.0 && (!p.hitEnemyCD || p.hitEnemyCD <= 0)) {
           for (let k = 0; k < enemies.length; k++) {
             const e = enemies[k];
             if (!e.alive || e.heldAsShield) continue;
             const ed = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z);
-            if (ed < p.radius + 0.56 && Math.abs(p.pos.y - (e.pos.y + 0.9)) < 1.25) {
-              const kDmg = Math.round(Math.min(145, hSpd * p.mass * 5.2));
-              applyDamageToEnemy(e, kDmg, p.pos.clone(), false, p.kind === 'barrel' ? '燃料桶撞擊' : '重物撞擊');
-              const kDir = new Vec3(p.vel.x, 0, p.vel.z).normalize();
-              e.vel.addScaledVector(kDir, Math.min(8.5, hSpd * 0.7));
-              p.vel.multiplyScalar(0.55);
-              p.hitEnemyCD = 0.35;
+            if (ed < p.radius + 0.58 && Math.abs(p.pos.y - (e.pos.y + 0.9)) < 1.3) {
+              const kDmg = Math.round(Math.min(185, 0.5 * p.mass * totalSpd * totalSpd * 0.32 + p.mass * totalSpd * 1.6));
+              const hitLabel = p.kind === 'barrel' ? '燃料桶撞擊' : `${p.label || '重物'}撞擊`;
+              applyDamageToEnemy(e, kDmg, p.pos.clone(), false, hitLabel);
+              const kDir = hSpd > 0.1 ? new Vec3(p.vel.x / hSpd, 0, p.vel.z / hSpd) : new Vec3(0, 0, 1);
+              e.vel.addScaledVector(kDir, Math.min(9.5, totalSpd * 0.65));
+              p.vel.multiplyScalar(p.isSphere ? -0.45 : 0.42);
+              p.hitEnemyCD = 0.32;
               sfx.playPropImpact();
-              if (p.kind === 'barrel' && hSpd > 9.5) {
+              if (p.kind === 'barrel' && totalSpd > 9.0) {
                 p.hp = 0; p.alive = false;
                 detonateBlast(p.pos.clone(), 7.0, 210, '高速燃料桶爆炸', true);
               }
@@ -5290,10 +5910,10 @@
       // 物件互相彈性碰撞
       for (let i = 0; i < physProps.length; i++) {
         const a = physProps[i];
-        if (!a.alive) continue;
+        if (!a.alive || a.held) continue;
         for (let j = i + 1; j < physProps.length; j++) {
           const b = physProps[j];
-          if (!b.alive) continue;
+          if (!b.alive || b.held) continue;
           if (Math.abs(a.pos.y - b.pos.y) > (a.sy + b.sy) * 0.55) continue;
           const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
           const dist = Math.hypot(dx, dz), minD = a.radius + b.radius;
@@ -5309,7 +5929,7 @@
             const rvx = b.vel.x - a.vel.x, rvz = b.vel.z - a.vel.z;
             const velAlong = rvx * nx + rvz * nz;
             if (velAlong < 0) {
-              const jImp = -(1 + 0.52) * velAlong / (1 / a.mass + 1 / b.mass);
+              const jImp = -(1 + Math.max(a.restitution || 0.4, b.restitution || 0.4)) * velAlong / (1 / a.mass + 1 / b.mass);
               a.vel.x -= (jImp / a.mass) * nx; a.vel.z -= (jImp / a.mass) * nz;
               b.vel.x += (jImp / b.mass) * nx; b.vel.z += (jImp / b.mass) * nz;
               if (Math.abs(velAlong) > 2.4) sfx.playPropImpact();
@@ -5490,7 +6110,8 @@
     }
 
     function openArmory() {
-      isPaused = true; player.firing = false;
+      isPaused = true; player.firing = false; player.chargingThrow = false;
+      if (player.heldProp) dropHeldProp(true);
       if (document.pointerLockElement) document.exitPointerLock();
       renderArmoryUI();
       document.getElementById('armory-modal').classList.remove('hidden');
@@ -5585,7 +6206,7 @@
     }
 
     function openSettings() {
-      isPaused = true; player.firing = false; sfx.updateHum(false, true);
+      isPaused = true; player.firing = false; player.chargingThrow = false; sfx.updateHum(false, true);
       if (document.pointerLockElement) document.exitPointerLock();
       document.getElementById('start-overlay').classList.add('hidden');
       syncSettingsUI();
@@ -5685,7 +6306,13 @@
       joyEl.addEventListener('touchend', endJoy); joyEl.addEventListener('touchcancel', endJoy);
 
       const fireEl = document.getElementById('ctrl-fire');
-      fireEl.addEventListener('touchstart', e => { if (isEditingLayout || isPaused) return; e.preventDefault(); sfx.init(); const t = e.changedTouches[0]; touchState.fireId = t.identifier; touchState.fireLX = t.clientX; touchState.fireLY = t.clientY; fireEl.classList.add('active-press'); player.firing = true; fireWeapon(); }, { passive: false });
+      fireEl.addEventListener('touchstart', e => {
+        if (isEditingLayout || isPaused) return; e.preventDefault(); sfx.init();
+        const t = e.changedTouches[0]; touchState.fireId = t.identifier; touchState.fireLX = t.clientX; touchState.fireLY = t.clientY;
+        fireEl.classList.add('active-press');
+        if (player.heldProp) { player.chargingThrow = true; player.throwCharge = 0; }
+        else { player.firing = true; fireWeapon(); }
+      }, { passive: false });
       fireEl.addEventListener('touchmove', e => {
         if (isEditingLayout || isPaused) return; e.preventDefault();
         for (const t of e.changedTouches) if (t.identifier === touchState.fireId) {
@@ -5694,12 +6321,33 @@
           touchState.fireLX = t.clientX; touchState.fireLY = t.clientY;
         }
       }, { passive: false });
-      const endF = e => { for (const t of e.changedTouches) if (t.identifier === touchState.fireId) { touchState.fireId = null; fireEl.classList.remove('active-press'); if (touchState.fireLeftId === null) player.firing = false; } };
+      const endF = e => {
+        for (const t of e.changedTouches) if (t.identifier === touchState.fireId) {
+          touchState.fireId = null; fireEl.classList.remove('active-press');
+          if (touchState.fireLeftId === null) {
+            player.firing = false;
+            if (player.heldProp && player.chargingThrow) throwHeldProp();
+          }
+        }
+      };
       fireEl.addEventListener('touchend', endF); fireEl.addEventListener('touchcancel', endF);
 
       const flEl = document.getElementById('ctrl-fireLeft');
-      flEl.addEventListener('touchstart', e => { if (isEditingLayout || isPaused) return; e.preventDefault(); sfx.init(); touchState.fireLeftId = e.changedTouches[0].identifier; flEl.classList.add('active-press'); player.firing = true; fireWeapon(); }, { passive: false });
-      const endFL = e => { for (const t of e.changedTouches) if (t.identifier === touchState.fireLeftId) { touchState.fireLeftId = null; flEl.classList.remove('active-press'); if (touchState.fireId === null) player.firing = false; } };
+      flEl.addEventListener('touchstart', e => {
+        if (isEditingLayout || isPaused) return; e.preventDefault(); sfx.init();
+        touchState.fireLeftId = e.changedTouches[0].identifier; flEl.classList.add('active-press');
+        if (player.heldProp) { player.chargingThrow = true; player.throwCharge = 0; }
+        else { player.firing = true; fireWeapon(); }
+      }, { passive: false });
+      const endFL = e => {
+        for (const t of e.changedTouches) if (t.identifier === touchState.fireLeftId) {
+          touchState.fireLeftId = null; flEl.classList.remove('active-press');
+          if (touchState.fireId === null) {
+            player.firing = false;
+            if (player.heldProp && player.chargingThrow) throwHeldProp();
+          }
+        }
+      };
       flEl.addEventListener('touchend', endFL); flEl.addEventListener('touchcancel', endFL);
 
       canvas.addEventListener('touchstart', e => { if (isEditingLayout || isPaused) return; e.preventDefault(); if (touchState.lookId === null) { const t = e.changedTouches[0]; touchState.lookId = t.identifier; touchState.lookLX = t.clientX; touchState.lookLY = t.clientY; } }, { passive: false });
@@ -5727,6 +6375,7 @@
       tap('ctrl-slowmo', () => { if (player.focus > 10) player.slowMo = !player.slowMo; });
       tap('ctrl-shield', () => { if (player.shieldEnemy) executeShield(); else grabShield(findGrabTarget()); });
       tap('ctrl-kick', doKickOrBreach);
+      tap('ctrl-grab', togglePickupOrDrop);
       document.querySelectorAll('.w-sw-btn').forEach(b => {
         b.addEventListener('touchstart', e => { if (isEditingLayout || isPaused) return; e.preventDefault(); switchWeapon(parseInt(b.dataset.wslot, 10)); }, { passive: false });
         b.addEventListener('click', () => { if (!isEditingLayout && !isPaused) switchWeapon(parseInt(b.dataset.wslot, 10)); });
@@ -5792,10 +6441,21 @@
       });
       document.addEventListener('mousedown', e => {
         if (!isLocked || isPaused) return;
+        if (player.heldProp) {
+          if (e.button === 0) { player.chargingThrow = true; player.throwCharge = 0; }
+          else if (e.button === 2) { dropHeldProp(true); }
+          return;
+        }
         if (e.button === 0) { player.firing = true; fireWeapon(); }
         else if (e.button === 2) player.ads = config.adsToggle ? !player.ads : true;
       });
-      document.addEventListener('mouseup', e => { if (e.button === 0) player.firing = false; if (e.button === 2 && !config.adsToggle) player.ads = false; });
+      document.addEventListener('mouseup', e => {
+        if (e.button === 0) {
+          player.firing = false;
+          if (player.heldProp && player.chargingThrow) throwHeldProp();
+        }
+        if (e.button === 2 && !config.adsToggle) player.ads = false;
+      });
       document.addEventListener('contextmenu', e => e.preventDefault());
       document.addEventListener('wheel', e => {
         if (!isLocked || isPaused) return;
@@ -5824,6 +6484,7 @@
           }
         }
         else if (e.code === 'KeyF') doKickOrBreach();
+        else if (noMod && (e.code === 'KeyG' || kLow === 'g')) togglePickupOrDrop();
         else if (e.code === 'KeyC' || e.code === 'ControlLeft') startSlide();
         else if (e.code === 'KeyQ' && player.focus > 10) player.slowMo = !player.slowMo;
         else if (noMod && (e.code === 'KeyT' || kLow === 't')) { player.flashlight = !player.flashlight; updateHUD(); }
