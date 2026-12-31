@@ -351,39 +351,45 @@
       letter-spacing: 0.4px;
     }
 
-    .vitals-col {
+    #hud-vitals-box {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
       display: flex;
       flex-direction: column;
       gap: 6px;
-      width: 156px;
+      width: 196px;
+      pointer-events: none;
     }
     .vitals-card {
       background: var(--panel-bg);
-      border: 1px solid rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.18);
       border-radius: 12px;
-      padding: 8px 10px;
+      padding: 9px 12px;
       backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
     }
     .stat-row {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      font-size: 10px;
+      font-size: 10.5px;
       font-weight: 700;
-      margin-bottom: 2px;
+      margin-bottom: 3px;
     }
-    .stat-val-lg { font-size: 16px; font-weight: 900; color: #fff; line-height: 1; }
-    .stat-val-sky { font-size: 12px; font-weight: 900; color: #7dd3fc; line-height: 1; }
+    .stat-val-lg { font-size: 19px; font-weight: 900; color: #4ade80; line-height: 1; }
+    .stat-max-sm { font-size: 11px; font-weight: 700; color: #a1a1aa; margin-left: 2px; }
+    .stat-val-sky { font-size: 13px; font-weight: 900; color: #7dd3fc; line-height: 1; }
     .bar-track {
       width: 100%;
-      height: 5px;
+      height: 6px;
       background: #27272a;
       border-radius: 999px;
       overflow: hidden;
       margin-bottom: 6px;
     }
     .bar-track.last { margin-bottom: 0; height: 4px; }
-    .bar-fill { height: 100%; transition: width 0.1s ease; }
+    .bar-fill { height: 100%; transition: width 0.12s ease, background-color 0.2s ease; }
 
     #shield-hud {
       background: rgba(24, 12, 12, 0.88);
@@ -436,14 +442,27 @@
       font-size: 10.5px;
       font-weight: 700;
     }
-    @media (max-width: 780px) {
-      #hud-level-bar { font-size: 11px; padding: 3px 10px 3px 5px; gap: 6px; }
+    @media (max-width: 1260px) {
+      #hud-level-bar {
+        left: 154px;
+        transform: none;
+        max-width: calc(100vw - 595px);
+        padding: 4px 10px 4px 5px;
+        font-size: 11.5px;
+        gap: 6px;
+        overflow: hidden;
+      }
+      #hud-level-bar.level-pulse { transform: scale(1.04); }
+      #hud-level-scene { overflow: hidden; text-overflow: ellipsis; }
       #hud-level-tone { display: none; }
+    }
+    @media (max-width: 780px) {
+      #hud-level-bar { left: 148px; max-width: calc(100vw - 160px); top: 56px; font-size: 11px; padding: 3px 10px 3px 5px; gap: 6px; }
     }
 
     .hud-top-center {
       position: absolute;
-      top: 46px;
+      top: 54px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
@@ -1040,36 +1059,6 @@
         <canvas id="radar-canvas" width="116" height="116"></canvas>
         <div id="radar-zone">LEVEL 0 黃牆大廳</div>
       </div>
-
-      <div class="vitals-col">
-        <div class="vitals-card">
-          <div class="stat-row">
-            <span style="color:#a1a1aa;">HP</span>
-            <span id="hud-hp-val" class="stat-val-lg">100</span>
-          </div>
-          <div class="bar-track"><div id="hud-hp-bar" class="bar-fill" style="width:100%; background:#22c55e;"></div></div>
-
-          <div class="stat-row">
-            <span style="color:#7dd3fc;">護甲 ARMOR</span>
-            <span id="hud-armor-val" class="stat-val-sky">50</span>
-          </div>
-          <div class="bar-track"><div id="hud-armor-bar" class="bar-fill" style="width:50%; background:#38bdf8;"></div></div>
-
-          <div class="stat-row" style="color:#67e8f9;">
-            <span>慢動作 [Q]</span>
-            <span id="hud-focus-val">100%</span>
-          </div>
-          <div class="bar-track last"><div id="hud-focus-bar" class="bar-fill" style="width:100%; background:#22d3ee;"></div></div>
-        </div>
-
-        <div id="shield-hud" class="hidden">
-          <div class="stat-row" style="color:#fca5a5;">
-            <span>肉盾護甲</span>
-            <span id="hud-shield-val">150</span>
-          </div>
-          <div class="bar-track last"><div id="hud-shield-bar" class="bar-fill" style="width:100%; background:#ef4444;"></div></div>
-        </div>
-      </div>
     </div>
 
     <div id="hud-level-bar">
@@ -1111,6 +1100,36 @@
     <div id="reload-wrap" class="hidden">
       <div class="reload-lbl">換彈中 RELOADING</div>
       <div class="reload-track"><div id="reload-fill"></div></div>
+    </div>
+
+    <div id="hud-vitals-box">
+      <div id="shield-hud" class="hidden">
+        <div class="stat-row" style="color:#fca5a5;">
+          <span>肉盾護甲</span>
+          <span id="hud-shield-val">150</span>
+        </div>
+        <div class="bar-track last"><div id="hud-shield-bar" class="bar-fill" style="width:100%; background:#ef4444;"></div></div>
+      </div>
+
+      <div class="vitals-card">
+        <div class="stat-row">
+          <span style="color:#d4d4d8;">生命血量 HP</span>
+          <span><span id="hud-hp-val" class="stat-val-lg">500</span><span id="hud-hp-max" class="stat-max-sm">/ 500</span></span>
+        </div>
+        <div class="bar-track"><div id="hud-hp-bar" class="bar-fill" style="width:100%; background:#22c55e;"></div></div>
+
+        <div class="stat-row">
+          <span style="color:#7dd3fc;">護甲 ARMOR</span>
+          <span id="hud-armor-val" class="stat-val-sky">60</span>
+        </div>
+        <div class="bar-track"><div id="hud-armor-bar" class="bar-fill" style="width:60%; background:#38bdf8;"></div></div>
+
+        <div class="stat-row" style="color:#67e8f9;">
+          <span>慢動作 [Q]</span>
+          <span id="hud-focus-val">100%</span>
+        </div>
+        <div class="bar-track last"><div id="hud-focus-bar" class="bar-fill" style="width:100%; background:#22d3ee;"></div></div>
+      </div>
     </div>
 
     <div id="hud-ammo-box">
@@ -1199,7 +1218,7 @@
       <div class="armory-cols">
         <div class="armory-box">
           <div style="font-size:12px;font-weight:800;color:#86efac;">即時戰場補給</div>
-          <button data-buy="heal" class="armory-buy"><span>杏仁水 Almond Water (回復至 100 HP)</span><span style="color:#4ade80;">$150</span></button>
+          <button data-buy="heal" class="armory-buy"><span>杏仁水 Almond Water (回復至 500 HP)</span><span style="color:#4ade80;">$150</span></button>
           <button data-buy="armor" class="armory-buy"><span>防彈衣補滿 (補滿護甲)</span><span style="color:#4ade80;">$150</span></button>
           <button data-buy="ammo" class="armory-buy"><span>全武器彈藥 + 火箭 + 噴火燃料</span><span style="color:#4ade80;">$200</span></button>
         </div>
@@ -1333,32 +1352,32 @@
     };
 
     const PRESET_MOBILE = {
-      joystick: { x: 14, y: 74, scale: 0.95, opacity: 0.85, visible: true },
+      joystick: { x: 14, y: 64, scale: 0.95, opacity: 0.85, visible: true },
       fire:     { x: 86, y: 72, scale: 1.0,  opacity: 0.9,  visible: true },
-      fireLeft: { x: 14, y: 42, scale: 0.85, opacity: 0.75, visible: false },
+      fireLeft: { x: 14, y: 40, scale: 0.85, opacity: 0.75, visible: false },
       ads:      { x: 75, y: 58, scale: 0.9,  opacity: 0.85, visible: true },
       jump:     { x: 88, y: 50, scale: 0.88, opacity: 0.85, visible: true },
       slide:    { x: 74, y: 80, scale: 0.88, opacity: 0.85, visible: true },
       reload:   { x: 64, y: 72, scale: 0.85, opacity: 0.85, visible: true },
       slowmo:   { x: 64, y: 56, scale: 0.85, opacity: 0.85, visible: true },
-      shield:   { x: 28, y: 82, scale: 0.88, opacity: 0.9,  visible: true },
-      kick:     { x: 28, y: 64, scale: 0.88, opacity: 0.9,  visible: true },
-      grab:     { x: 28, y: 46, scale: 0.88, opacity: 0.9,  visible: true },
+      shield:   { x: 28, y: 76, scale: 0.88, opacity: 0.9,  visible: true },
+      kick:     { x: 28, y: 60, scale: 0.88, opacity: 0.9,  visible: true },
+      grab:     { x: 28, y: 44, scale: 0.88, opacity: 0.9,  visible: true },
       weapons:  { x: 50, y: 92, scale: 0.88, opacity: 0.9,  visible: true }
     };
 
     const PRESET_IPAD = {
-      joystick: { x: 13, y: 76, scale: 1.15, opacity: 0.85, visible: true },
+      joystick: { x: 13, y: 66, scale: 1.15, opacity: 0.85, visible: true },
       fire:     { x: 88, y: 74, scale: 1.15, opacity: 0.9,  visible: true },
-      fireLeft: { x: 13, y: 40, scale: 1.0,  opacity: 0.8,  visible: true },
+      fireLeft: { x: 13, y: 38, scale: 1.0,  opacity: 0.8,  visible: true },
       ads:      { x: 78, y: 60, scale: 1.05, opacity: 0.85, visible: true },
       jump:     { x: 90, y: 52, scale: 1.0,  opacity: 0.85, visible: true },
       slide:    { x: 78, y: 80, scale: 1.0,  opacity: 0.85, visible: true },
       reload:   { x: 69, y: 74, scale: 0.95, opacity: 0.85, visible: true },
       slowmo:   { x: 69, y: 58, scale: 0.95, opacity: 0.85, visible: true },
-      shield:   { x: 26, y: 82, scale: 1.0,  opacity: 0.9,  visible: true },
-      kick:     { x: 26, y: 66, scale: 1.0,  opacity: 0.9,  visible: true },
-      grab:     { x: 26, y: 50, scale: 1.0,  opacity: 0.9,  visible: true },
+      shield:   { x: 26, y: 78, scale: 1.0,  opacity: 0.9,  visible: true },
+      kick:     { x: 26, y: 62, scale: 1.0,  opacity: 0.9,  visible: true },
+      grab:     { x: 26, y: 46, scale: 1.0,  opacity: 0.9,  visible: true },
       weapons:  { x: 50, y: 92, scale: 1.05, opacity: 0.9,  visible: true }
     };
 
@@ -3362,6 +3381,149 @@
       return { buf, count: 36 };
     }
 
+    function createUnitRoundBoxBuffer(gl, r = 0.085, segs = 4) {
+      const arr = [];
+      const inner = 0.5 - r;
+      const projectPt = (x, y, z, fx, fy, fz, u, v) => {
+        const cx = Math.max(-inner, Math.min(inner, x));
+        const cy = Math.max(-inner, Math.min(inner, y));
+        const cz = Math.max(-inner, Math.min(inner, z));
+        let dx = x - cx, dy = y - cy, dz = z - cz;
+        const len = Math.hypot(dx, dy, dz);
+        if (len > 1e-5) { dx /= len; dy /= len; dz /= len; }
+        else { dx = fx; dy = fy; dz = fz; }
+        return { x: cx + dx * r, y: cy + dy * r, z: cz + dz * r, nx: dx, ny: dy, nz: dz, u, v };
+      };
+      const pushOut = (a, b, c) => {
+        const abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z;
+        const acx = c.x - a.x, acy = c.y - a.y, acz = c.z - a.z;
+        const cx = aby * acz - abz * acy, cy = abz * acx - abx * acz, cz = abx * acy - aby * acx;
+        const mx = a.x + b.x + c.x, my = a.y + b.y + c.y, mz = a.z + b.z + c.z;
+        if (cx * mx + cy * my + cz * mz < 0) { const tmp = b; b = c; c = tmp; }
+        arr.push(
+          a.x, a.y, a.z, a.nx, a.ny, a.nz, a.u, a.v,
+          b.x, b.y, b.z, b.nx, b.ny, b.nz, b.u, b.v,
+          c.x, c.y, c.z, c.nx, c.ny, c.nz, c.u, c.v
+        );
+      };
+      const addFace = (fn) => {
+        for (let i = 0; i < segs; i++) {
+          for (let j = 0; j < segs; j++) {
+            const u0 = i / segs, u1 = (i + 1) / segs;
+            const v0 = j / segs, v1 = (j + 1) / segs;
+            const p00 = fn(u0 - 0.5, v0 - 0.5, u0, v0);
+            const p10 = fn(u1 - 0.5, v0 - 0.5, u1, v0);
+            const p11 = fn(u1 - 0.5, v1 - 0.5, u1, v1);
+            const p01 = fn(u0 - 0.5, v1 - 0.5, u0, v1);
+            pushOut(p00, p10, p11);
+            pushOut(p00, p11, p01);
+          }
+        }
+      };
+      addFace((a, b, u, v) => projectPt( a,  b,  0.5,  0,  0,  1, u, v)); // +Z
+      addFace((a, b, u, v) => projectPt(-a,  b, -0.5,  0,  0, -1, u, v)); // -Z
+      addFace((a, b, u, v) => projectPt( 0.5, b, -a,   1,  0,  0, u, v)); // +X
+      addFace((a, b, u, v) => projectPt(-0.5, b,  a,  -1,  0,  0, u, v)); // -X
+      addFace((a, b, u, v) => projectPt( a,  0.5, -b,  0,  1,  0, u, v)); // +Y
+      addFace((a, b, u, v) => projectPt( a, -0.5,  b,  0, -1,  0, u, v)); // -Y
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+      return { buf, count: arr.length / 8 };
+    }
+
+    function pushCylBatch(arr, cx, y0, cz, rBot, rTop, h, segs = 18, tile = 2.0) {
+      const y1 = y0 + h;
+      const ym = y0 + h * 0.5;
+      const dr = rBot - rTop;
+      const sl = Math.hypot(h, dr) || 1;
+      const nHoriz = h / sl, nVert = dr / sl;
+      const peri = Math.PI * (rBot + rTop);
+      const v0 = y0 / tile, v1 = y1 / tile;
+      const pushOut = (a, b, c) => {
+        const abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z;
+        const acx = c.x - a.x, acy = c.y - a.y, acz = c.z - a.z;
+        const kcx = aby * acz - abz * acy, kcy = abz * acx - abx * acz, kcz = abx * acy - aby * acx;
+        const mx = (a.x + b.x + c.x) / 3 - cx, my = (a.y + b.y + c.y) / 3 - ym, mz = (a.z + b.z + c.z) / 3 - cz;
+        if (kcx * mx + kcy * my + kcz * mz < 0) { const tmp = b; b = c; c = tmp; }
+        arr.push(
+          a.x, a.y, a.z, a.nx, a.ny, a.nz, a.u, a.v,
+          b.x, b.y, b.z, b.nx, b.ny, b.nz, b.u, b.v,
+          c.x, c.y, c.z, c.nx, c.ny, c.nz, c.u, c.v
+        );
+      };
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const u0 = (i / segs) * (peri / tile), u1 = ((i + 1) / segs) * (peri / tile);
+        const b0 = { x: cx + c0 * rBot, y: y0, z: cz + s0 * rBot, nx: c0 * nHoriz, ny: nVert, nz: s0 * nHoriz, u: u0, v: v0 };
+        const b1 = { x: cx + c1 * rBot, y: y0, z: cz + s1 * rBot, nx: c1 * nHoriz, ny: nVert, nz: s1 * nHoriz, u: u1, v: v0 };
+        const t0 = { x: cx + c0 * rTop, y: y1, z: cz + s0 * rTop, nx: c0 * nHoriz, ny: nVert, nz: s0 * nHoriz, u: u0, v: v1 };
+        const t1 = { x: cx + c1 * rTop, y: y1, z: cz + s1 * rTop, nx: c1 * nHoriz, ny: nVert, nz: s1 * nHoriz, u: u1, v: v1 };
+        pushOut(b0, t1, b1);
+        pushOut(b0, t0, t1);
+        pushOut(
+          { x: cx, y: y1, z: cz, nx: 0, ny: 1, nz: 0, u: 0.5, v: 0.5 },
+          { x: t0.x, y: y1, z: t0.z, nx: 0, ny: 1, nz: 0, u: 0.5 + c0 * 0.4, v: 0.5 + s0 * 0.4 },
+          { x: t1.x, y: y1, z: t1.z, nx: 0, ny: 1, nz: 0, u: 0.5 + c1 * 0.4, v: 0.5 + s1 * 0.4 }
+        );
+        pushOut(
+          { x: cx, y: y0, z: cz, nx: 0, ny: -1, nz: 0, u: 0.5, v: 0.5 },
+          { x: b1.x, y: y0, z: b1.z, nx: 0, ny: -1, nz: 0, u: 0.5 + c1 * 0.4, v: 0.5 + s1 * 0.4 },
+          { x: b0.x, y: y0, z: b0.z, nx: 0, ny: -1, nz: 0, u: 0.5 + c0 * 0.4, v: 0.5 + s0 * 0.4 }
+        );
+      }
+    }
+
+    function pushArchBatch(arr, cx, cz, yaw, innerR, baseY, hTop, depth, segs = 12, tile = 2.4) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const t = 1 / tile, hd = depth * 0.5;
+      const wPos = (lx, ly, lz) => ({ x: cx + lx * cy + lz * sy, y: ly, z: cz - lx * sy + lz * cy });
+      const wNorm = (nx, ny, nz) => ({ nx: nx * cy + nz * sy, ny, nz: -nx * sy + nz * cy });
+      const pushFace = (a, b, c, nrm) => {
+        const abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z;
+        const acx = c.x - a.x, acy = c.y - a.y, acz = c.z - a.z;
+        const kcx = aby * acz - abz * acy, kcy = abz * acx - abx * acz, kcz = abx * acy - aby * acx;
+        if (kcx * nrm.nx + kcy * nrm.ny + kcz * nrm.nz < 0) { const tmp = b; b = c; c = tmp; }
+        arr.push(
+          a.x, a.y, a.z, a.nx, a.ny, a.nz, a.u, a.v,
+          b.x, b.y, b.z, b.nx, b.ny, b.nz, b.u, b.v,
+          c.x, c.y, c.z, c.nx, c.ny, c.nz, c.u, c.v
+        );
+      };
+      const nFront = wNorm(0, 0, 1), nBack = wNorm(0, 0, -1);
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI, a1 = ((i + 1) / segs) * Math.PI;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const ix0 = c0 * innerR, iy0 = Math.min(hTop, baseY + s0 * innerR);
+        const ix1 = c1 * innerR, iy1 = Math.min(hTop, baseY + s1 * innerR);
+        // Front spandrel (+hd)
+        const f0 = Object.assign(wPos(ix0, iy0, hd), nFront, { u: ix0 * t, v: iy0 * t });
+        const f1 = Object.assign(wPos(ix1, iy1, hd), nFront, { u: ix1 * t, v: iy1 * t });
+        const ft0 = Object.assign(wPos(ix0, hTop, hd), nFront, { u: ix0 * t, v: hTop * t });
+        const ft1 = Object.assign(wPos(ix1, hTop, hd), nFront, { u: ix1 * t, v: hTop * t });
+        pushFace(f0, ft0, ft1, nFront);
+        pushFace(f0, ft1, f1, nFront);
+        // Back spandrel (-hd)
+        const b0 = Object.assign(wPos(ix0, iy0, -hd), nBack, { u: ix0 * t, v: iy0 * t });
+        const b1 = Object.assign(wPos(ix1, iy1, -hd), nBack, { u: ix1 * t, v: iy1 * t });
+        const bt0 = Object.assign(wPos(ix0, hTop, -hd), nBack, { u: ix0 * t, v: hTop * t });
+        const bt1 = Object.assign(wPos(ix1, hTop, -hd), nBack, { u: ix1 * t, v: hTop * t });
+        pushFace(b0, bt1, bt0, nBack);
+        pushFace(b0, b1, bt1, nBack);
+        // Curved soffit underside connecting front & back
+        const sn0 = wNorm(-c0, -s0, 0), sn1 = wNorm(-c1, -s1, 0);
+        const am = (a0 + a1) * 0.5;
+        const nMid = wNorm(-Math.cos(am), -Math.sin(am), 0);
+        const sf0 = Object.assign(wPos(ix0, iy0, hd), sn0, { u: (a0 * innerR) * t, v: hd * t });
+        const sf1 = Object.assign(wPos(ix1, iy1, hd), sn1, { u: (a1 * innerR) * t, v: hd * t });
+        const sb0 = Object.assign(wPos(ix0, iy0, -hd), sn0, { u: (a0 * innerR) * t, v: -hd * t });
+        const sb1 = Object.assign(wPos(ix1, iy1, -hd), sn1, { u: (a1 * innerR) * t, v: -hd * t });
+        pushFace(sf0, sb1, sb0, nMid);
+        pushFace(sf0, sf1, sb1, nMid);
+      }
+    }
+
     function createUnitSphereBuffer(gl, lat = 12, lon = 16) {
       const arr = [];
       const pt = (i, j) => {
@@ -3647,10 +3809,10 @@
             vec3 L = normalize(toL);
             float diff = max(dot(n, L), 0.28);
             lit += texCol * uLightCol[i] * diff * atten;
-            if (uIsPoolArea > 0.5) {
-              vec3 H = normalize(L + viewDir);
-              wetSpec += uLightCol[i] * pow(max(dot(n, H), 0.0), 26.0) * atten * 0.22;
-            }
+            vec3 H = normalize(L + viewDir);
+            float specExp = uIsPoolArea > 0.5 ? 26.0 : 24.0;
+            float specStr = uIsPoolArea > 0.5 ? 0.22 : 0.085;
+            wetSpec += uLightCol[i] * pow(max(dot(n, H), 0.0), specExp) * atten * specStr;
           }
 
           // Poolrooms 水底與池畔水光折射焦散投影
@@ -3669,10 +3831,10 @@
             float wideSpot = smoothstep(0.74, 0.935, dDot) * 0.65;
             float spotAtten = (coreSpot + wideSpot) * uFlashFlicker / (1.0 + 0.0065 * dist * dist);
             lit += texCol * vec3(1.0, 0.96, 0.86) * spotAtten * 1.35;
-            if (uIsPoolArea > 0.5) {
-              vec3 Hf = normalize(-dir + viewDir);
-              wetSpec += vec3(0.88, 0.98, 1.0) * pow(max(dot(n, Hf), 0.0), 32.0) * spotAtten * 0.35;
-            }
+            vec3 Hf = normalize(-dir + viewDir);
+            float fExp = uIsPoolArea > 0.5 ? 32.0 : 24.0;
+            float fStr = uIsPoolArea > 0.5 ? 0.35 : 0.14;
+            wetSpec += mix(vec3(1.0, 0.96, 0.88), vec3(0.88, 0.98, 1.0), step(0.5, uIsPoolArea)) * pow(max(dot(n, Hf), 0.0), fExp) * spotAtten * fStr;
           }
 
           vec3 hdrLit = lit + wetSpec;
@@ -3740,7 +3902,7 @@
       gl.linkProgram(lProg);
 
       return {
-        gl, prog, loc, unitBox: createUnitBoxBuffer(gl), unitSphere: createUnitSphereBuffer(gl),
+        gl, prog, loc, unitBox: createUnitBoxBuffer(gl), unitRoundBox: createUnitRoundBoxBuffer(gl, 0.085, 4), unitSphere: createUnitSphereBuffer(gl),
         unitCylZ: createUnitCylinderBuffer(gl, 14), unitConeZ: createUnitConeBuffer(gl, 14),
         lProg, lPos: gl.getAttribLocation(lProg, 'aPos'),
         lProj: gl.getUniformLocation(lProg, 'uProj'),
@@ -3753,7 +3915,7 @@
     // =========================================================================
     // 4. PROCEDURAL BACKROOMS, POOLROOMS & MINECRAFT PIXEL TEXTURES
     // =========================================================================
-    function makeTex(gl, size, drawFn, pixelArt = false) {
+    function makeTex(gl, size, drawFn, pixelArt = false, clamp = pixelArt) {
       const c = document.createElement('canvas'); c.width = size; c.height = size;
       const ctx = c.getContext('2d');
       drawFn(ctx, size);
@@ -3761,10 +3923,11 @@
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, pixelArt ? gl.CLAMP_TO_EDGE : gl.REPEAT);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, pixelArt ? gl.CLAMP_TO_EDGE : gl.REPEAT);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, pixelArt ? gl.NEAREST : gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, clamp ? gl.CLAMP_TO_EDGE : gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, clamp ? gl.CLAMP_TO_EDGE : gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, pixelArt ? gl.NEAREST : gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, pixelArt ? gl.NEAREST : gl.LINEAR);
+      if (!pixelArt) gl.generateMipmap(gl.TEXTURE_2D);
       return tex;
     }
 
@@ -3772,101 +3935,163 @@
       const tex = {};
       tex.white = makeTex(gl, 16, ctx => { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 16, 16); }, true);
 
-      // Level 0 Mono-Yellow Wallpaper with hypnotic repeating retro arrows/diamonds + damp base
+      // Level 0 Mono-Yellow Wallpaper with smooth damask diamond motif, soft light sheen & damp gradient base
       tex.yellowWall = makeTex(gl, 256, (ctx, s) => {
-        ctx.fillStyle = '#d3be62'; ctx.fillRect(0, 0, s, s);
-        for (let x = 0; x < s; x += 24) {
-          ctx.fillStyle = '#c1aa4d'; ctx.fillRect(x, 0, 5, s);
-          ctx.fillStyle = '#dec970'; ctx.fillRect(x + 11, 0, 3, s);
-          for (let y = 0; y < s; y += 24) {
-            ctx.fillStyle = 'rgba(148, 128, 46, 0.30)';
-            ctx.fillRect(x + 8, y + 6, 8, 9);
-            ctx.fillStyle = 'rgba(238, 224, 152, 0.25)';
-            ctx.fillRect(x + 10, y + 8, 4, 5);
-            ctx.fillStyle = 'rgba(120, 102, 34, 0.16)';
-            ctx.fillRect(x + 4, y + 18, 2, 4);
+        const baseG = ctx.createLinearGradient(0, 0, 0, s);
+        baseG.addColorStop(0, '#dbc66b');
+        baseG.addColorStop(0.76, '#d1bb5e');
+        baseG.addColorStop(0.92, '#b39c44');
+        baseG.addColorStop(1, '#78682c');
+        ctx.fillStyle = baseG; ctx.fillRect(0, 0, s, s);
+        for (let x = 0; x < s; x += 32) {
+          const stripG = ctx.createLinearGradient(x, 0, x + 32, 0);
+          stripG.addColorStop(0, 'rgba(145, 122, 40, 0.22)');
+          stripG.addColorStop(0.35, 'rgba(245, 232, 165, 0.14)');
+          stripG.addColorStop(0.7, 'rgba(182, 158, 66, 0.12)');
+          stripG.addColorStop(1, 'rgba(130, 108, 34, 0.20)');
+          ctx.fillStyle = stripG; ctx.fillRect(x, 0, 32, s - 14);
+          for (let y = 0; y < s - 16; y += 32) {
+            const cx = x + 16, cy = y + 16;
+            ctx.fillStyle = 'rgba(136, 114, 38, 0.24)';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 10);
+            ctx.quadraticCurveTo(cx + 8, cy - 3, cx + 6, cy + 5);
+            ctx.quadraticCurveTo(cx + 2, cy + 10, cx, cy + 11);
+            ctx.quadraticCurveTo(cx - 2, cy + 10, cx - 6, cy + 5);
+            ctx.quadraticCurveTo(cx - 8, cy - 3, cx, cy - 10);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(246, 236, 178, 0.22)';
+            ctx.beginPath(); ctx.ellipse(cx, cy - 1, 3.2, 5.2, 0, 0, Math.PI * 2); ctx.fill();
           }
         }
-        ctx.fillStyle = 'rgba(65, 56, 20, 0.22)';
-        ctx.fillRect(0, 0, 2, s); ctx.fillRect(128, 0, 2, s);
-        for (let i = 0; i < 650; i++) {
-          ctx.fillStyle = 'rgba(90,78,30,0.06)';
-          ctx.fillRect(Math.random() * s, Math.random() * s, 3, 3);
+        for (let i = 0; i < 420; i++) {
+          ctx.fillStyle = 'rgba(85, 72, 26, 0.045)';
+          ctx.beginPath(); ctx.arc(Math.random() * s, Math.random() * s, 1 + Math.random() * 1.5, 0, Math.PI * 2); ctx.fill();
         }
-        ctx.fillStyle = 'rgba(72, 62, 26, 0.40)';
-        ctx.fillRect(0, s - 16, s, 16);
+        // 牆腳防潮深色踢腳線陰影
+        const trimG = ctx.createLinearGradient(0, s - 18, 0, s);
+        trimG.addColorStop(0, 'rgba(65, 54, 20, 0)');
+        trimG.addColorStop(0.25, 'rgba(58, 48, 18, 0.45)');
+        trimG.addColorStop(1, 'rgba(42, 34, 12, 0.72)');
+        ctx.fillStyle = trimG; ctx.fillRect(0, s - 18, s, 18);
       });
 
-      // Level 0 Damp Carpet
-      tex.carpet = makeTex(gl, 128, (ctx, s) => {
+      // Level 0 Damp Commercial Carpet (smooth plush woven fiber + feathered damp stains)
+      tex.carpet = makeTex(gl, 256, (ctx, s) => {
         ctx.fillStyle = '#8b7a48'; ctx.fillRect(0, 0, s, s);
-        for (let i = 0; i < 1600; i++) {
-          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(60,50,24,0.22)' : 'rgba(175,158,104,0.16)';
-          ctx.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+        for (let y = 0; y < s; y += 2) {
+          ctx.fillStyle = y % 4 === 0 ? 'rgba(62,52,24,0.11)' : 'rgba(182,166,112,0.08)';
+          ctx.fillRect(0, y, s, 1);
         }
-        ctx.fillStyle = 'rgba(48, 42, 20, 0.18)';
-        ctx.beginPath(); ctx.arc(44, 56, 20, 0, Math.PI * 2); ctx.fill();
+        for (let i = 0; i < 2400; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(58,48,22,0.16)' : 'rgba(185,168,116,0.13)';
+          ctx.beginPath(); ctx.arc(Math.random() * s, Math.random() * s, 0.9, 0, Math.PI * 2); ctx.fill();
+        }
+        [[68, 92, 42], [190, 178, 36]].forEach(([sx, sy, sr]) => {
+          const mg = ctx.createRadialGradient(sx, sy, 2, sx, sy, sr);
+          mg.addColorStop(0, 'rgba(42, 36, 16, 0.34)');
+          mg.addColorStop(0.65, 'rgba(52, 44, 20, 0.16)');
+          mg.addColorStop(1, 'rgba(52, 44, 20, 0)');
+          ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+        });
       });
 
-      // Acoustic Ceiling Tiles
-      tex.ceiling = makeTex(gl, 128, (ctx, s) => {
-        ctx.fillStyle = '#cbc7b4'; ctx.fillRect(0, 0, s, s);
-        ctx.strokeStyle = '#8c8875'; ctx.lineWidth = 3;
-        ctx.strokeRect(1, 1, s - 2, s - 2);
-        ctx.beginPath(); ctx.moveTo(s / 2, 0); ctx.lineTo(s / 2, s); ctx.moveTo(0, s / 2); ctx.lineTo(s, s / 2); ctx.stroke();
-        for (let i = 0; i < 240; i++) {
-          ctx.fillStyle = 'rgba(0,0,0,0.08)';
-          ctx.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+      // Acoustic Ceiling Tiles (256x256 smooth aluminum T-bars + mineral wool texture)
+      tex.ceiling = makeTex(gl, 256, (ctx, s) => {
+        ctx.fillStyle = '#cfcbb8'; ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 720; i++) {
+          ctx.fillStyle = i % 3 === 0 ? 'rgba(90,85,68,0.08)' : 'rgba(255,252,240,0.10)';
+          ctx.beginPath(); ctx.arc(Math.random() * s, Math.random() * s, 1 + Math.random() * 1.4, 0, Math.PI * 2); ctx.fill();
         }
+        const drawBar = (x, y, w, h, vert) => {
+          const g = vert ? ctx.createLinearGradient(x, 0, x + w, 0) : ctx.createLinearGradient(0, y, 0, y + h);
+          g.addColorStop(0, '#787464'); g.addColorStop(0.5, '#e8e5d8'); g.addColorStop(1, '#706c5c');
+          ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+        };
+        drawBar(0, 0, s, 6, false); drawBar(0, s / 2 - 3, s, 6, false); drawBar(0, s - 6, s, 6, false);
+        drawBar(0, 0, 6, s, true); drawBar(s / 2 - 3, 0, 6, s, true); drawBar(s - 6, 0, 6, s, true);
       });
 
-      // Poolrooms Level 37 Ceramic Grid Tiles (增加重複泳池裝飾條紋與地漏幾何感)
-      tex.poolTile = makeTex(gl, 128, (ctx, s) => {
-        ctx.fillStyle = '#e4f0f2'; ctx.fillRect(0, 0, s, s);
+      // Poolrooms Level 37 Glossy Ceramic Grid Tiles (beveled glaze sheen + smooth grout)
+      tex.poolTile = makeTex(gl, 256, (ctx, s) => {
+        ctx.fillStyle = '#c5dde2'; ctx.fillRect(0, 0, s, s);
+        const step = s / 4;
         for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
-          ctx.fillStyle = (x + y) % 2 === 0 ? '#ecf6f7' : '#d6ebee';
-          ctx.fillRect(x * 32 + 2, y * 32 + 2, 28, 28);
+          const tx = x * step + 3, ty = y * step + 3, tw = step - 6;
+          const tg = ctx.createLinearGradient(tx, ty, tx + tw, ty + tw);
+          if ((x + y) % 2 === 0) { tg.addColorStop(0, '#f4fbfc'); tg.addColorStop(1, '#dceff2'); }
+          else { tg.addColorStop(0, '#e2f2f5'); tg.addColorStop(1, '#cce4e9'); }
+          ctx.fillStyle = tg; ctx.fillRect(tx, ty, tw, tw);
+          ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(tx, ty, tw, 2); ctx.fillRect(tx, ty, 2, tw);
+          ctx.fillStyle = 'rgba(65,120,132,0.16)'; ctx.fillRect(tx, ty + tw - 2, tw, 2); ctx.fillRect(tx + tw - 2, ty, 2, tw);
         }
-        ctx.fillStyle = 'rgba(20, 148, 168, 0.28)';
-        ctx.fillRect(0, 0, s, 6); ctx.fillRect(0, s - 6, s, 6);
-        ctx.strokeStyle = '#72b1bc'; ctx.lineWidth = 2;
+        const stripeG = ctx.createLinearGradient(0, 0, 0, 12);
+        stripeG.addColorStop(0, 'rgba(14, 148, 168, 0.34)'); stripeG.addColorStop(1, 'rgba(14, 148, 168, 0)');
+        ctx.fillStyle = stripeG; ctx.fillRect(0, 0, s, 12);
+        ctx.strokeStyle = '#7db8c4'; ctx.lineWidth = 3;
         for (let i = 0; i <= 4; i++) {
-          ctx.beginPath(); ctx.moveTo(i * 32, 0); ctx.lineTo(i * 32, s); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(0, i * 32); ctx.lineTo(s, i * 32); ctx.stroke();
-        }
-        ctx.fillStyle = 'rgba(30, 80, 96, 0.22)';
-        ctx.fillRect(60, 60, 8, 8);
-      });
-
-      // Pool Water Caustics
-      tex.poolWater = makeTex(gl, 128, (ctx, s) => {
-        ctx.fillStyle = '#1ea8b8'; ctx.fillRect(0, 0, s, s);
-        ctx.strokeStyle = 'rgba(165, 243, 252, 0.45)'; ctx.lineWidth = 4;
-        for (let i = 0; i < 14; i++) {
-          ctx.beginPath();
-          ctx.arc(Math.random() * s, Math.random() * s, 12 + Math.random() * 18, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(i * step, 0); ctx.lineTo(i * step, s); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i * step); ctx.lineTo(s, i * step); ctx.stroke();
         }
       });
 
-      // Level 2 Pipe Tunnel Concrete
-      tex.tunnel = makeTex(gl, 128, (ctx, s) => {
-        ctx.fillStyle = '#333b42'; ctx.fillRect(0, 0, s, s);
-        ctx.strokeStyle = '#1e242a'; ctx.lineWidth = 3;
+      // Pool Water Caustics (256x256 smooth shimmering rings)
+      tex.poolWater = makeTex(gl, 256, (ctx, s) => {
+        ctx.fillStyle = '#1ca6b8'; ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 20; i++) {
+          const cx = Math.random() * s, cy = Math.random() * s, r = 18 + Math.random() * 28;
+          const rg = ctx.createRadialGradient(cx, cy, r * 0.62, cx, cy, r);
+          rg.addColorStop(0, 'rgba(186, 248, 255, 0)');
+          rg.addColorStop(0.7, 'rgba(186, 248, 255, 0.32)');
+          rg.addColorStop(1, 'rgba(186, 248, 255, 0)');
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+
+      // Level 2 Pipe Tunnel Concrete (256x256 poured architectural concrete + damp streaks)
+      tex.tunnel = makeTex(gl, 256, (ctx, s) => {
+        const cg = ctx.createLinearGradient(0, 0, 0, s);
+        cg.addColorStop(0, '#3a434b'); cg.addColorStop(0.75, '#313940'); cg.addColorStop(1, '#23292f');
+        ctx.fillStyle = cg; ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = 'rgba(20, 26, 32, 0.45)'; ctx.lineWidth = 3;
         ctx.strokeRect(2, 2, s - 4, s - 4);
-        for (let i = 0; i < 500; i++) {
-          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.12)';
-          ctx.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+        ctx.beginPath(); ctx.moveTo(0, s / 2); ctx.lineTo(s, s / 2); ctx.stroke();
+        for (let x = 24; x < s; x += 48) {
+          const sg = ctx.createLinearGradient(x, 0, x, s * 0.72);
+          sg.addColorStop(0, 'rgba(12,18,22,0.22)'); sg.addColorStop(1, 'rgba(12,18,22,0)');
+          ctx.fillStyle = sg; ctx.fillRect(x, 0, 12, s * 0.72);
+        }
+        for (let i = 0; i < 800; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.09)';
+          ctx.beginPath(); ctx.arc(Math.random() * s, Math.random() * s, 1.1, 0, Math.PI * 2); ctx.fill();
         }
       });
 
-      // Backrooms Exit / Office Door
-      tex.door = makeTex(gl, 128, (ctx, s) => {
-        ctx.fillStyle = '#5c462e'; ctx.fillRect(0, 0, s, s);
-        ctx.strokeStyle = '#3b2c1b'; ctx.lineWidth = 6; ctx.strokeRect(4, 4, s - 8, s - 8);
-        ctx.fillStyle = '#eab308'; ctx.fillRect(10, 62, s - 20, 10);
-        ctx.fillStyle = '#a1a1aa'; ctx.fillRect(96, 54, 12, 26);
-      }, true);
+      // Backrooms Exit / Office Door (256x256 smooth paneled oak door + stainless hardware, NOT pixel art)
+      tex.door = makeTex(gl, 256, (ctx, s) => {
+        const dg = ctx.createLinearGradient(0, 0, s, 0);
+        dg.addColorStop(0, '#4f3a24'); dg.addColorStop(0.35, '#6b5033'); dg.addColorStop(0.75, '#5a422a'); dg.addColorStop(1, '#44321e');
+        ctx.fillStyle = dg; ctx.fillRect(0, 0, s, s);
+        // 細膩直向木紋曲線
+        ctx.strokeStyle = 'rgba(38, 25, 14, 0.24)'; ctx.lineWidth = 2;
+        for (let x = 8; x < s; x += 12) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.bezierCurveTo(x + 4, s * 0.35, x - 4, s * 0.7, x + 2, s); ctx.stroke();
+        }
+        // 門框陰影＋上下雙層嵌入式立體木雕面板
+        ctx.strokeStyle = '#312314'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, s - 10, s - 10);
+        [[30, 22, 196, 86], [30, 124, 196, 82]].forEach(([px, py, pw, ph]) => {
+          ctx.fillStyle = '#473420'; ctx.fillRect(px, py, pw, ph);
+          ctx.strokeStyle = '#2d2013'; ctx.lineWidth = 3; ctx.strokeRect(px, py, pw, ph);
+          ctx.strokeStyle = 'rgba(220,185,140,0.22)'; ctx.lineWidth = 2; ctx.strokeRect(px + 6, py + 6, pw - 12, ph - 12);
+        });
+        // 警用黃線與下方拉絲不鏽鋼踢腳板
+        const haz = ctx.createLinearGradient(20, 0, s - 20, 0);
+        haz.addColorStop(0, '#ca8a04'); haz.addColorStop(0.5, '#facc15'); haz.addColorStop(1, '#ca8a04');
+        ctx.fillStyle = haz; ctx.fillRect(20, 110, s - 40, 10);
+        const kick = ctx.createLinearGradient(16, 0, s - 16, 0);
+        kick.addColorStop(0, '#64748b'); kick.addColorStop(0.5, '#cbd5e1'); kick.addColorStop(1, '#475569');
+        ctx.fillStyle = kick; ctx.fillRect(16, s - 34, s - 32, 22);
+      });
 
       // 懸疑重複貼圖 1：成排複製空洞假門 (Repeated Faux Backrooms Office Doors)
       tex.fakeDoorRepeat = makeTex(gl, 128, (ctx, s) => {
@@ -3902,10 +4127,10 @@
         ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, s, 8); ctx.fillRect(0, s - 8, s, 8);
       });
 
-      // A24 × Level 188 × HobbyTown Oshkosh 場景異常貼圖 (vxzJfXtx9HA)
-      tex.stopSignInv = makeTex(gl, 128, (ctx, s) => {
+      // A24 × Level 188 × HobbyTown Oshkosh 場景異常貼圖 (smooth anti-aliased vector art, clamped)
+      tex.stopSignInv = makeTex(gl, 256, (ctx, s) => {
         ctx.clearRect(0, 0, s, s);
-        const cx = s / 2, cy = s / 2, r = 56;
+        const cx = s / 2, cy = s / 2, r = 114;
         const drawOct = rad => {
           ctx.beginPath();
           for (let i = 0; i < 8; i++) {
@@ -3915,139 +4140,174 @@
           }
           ctx.closePath();
         };
-        ctx.fillStyle = '#f8fafc'; drawOct(r); ctx.fill();
-        ctx.fillStyle = '#b91c1c'; drawOct(r - 5); ctx.fill();
+        ctx.fillStyle = '#e2e8f0'; drawOct(r); ctx.fill();
+        ctx.fillStyle = '#f8fafc'; drawOct(r - 4); ctx.fill();
+        const sg = ctx.createLinearGradient(0, cy - r, 0, cy + r);
+        sg.addColorStop(0, '#dc2626'); sg.addColorStop(1, '#991b1b');
+        ctx.fillStyle = sg; drawOct(r - 12); ctx.fill();
         ctx.save();
-        ctx.translate(cx, cy + 12);
+        ctx.translate(cx, cy + 22);
         ctx.scale(-1, 1); // 水平鏡像顛倒 STOP
-        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 64px Arial, sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('STOP', 0, 0);
         ctx.restore();
-      }, true);
+      }, false, true);
 
-      tex.salePoster = makeTex(gl, 128, (ctx, s) => {
+      tex.salePoster = makeTex(gl, 256, (ctx, s) => {
         ctx.fillStyle = '#fef08a'; ctx.fillRect(0, 0, s, s);
-        ctx.strokeStyle = '#991b1b'; ctx.lineWidth = 5; ctx.strokeRect(4, 4, s - 8, s - 8);
-        ctx.fillStyle = '#b91c1c'; ctx.fillRect(10, 12, s - 20, 22);
-        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
-        ctx.fillText("CAP'N CLARK'S", s / 2, 27);
-        ctx.fillStyle = '#18181b'; ctx.font = 'bold 17px monospace';
-        ctx.fillText('ENTIRE', s / 2, 54);
-        ctx.fillText('STORE', s / 2, 74);
-        ctx.fillStyle = '#dc2626'; ctx.font = 'bold 28px monospace';
-        ctx.fillText('SALE!', s / 2, 106);
-        ctx.fillStyle = 'rgba(113,63,18,0.18)';
-        ctx.beginPath(); ctx.arc(98, 98, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#991b1b'; ctx.lineWidth = 8; ctx.strokeRect(8, 8, s - 16, s - 16);
+        ctx.fillStyle = '#b91c1c'; ctx.fillRect(20, 24, s - 40, 42);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 19px Arial, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText("CAP'N CLARK'S", s / 2, 52);
+        ctx.fillStyle = '#18181b'; ctx.font = 'bold 32px Arial, sans-serif';
+        ctx.fillText('ENTIRE', s / 2, 108);
+        ctx.fillText('STORE', s / 2, 146);
+        ctx.fillStyle = '#dc2626'; ctx.font = 'bold 54px Arial, sans-serif';
+        ctx.fillText('SALE!', s / 2, 212);
+        const stain = ctx.createRadialGradient(196, 196, 2, 196, 196, 38);
+        stain.addColorStop(0, 'rgba(113,63,18,0.22)'); stain.addColorStop(1, 'rgba(113,63,18,0)');
+        ctx.fillStyle = stain; ctx.beginPath(); ctx.arc(196, 196, 38, 0, Math.PI * 2); ctx.fill();
       });
 
-      tex.exitSignTex = makeTex(gl, 128, (ctx, s) => {
+      tex.exitSignTex = makeTex(gl, 256, (ctx, s) => {
         ctx.fillStyle = '#18181b'; ctx.fillRect(0, 0, s, s);
-        ctx.fillStyle = '#064e3b'; ctx.fillRect(8, 14, s - 16, s - 28);
-        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3; ctx.strokeRect(10, 16, s - 20, s - 32);
+        const bg = ctx.createLinearGradient(0, 28, 0, s - 28);
+        bg.addColorStop(0, '#065f46'); bg.addColorStop(1, '#022c22');
+        ctx.fillStyle = bg; ctx.fillRect(16, 28, s - 32, s - 56);
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 5; ctx.strokeRect(20, 32, s - 40, s - 64);
         ctx.save();
-        ctx.translate(s / 2, s / 2 + 12);
-        ctx.scale(-1, 1); // 鏡像反轉 EXIT 雙面玻璃門
-        ctx.fillStyle = '#6ee7b7'; ctx.font = 'bold 34px monospace'; ctx.textAlign = 'center';
+        ctx.translate(s / 2, s / 2 + 22);
+        ctx.scale(-1, 1);
+        ctx.fillStyle = '#6ee7b7'; ctx.font = 'bold 66px Arial, sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('EXIT', 0, 0);
         ctx.restore();
       });
 
       tex.cavemanTex = makeTex(gl, 128, (ctx, s) => {
         ctx.clearRect(0, 0, s, s);
-        // 紙板底座陰影輪廓 + 粗曠原始人立牌
+        // 平滑圓潤立牌剪影（無方塊像素鋸齒）
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         ctx.fillStyle = '#92400e';
-        ctx.fillRect(46, 86, 12, 38); ctx.fillRect(70, 86, 12, 38); // legs
+        ctx.beginPath(); ctx.roundRect(45, 84, 13, 40, 5); ctx.roundRect(70, 84, 13, 40, 5); ctx.fill();
         ctx.fillStyle = '#c2410c';
-        ctx.fillRect(42, 48, 44, 44); // pelt tunic
+        ctx.beginPath(); ctx.roundRect(40, 46, 48, 46, 14); ctx.fill();
         ctx.fillStyle = '#1c1917';
-        for (let i = 0; i < 6; i++) ctx.fillRect(46 + (i % 3) * 13, 54 + Math.floor(i / 3) * 16, 6, 6);
-        // head & beard
-        ctx.fillStyle = '#d69e74'; ctx.fillRect(48, 18, 32, 30);
-        ctx.fillStyle = '#292524'; ctx.fillRect(44, 12, 40, 14); // wild hair
-        ctx.fillRect(46, 36, 36, 18); // beard
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(54, 26, 6, 6); ctx.fillRect(68, 26, 6, 6);
-        ctx.fillStyle = '#09090b'; ctx.fillRect(56, 28, 3, 3); ctx.fillRect(70, 28, 3, 3);
-        // wooden club + cardboard rim
-        ctx.fillStyle = '#78350f'; ctx.fillRect(22, 22, 14, 48);
-        ctx.fillStyle = '#b45309'; ctx.fillRect(18, 14, 22, 20);
-        ctx.fillStyle = '#d69e74'; ctx.fillRect(28, 52, 16, 12);
-        // yellow shoulder speaker clip
-        ctx.fillStyle = '#1e293b'; ctx.fillRect(74, 46, 12, 10);
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(78, 49, 4, 4);
-      }, true);
+        for (let i = 0; i < 6; i++) {
+          ctx.beginPath(); ctx.ellipse(49 + (i % 3) * 14, 57 + Math.floor(i / 3) * 15, 4, 3, 0.3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#d69e74';
+        ctx.beginPath(); ctx.ellipse(64, 33, 17, 16, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#292524';
+        ctx.beginPath(); ctx.arc(64, 23, 18, Math.PI, 0); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(64, 44, 16, 10, 0, 0, Math.PI); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(57, 29, 3.5, 0, Math.PI * 2); ctx.arc(71, 29, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#09090b';
+        ctx.beginPath(); ctx.arc(57.5, 29.5, 1.8, 0, Math.PI * 2); ctx.arc(71.5, 29.5, 1.8, 0, Math.PI * 2); ctx.fill();
+        // 弧形實木棍棒與手臂
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath(); ctx.roundRect(22, 20, 14, 50, 6); ctx.fill();
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath(); ctx.ellipse(29, 22, 12, 10, -0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d69e74';
+        ctx.beginPath(); ctx.roundRect(28, 52, 18, 11, 5); ctx.fill();
+        ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.roundRect(74, 46, 12, 10, 3); ctx.fill();
+        ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(80, 51, 2.2, 0, Math.PI * 2); ctx.fill();
+      }, false, true);
 
-      tex.beachMural = makeTex(gl, 128, (ctx, s) => {
-        const sky = ctx.createLinearGradient(0, 0, 0, 72);
-        sky.addColorStop(0, '#38bdf8'); sky.addColorStop(1, '#bae6fd');
-        ctx.fillStyle = sky; ctx.fillRect(0, 0, s, 74);
-        // sunny clouds
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(16, 16, 28, 10); ctx.fillRect(22, 11, 16, 8);
-        ctx.fillRect(82, 20, 32, 9);
-        // turquoise tropical ocean
-        ctx.fillStyle = '#0284c7'; ctx.fillRect(0, 72, s, 26);
-        ctx.fillStyle = '#22d3ee'; ctx.fillRect(0, 92, s, 8);
-        // golden Beau Vallon sand
-        ctx.fillStyle = '#fde68a'; ctx.fillRect(0, 98, s, 30);
-        // palm silhouettes
-        ctx.fillStyle = '#78350f'; ctx.fillRect(18, 46, 6, 54);
+      tex.beachMural = makeTex(gl, 256, (ctx, s) => {
+        const sky = ctx.createLinearGradient(0, 0, 0, 144);
+        sky.addColorStop(0, '#0284c7'); sky.addColorStop(0.55, '#38bdf8'); sky.addColorStop(1, '#e0f2fe');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, s, 148);
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        [[46, 36, 22], [68, 30, 18], [90, 38, 16], [176, 44, 24], [202, 42, 18]].forEach(([cx, cy, cr]) => {
+          ctx.beginPath(); ctx.ellipse(cx, cy, cr, cr * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+        });
+        const seaG = ctx.createLinearGradient(0, 144, 0, 200);
+        seaG.addColorStop(0, '#0369a1'); seaG.addColorStop(0.75, '#06b6d4'); seaG.addColorStop(1, '#67e8f9');
+        ctx.fillStyle = seaG; ctx.fillRect(0, 144, s, 56);
+        const sandG = ctx.createLinearGradient(0, 196, 0, s);
+        sandG.addColorStop(0, '#fef08a'); sandG.addColorStop(1, '#eab308');
+        ctx.fillStyle = sandG; ctx.fillRect(0, 196, s, s - 196);
+        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(42, 204); ctx.quadraticCurveTo(32, 140, 48, 86); ctx.stroke();
         ctx.fillStyle = '#15803d';
-        ctx.fillRect(6, 40, 28, 6); ctx.fillRect(14, 34, 22, 6);
-        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
-        ctx.fillText('BEAU VALLON BEACH', s / 2, 118);
+        [-0.8, -0.3, 0.25, 0.75].forEach(ang => {
+          ctx.save(); ctx.translate(48, 86); ctx.rotate(ang);
+          ctx.beginPath(); ctx.ellipse(22, 0, 26, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        });
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 17px Arial, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('BEAU VALLON BEACH', s / 2, 236);
       });
 
-      tex.level188Grid = makeTex(gl, 128, (ctx, s) => {
-        // Level 188 粗獷灰白中庭高層內凹窗格牆
+      tex.level188Grid = makeTex(gl, 256, (ctx, s) => {
+        // Level 188 真實清水混凝土窗格牆（柔和斜面陰影與深邃玻璃反射）
         ctx.fillStyle = '#b4b2a8'; ctx.fillRect(0, 0, s, s);
+        const cell = s / 4;
         for (let r = 0; r < 4; r++) {
           for (let c = 0; c < 4; c++) {
-            const x = c * 32 + 4, y = r * 32 + 4;
-            ctx.fillStyle = '#78756c'; ctx.fillRect(x, y, 24, 24);
-            ctx.fillStyle = '#d6d3c8'; ctx.fillRect(x, y + 21, 24, 3);
+            const x = c * cell + 8, y = r * cell + 8, w = cell - 16;
+            ctx.fillStyle = '#737067'; ctx.fillRect(x, y, w, w);
+            ctx.fillStyle = '#dedbd0'; ctx.fillRect(x, y + w - 6, w, 6);
             const lit = (r === 1 && c === 2) || (r === 2 && c === 0);
-            ctx.fillStyle = lit ? '#fef08a' : '#0f172a';
-            ctx.fillRect(x + 3, y + 3, 18, 17);
-            ctx.fillStyle = 'rgba(148,163,184,0.35)';
-            ctx.fillRect(x + 11, y + 3, 2, 17);
+            const glassG = ctx.createLinearGradient(x + 6, y + 6, x + w - 6, y + w - 10);
+            if (lit) { glassG.addColorStop(0, '#fef9c3'); glassG.addColorStop(1, '#facc15'); }
+            else { glassG.addColorStop(0, '#1e293b'); glassG.addColorStop(1, '#090d16'); }
+            ctx.fillStyle = glassG; ctx.fillRect(x + 6, y + 6, w - 12, w - 14);
+            ctx.fillStyle = 'rgba(186,208,228,0.24)'; ctx.fillRect(x + w / 2 - 2, y + 6, 4, w - 14);
           }
         }
-        ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 2;
-        for (let i = 0; i <= 128; i += 32) {
+        ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 3;
+        for (let i = 0; i <= s; i += cell) {
           ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(s, i); ctx.stroke();
         }
       });
 
-      tex.xmasFoliage = makeTex(gl, 64, ctx => {
-        ctx.fillStyle = '#14532d'; ctx.fillRect(0, 0, 64, 64);
-        for (let i = 0; i < 90; i++) {
-          ctx.fillStyle = i % 3 === 0 ? '#166534' : (i % 3 === 1 ? '#052e16' : '#22c55e');
-          ctx.fillRect(Math.random() * 60, Math.random() * 60, 4, 3);
+      tex.xmasFoliage = makeTex(gl, 128, (ctx, s) => {
+        const fg = ctx.createLinearGradient(0, 0, 0, s);
+        fg.addColorStop(0, '#166534'); fg.addColorStop(1, '#052e16');
+        ctx.fillStyle = fg; ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 220; i++) {
+          ctx.strokeStyle = i % 3 === 0 ? '#15803d' : (i % 3 === 1 ? '#14532d' : '#22c55e');
+          ctx.lineWidth = 2;
+          const x = Math.random() * s, y = Math.random() * s;
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (Math.random() - 0.5) * 14, y + 10); ctx.stroke();
         }
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(14, 18, 4, 4); ctx.fillRect(46, 42, 4, 4);
-        ctx.fillStyle = '#facc15'; ctx.fillRect(36, 12, 4, 4); ctx.fillRect(18, 48, 4, 4);
-        ctx.fillStyle = '#38bdf8'; ctx.fillRect(28, 32, 4, 4);
-      }, true);
+        [[28, 36, '#ef4444'], [92, 84, '#ef4444'], [72, 24, '#facc15'], [36, 96, '#facc15'], [56, 64, '#38bdf8']].forEach(([bx, by, bc]) => {
+          const bg = ctx.createRadialGradient(bx - 2, by - 2, 1, bx, by, 7);
+          bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.35, bc); bg.addColorStop(1, '#0f172a');
+          ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill();
+        });
+      });
 
-      tex.shipWood = makeTex(gl, 64, ctx => {
-        ctx.fillStyle = '#6b3e1b'; ctx.fillRect(0, 0, 64, 64);
-        for (let y = 0; y < 64; y += 8) {
-          ctx.fillStyle = y % 16 === 0 ? '#522e12' : '#7c4a24';
-          ctx.fillRect(0, y, 64, 7);
+      tex.shipWood = makeTex(gl, 128, (ctx, s) => {
+        const wg = ctx.createLinearGradient(0, 0, s, s);
+        wg.addColorStop(0, '#5a3214'); wg.addColorStop(0.5, '#7c4a24'); wg.addColorStop(1, '#4f2b10');
+        ctx.fillStyle = wg; ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = 'rgba(34, 16, 4, 0.34)'; ctx.lineWidth = 2;
+        for (let y = 6; y < s; y += 10) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(s * 0.35, y + 4, s * 0.7, y - 4, s, y + 2); ctx.stroke();
         }
-        ctx.fillStyle = '#ca8a04';
-        ctx.fillRect(8, 8, 4, 4); ctx.fillRect(52, 52, 4, 4);
-      }, true);
+        [[16, 16], [112, 16], [16, 112], [112, 112]].forEach(([rx, ry]) => {
+          const rg = ctx.createRadialGradient(rx - 1, ry - 1, 1, rx, ry, 5);
+          rg.addColorStop(0, '#fef08a'); rg.addColorStop(0.6, '#ca8a04'); rg.addColorStop(1, '#713f12');
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(rx, ry, 5, 0, Math.PI * 2); ctx.fill();
+        });
+      });
 
       tex.wetCarpet = makeTex(gl, 128, (ctx, s) => {
         ctx.clearRect(0, 0, s, s);
-        ctx.fillStyle = 'rgba(42, 34, 12, 0.92)';
-        ctx.beginPath(); ctx.ellipse(64, 64, 54, 42, 0.18, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(28, 22, 7, 0.95)';
-        ctx.beginPath(); ctx.ellipse(58, 60, 38, 28, -0.22, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(92, 108, 96, 0.55)';
-        ctx.beginPath(); ctx.ellipse(68, 56, 22, 14, 0.1, 0, Math.PI * 2); ctx.fill();
-      }, true);
+        const pg = ctx.createRadialGradient(64, 62, 6, 64, 64, 58);
+        pg.addColorStop(0, 'rgba(24, 19, 6, 0.92)');
+        pg.addColorStop(0.5, 'rgba(42, 34, 12, 0.76)');
+        pg.addColorStop(0.82, 'rgba(65, 56, 22, 0.36)');
+        pg.addColorStop(1, 'rgba(65, 56, 22, 0)');
+        ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(64, 64, 58, 46, 0.14, 0, Math.PI * 2); ctx.fill();
+        const sheen = ctx.createRadialGradient(68, 56, 2, 68, 56, 26);
+        sheen.addColorStop(0, 'rgba(130, 152, 146, 0.42)');
+        sheen.addColorStop(1, 'rgba(130, 152, 146, 0)');
+        ctx.fillStyle = sheen; ctx.beginPath(); ctx.ellipse(68, 56, 26, 16, 0.1, 0, Math.PI * 2); ctx.fill();
+      }, false, true);
 
       // ROEaPaSSQRc 高壓電箱與 A門 / B門 / 樞紐地鐵指標貼圖
       tex.elecPanel = makeTex(gl, 128, (ctx, s) => {
@@ -4317,37 +4577,54 @@
         ctx.fillStyle = 'rgba(20, 26, 32, 0.25)'; ctx.fillRect(0, s * 0.34, s, s * 0.16);
       });
 
-      // 物理木箱 & 危險燃料桶貼圖
-      tex.crate = makeTex(gl, 128, (ctx, s) => {
-        ctx.fillStyle = '#8d6438'; ctx.fillRect(0, 0, s, s);
-        ctx.strokeStyle = '#52381c'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, s - 10, s - 10);
-        ctx.beginPath(); ctx.moveTo(10, 10); ctx.lineTo(s - 10, s - 10);
-        ctx.moveTo(s - 10, 10); ctx.lineTo(10, s - 10); ctx.lineWidth = 7; ctx.stroke();
-        for (let y = 18; y < s - 18; y += 20) {
-          ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(10, y, s - 20, 2);
+      // 物理木箱、鋼鐵燃料桶與瓦楞紙箱寫實貼圖 (256x256 smooth grain)
+      tex.crate = makeTex(gl, 256, (ctx, s) => {
+        const wg = ctx.createLinearGradient(0, 0, s, s);
+        wg.addColorStop(0, '#966b3c'); wg.addColorStop(0.5, '#855d32'); wg.addColorStop(1, '#714e28');
+        ctx.fillStyle = wg; ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = 'rgba(42, 26, 10, 0.28)'; ctx.lineWidth = 2;
+        for (let y = 10; y < s; y += 16) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(s * 0.35, y + 4, s * 0.7, y - 4, s, y + 2); ctx.stroke();
         }
+        ctx.strokeStyle = '#4e351a'; ctx.lineWidth = 18; ctx.strokeRect(9, 9, s - 18, s - 18);
+        ctx.strokeStyle = '#5e4020'; ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.moveTo(16, 16); ctx.lineTo(s - 16, s - 16);
+        ctx.moveTo(s - 16, 16); ctx.lineTo(16, s - 16); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,228,186,0.18)'; ctx.lineWidth = 2; ctx.strokeRect(18, 18, s - 36, s - 36);
       });
 
-      tex.barrel = makeTex(gl, 128, (ctx, s) => {
-        ctx.fillStyle = '#991b1b'; ctx.fillRect(0, 0, s, s);
-        ctx.fillStyle = '#facc15'; ctx.fillRect(0, 48, s, 20);
+      tex.barrel = makeTex(gl, 256, (ctx, s) => {
+        const bg = ctx.createLinearGradient(0, 0, s, 0);
+        bg.addColorStop(0, '#7f1d1d'); bg.addColorStop(0.35, '#b91c1c'); bg.addColorStop(0.65, '#991b1b'); bg.addColorStop(1, '#691414');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, s, s);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(0, 96, s, 40);
         ctx.fillStyle = '#18181b';
-        for (let x = 0; x < s; x += 24) ctx.fillRect(x, 48, 12, 20);
-        ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(0, 0, s, 10); ctx.fillRect(0, s - 10, s, 10);
+        for (let x = 0; x < s; x += 48) {
+          ctx.beginPath(); ctx.moveTo(x, 96); ctx.lineTo(x + 24, 96); ctx.lineTo(x + 12, 136); ctx.lineTo(x - 12, 136); ctx.closePath(); ctx.fill();
+        }
+        // 滾壓圓筒補強鋼箍與金屬光澤
+        [68, 188].forEach(hy => {
+          const hg = ctx.createLinearGradient(0, hy - 6, 0, hy + 6);
+          hg.addColorStop(0, 'rgba(255,255,255,0.34)'); hg.addColorStop(0.5, 'rgba(0,0,0,0.28)'); hg.addColorStop(1, 'rgba(255,255,255,0.16)');
+          ctx.fillStyle = hg; ctx.fillRect(0, hy - 6, s, 12);
+        });
+        ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(0, 0, s, 18); ctx.fillRect(0, s - 18, s, 18);
       });
 
-      tex.cardboard = makeTex(gl, 128, (ctx, s) => {
-        ctx.fillStyle = '#b98b56'; ctx.fillRect(0, 0, s, s);
+      tex.cardboard = makeTex(gl, 256, (ctx, s) => {
+        const cg = ctx.createLinearGradient(0, 0, s, s);
+        cg.addColorStop(0, '#c2945e'); cg.addColorStop(0.5, '#b48650'); cg.addColorStop(1, '#a27644');
+        ctx.fillStyle = cg; ctx.fillRect(0, 0, s, s);
         for (let y = 0; y < s; y += 6) {
-          ctx.fillStyle = y % 12 === 0 ? 'rgba(92,62,30,0.12)' : 'rgba(255,235,205,0.08)';
+          ctx.fillStyle = y % 12 === 0 ? 'rgba(92,62,30,0.08)' : 'rgba(255,235,205,0.06)';
           ctx.fillRect(0, y, s, 2);
         }
-        ctx.strokeStyle = '#785228'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, s - 4, s - 4);
-        // 封箱膠帶與易碎箭頭標誌
-        ctx.fillStyle = '#d6b680'; ctx.fillRect(s / 2 - 12, 0, 24, s);
-        ctx.fillStyle = 'rgba(65,40,18,0.65)';
-        ctx.fillRect(14, 18, 22, 6); ctx.fillRect(14, 28, 16, 4);
-        ctx.fillRect(s - 26, s - 28, 10, 14);
+        ctx.strokeStyle = '#785228'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, s - 6, s - 6);
+        const tape = ctx.createLinearGradient(s / 2 - 22, 0, s / 2 + 22, 0);
+        tape.addColorStop(0, '#c7a46c'); tape.addColorStop(0.45, '#e8cfa0'); tape.addColorStop(1, '#be9b64');
+        ctx.fillStyle = tape; ctx.fillRect(s / 2 - 22, 0, 44, s);
+        ctx.fillStyle = 'rgba(58,34,14,0.68)';
+        ctx.beginPath(); ctx.roundRect(24, 32, 46, 12, 3); ctx.roundRect(24, 52, 34, 8, 2); ctx.fill();
       });
 
       tex.sphereBeach = makeTex(gl, 128, (ctx, s) => {
@@ -4368,42 +4645,53 @@
         ctx.beginPath(); ctx.arc(36, 36, 7, 0, Math.PI * 2); ctx.arc(54, 34, 7, 0, Math.PI * 2); ctx.fill();
       });
 
-      tex.wreckCar = makeTex(gl, 128, (ctx, s) => {
-        ctx.fillStyle = '#52575e'; ctx.fillRect(0, 0, s, s);
-        for (let i = 0; i < 420; i++) {
-          ctx.fillStyle = Math.random() > 0.45 ? 'rgba(138,65,24,0.34)' : 'rgba(20,22,26,0.28)';
-          ctx.fillRect(Math.random() * s, Math.random() * s, 4 + Math.random() * 10, 2 + Math.random() * 6);
+      tex.wreckCar = makeTex(gl, 256, (ctx, s) => {
+        const mg = ctx.createLinearGradient(0, 0, s, s);
+        mg.addColorStop(0, '#5a6068'); mg.addColorStop(0.4, '#4c5259'); mg.addColorStop(1, '#3b4046');
+        ctx.fillStyle = mg; ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 45; i++) {
+          const rx = Math.random() * s, ry = Math.random() * s, rr = 8 + Math.random() * 24;
+          const rg = ctx.createRadialGradient(rx, ry, 2, rx, ry, rr);
+          rg.addColorStop(0, 'rgba(138, 65, 24, 0.36)');
+          rg.addColorStop(1, 'rgba(138, 65, 24, 0)');
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.ellipse(rx, ry, rr, rr * 0.6, Math.random() * 3, 0, Math.PI * 2); ctx.fill();
         }
-        ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(0, 44, s, 8);
-        ctx.strokeStyle = '#18181b'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(14, 18); ctx.lineTo(54, 46); ctx.moveTo(80, 12); ctx.lineTo(116, 62); ctx.stroke();
+        const streak = ctx.createLinearGradient(0, 80, 0, 108);
+        streak.addColorStop(0, 'rgba(255,255,255,0)'); streak.addColorStop(0.5, 'rgba(255,255,255,0.18)'); streak.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = streak; ctx.fillRect(0, 80, s, 28);
+        ctx.strokeStyle = 'rgba(24, 24, 27, 0.55)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(28, 36); ctx.quadraticCurveTo(72, 66, 108, 92); ctx.moveTo(160, 24); ctx.quadraticCurveTo(192, 80, 232, 124); ctx.stroke();
       });
 
-      tex.fabric = makeTex(gl, 128, (ctx, s) => {
-        ctx.fillStyle = '#8b8372'; ctx.fillRect(0, 0, s, s);
-        for (let y = 0; y < s; y += 8) {
-          ctx.fillStyle = y % 16 === 0 ? 'rgba(65,58,46,0.22)' : 'rgba(215,205,185,0.12)';
+      tex.fabric = makeTex(gl, 256, (ctx, s) => {
+        const fg = ctx.createLinearGradient(0, 0, 0, s);
+        fg.addColorStop(0, '#968d7b'); fg.addColorStop(0.5, '#8a8170'); fg.addColorStop(1, '#7a7262');
+        ctx.fillStyle = fg; ctx.fillRect(0, 0, s, s);
+        for (let y = 0; y < s; y += 6) {
+          ctx.fillStyle = y % 12 === 0 ? 'rgba(65,58,46,0.10)' : 'rgba(225,215,195,0.08)';
           ctx.fillRect(0, y, s, 2);
         }
-        for (let x = 0; x < s; x += 16) {
-          ctx.fillStyle = 'rgba(55,48,38,0.16)'; ctx.fillRect(x, 0, 2, s);
+        for (let x = 0; x < s; x += 12) {
+          ctx.fillStyle = 'rgba(55,48,38,0.08)'; ctx.fillRect(x, 0, 2, s);
         }
-        // 發霉污漬與撕裂破口
-        ctx.fillStyle = 'rgba(42,36,24,0.45)';
-        ctx.beginPath(); ctx.arc(38, 48, 16, 0, Math.PI * 2); ctx.arc(92, 82, 20, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#292218';
-        ctx.fillRect(28, 72, 24, 5); ctx.fillRect(72, 28, 28, 4);
+        [[76, 96, 34], [184, 164, 42]].forEach(([sx, sy, sr]) => {
+          const mg = ctx.createRadialGradient(sx, sy, 2, sx, sy, sr);
+          mg.addColorStop(0, 'rgba(38,32,22,0.45)'); mg.addColorStop(1, 'rgba(38,32,22,0)');
+          ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+        });
       });
 
-      tex.brokenWood = makeTex(gl, 128, (ctx, s) => {
-        ctx.fillStyle = '#5c3c22'; ctx.fillRect(0, 0, s, s);
-        for (let y = 0; y < s; y += 16) {
-          ctx.fillStyle = 'rgba(30,18,8,0.42)'; ctx.fillRect(0, y, s, 2);
-          ctx.fillStyle = 'rgba(130,90,52,0.18)'; ctx.fillRect(0, y + 3, s, 4);
+      tex.brokenWood = makeTex(gl, 256, (ctx, s) => {
+        const wg = ctx.createLinearGradient(0, 0, s, 0);
+        wg.addColorStop(0, '#5a3a20'); wg.addColorStop(0.5, '#694527'); wg.addColorStop(1, '#4c301a');
+        ctx.fillStyle = wg; ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = 'rgba(28, 16, 6, 0.30)'; ctx.lineWidth = 2;
+        for (let y = 8; y < s; y += 14) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(s * 0.3, y + 6, s * 0.7, y - 6, s, y + 2); ctx.stroke();
         }
-        ctx.strokeStyle = '#1c1006'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(22, 6); ctx.lineTo(44, 54); ctx.lineTo(36, 98); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(92, 18); ctx.lineTo(74, 88); ctx.stroke();
+        ctx.strokeStyle = '#1c1006'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(44, 12); ctx.lineTo(88, 108); ctx.lineTo(72, 196); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(184, 36); ctx.lineTo(148, 176); ctx.stroke();
       });
 
       tex.tvStatic = makeTex(gl, 64, (ctx, s) => {
@@ -4432,34 +4720,33 @@
         }
       };
 
-      // 蜘蛛網像素貼圖 (透明去背 Alpha Cutout)
-      tex.cobweb = makeTex(gl, 64, ctx => {
-        ctx.clearRect(0, 0, 64, 64);
-        const w1 = 'rgba(226, 232, 240, 0.90)', w2 = 'rgba(148, 163, 184, 0.78)';
-        // 主輻射絲線（自左上角與右上角交織）
-        pxLine32(ctx, 0, 0, 31, 3, w1);
-        pxLine32(ctx, 0, 0, 30, 12, w1);
-        pxLine32(ctx, 0, 0, 26, 24, w1);
-        pxLine32(ctx, 0, 0, 14, 30, w1);
-        pxLine32(ctx, 0, 0, 3, 31, w1);
-        pxLine32(ctx, 31, 0, 16, 15, w2);
-        // 螺旋垂掛環狀蛛絲
-        const rings = [7, 14, 21, 28];
-        rings.forEach((r, ri) => {
-          const col = ri % 2 === 0 ? w1 : w2;
-          for (let a = 0; a < 14; a++) {
-            const t1 = (a / 14) * (Math.PI * 0.48), t2 = ((a + 1) / 14) * (Math.PI * 0.48);
-            const sag = (a % 3 === 1 ? 1.5 : 0);
-            pxLine32(ctx, Math.round(Math.cos(t1) * r), Math.round(Math.sin(t1) * r + sag),
-                          Math.round(Math.cos(t2) * r), Math.round(Math.sin(t2) * r), col);
+      // 蜘蛛網滑順絲絨貼圖 (透明去背 Alpha Cutout, smooth strands)
+      tex.cobweb = makeTex(gl, 128, (ctx, s) => {
+        ctx.clearRect(0, 0, s, s);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.85)'; ctx.lineWidth = 1.6;
+        [[s - 2, 12], [s - 4, 48], [s - 20, s - 22], [54, s - 6], [12, s - 2]].forEach(([ex, ey]) => {
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(ex, ey); ctx.stroke();
+        });
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)'; ctx.lineWidth = 1.4;
+        [24, 48, 74, 102].forEach(r => {
+          for (let a = 0; a < 5; a++) {
+            const t1 = (a / 5) * (Math.PI * 0.46), t2 = ((a + 1) / 5) * (Math.PI * 0.46);
+            const x1 = Math.cos(t1) * r, y1 = Math.sin(t1) * r;
+            const x2 = Math.cos(t2) * r, y2 = Math.sin(t2) * r;
+            const mx = (x1 + x2) * 0.46, my = (y1 + y2) * 0.46 + 4;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
           }
         });
-        // 垂絲 + 小像素黑蜘蛛
-        pxLine32(ctx, 22, 6, 22, 18, w2);
-        p32(ctx, 21, 18, 3, 3, '#09090b');
-        p32(ctx, 20, 17, 1, 1, '#09090b'); p32(ctx, 24, 17, 1, 1, '#09090b');
-        p32(ctx, 20, 20, 1, 1, '#09090b'); p32(ctx, 24, 20, 1, 1, '#09090b');
-      }, true);
+        ctx.beginPath(); ctx.moveTo(88, 22); ctx.lineTo(88, 72); ctx.stroke();
+        ctx.fillStyle = '#09090b';
+        ctx.beginPath(); ctx.ellipse(88, 76, 5, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(88, 69, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#09090b'; ctx.lineWidth = 1.5;
+        [-1, 1].forEach(sd => [-6, -2, 3, 8].forEach(dy => {
+          ctx.beginPath(); ctx.moveTo(88 + sd * 3, 75); ctx.quadraticCurveTo(88 + sd * 10, 72 + dy, 88 + sd * 12, 78 + dy); ctx.stroke();
+        }));
+      }, false, true);
 
       // 小小像素血跡貼圖 (牆壁與地面通用)
       tex.pixelBlood = makeTex(gl, 64, ctx => {
@@ -4554,15 +4841,23 @@
         ctx.fillText('DO NOT', 32, 34); ctx.fillText('PRESS!', 32, 47);
       });
 
-      // 金屬神秘公事包 (Briefcase - ReturnToRender 經典開局橋段)
-      tex.briefcaseTex = makeTex(gl, 64, ctx => {
-        ctx.fillStyle = '#1f2937'; ctx.fillRect(0, 0, 64, 64);
-        p32(ctx, 1, 1, 30, 30, '#334155');
-        p32(ctx, 2, 2, 28, 28, '#1e293b');
-        p32(ctx, 0, 14, 32, 3, '#0f172a');
-        p32(ctx, 7, 13, 4, 5, '#eab308'); p32(ctx, 21, 13, 4, 5, '#eab308'); // 黃銅扣鎖
-        p32(ctx, 12, 3, 8, 3, '#64748b'); // 提把
-      }, true);
+      // 金屬神秘公事包 (Briefcase - smooth brushed aluminum & brass clasps)
+      tex.briefcaseTex = makeTex(gl, 128, (ctx, s) => {
+        const bg = ctx.createLinearGradient(0, 0, s, s);
+        bg.addColorStop(0, '#475569'); bg.addColorStop(0.5, '#334155'); bg.addColorStop(1, '#1e293b');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 5; ctx.strokeRect(4, 4, s - 8, s - 8);
+        for (let y = 18; y < s - 18; y += 16) {
+          ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(10, y, s - 20, 2);
+          ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(10, y + 2, s - 20, 3);
+        }
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, s * 0.45, s, s * 0.08);
+        [s * 0.24, s * 0.70].forEach(lx => {
+          const lg = ctx.createLinearGradient(lx, 0, lx + 12, 0);
+          lg.addColorStop(0, '#ca8a04'); lg.addColorStop(0.5, '#fde047'); lg.addColorStop(1, '#a16207');
+          ctx.fillStyle = lg; ctx.beginPath(); ctx.roundRect(lx, s * 0.42, 14, 18, 3); ctx.fill();
+        });
+      });
 
       // 破損電梯鋼門與危險黃黑條紋
       tex.elevatorDoor = makeTex(gl, 64, ctx => {
@@ -4800,7 +5095,7 @@
 
     const player = {
       pos: new Vec3(0, 0, 2), vel: new Vec3(),
-      yaw: 0, pitch: 0, roll: 0, hp: 100, armor: 50, maxArmor: 100,
+      yaw: 0, pitch: 0, roll: 0, hp: 500, maxHp: 500, armor: 60, maxArmor: 100,
       alive: true, onGround: true, eyeHeight: 1.66, inPool: false, wasInPool: false,
       landDip: 0, landVel: 0, noclipTimer: 0,
       focus: 100, slowMo: false, flashlight: true,
@@ -4844,6 +5139,17 @@
         pushBoxWorldUV(batches[matKey], x0, y0, z0, x1, y1, z1, tile);
         if (isSolid) colliders.push({ minX: x0, maxX: x1, minY: y0, maxY: y1, minZ: z0, maxZ: z1, active: true, radarColor });
       };
+      const addRoundCol = (matKey, x, y, z, r, h, isSolid = true, radarColor = '#ca8a04', tile = 2.0, segs = 20, ringCol = 'pipe') => {
+        pushCylBatch(batches[matKey], x, y, z, r, r * 0.96, h, segs, tile);
+        pushCylBatch(batches[ringCol], x, y, z, r * 1.16, r * 1.06, Math.min(0.24, h * 0.12), segs, 1.4);
+        pushCylBatch(batches[ringCol], x, y + h - 0.22, z, r * 1.04, r * 1.18, 0.22, segs, 1.4);
+        if (isSolid) {
+          colliders.push({ minX: x - r * 0.95, maxX: x + r * 0.95, minY: y, maxY: y + h, minZ: z - r * 0.95, maxZ: z + r * 0.95, active: true, radarColor });
+        }
+      };
+      const addWallBullnose = (matKey, x, y, z, r, h, tile = 2.4) => {
+        pushCylBatch(batches[matKey], x, y, z, r, r, h, 14, tile);
+      };
 
       const addFluo = (x, y, z, w, d, col, flicker = 0) => {
         lights.push({ x, y: y - 0.3, z, tubeY: y, tubeW: w, tubeD: d, r: col[0], g: col[1], b: col[2], flicker });
@@ -4862,11 +5168,14 @@
       };
 
       const H = 4.2;
-      // 外牆 (72m x 72m)
+      // 外牆 (72m x 72m) + 圓潤走廊轉角柱
       addStatic('yellowWall', 0, 0, -36, 72, H, 1, true, '#a16207');
       addStatic('yellowWall', 0, 0,  36, 72, H, 1, true, '#a16207');
       addStatic('tunnel',    -36, 0, 0, 1, H, 72, true, '#334155');
       addStatic('poolTile',   36, 0, 0, 1, H, 72, true, '#38bdf8');
+      [[-35.4, -35.4, 'tunnel'], [-35.4, 35.4, 'tunnel'], [35.4, -35.4, 'poolTile'], [35.4, 35.4, 'poolTile']].forEach(([cx, cz, mat]) => {
+        pushCylBatch(batches[mat], cx, 0, cz, 0.75, 0.75, H, 16, 2.0);
+      });
 
       // 地板分區：西側/中/北/南為發霉米黃地毯；東側 (X: 14..36) 為 Level 37 泳池房！
       pushBoxWorldUV(batches.carpet, -36, -0.5, -36, 14, 0, 36, 2.2);
@@ -4877,13 +5186,14 @@
       pushBoxWorldUV(batches.poolTile, 18, -0.5, -6,  32, 0, 6, 1.6);
       pushBoxWorldUV(batches.poolTile, 18, -0.5, 24,  32, 0, 36, 1.6);
 
-      // 兩座下沉水池池底 (y = -0.55) 與高密度 3D 波浪水面網格 (y = -0.08)
+      // 兩座下沉水池池底 (y = -0.55) 與高密度 3D 波浪水面網格 (y = -0.08) + 半圓形池畔下水弧形階梯
       [[-24, -6], [6, 24]].forEach(([pz0, pz1]) => {
+        const pzm = (pz0 + pz1) / 2;
         pushBoxWorldUV(batches.poolTile, 18, -0.75, pz0, 32, -0.45, pz1, 1.4);
         pushWaterGrid(waterVerts, 18, pz0, 32, pz1, 24, 30, -0.08, 3.0);
         pools.push({ minX: 18, maxX: 32, minZ: pz0, maxZ: pz1 });
-        // 池畔階梯方塊
-        addStatic('poolTile', 18.6, -0.45, (pz0 + pz1) / 2, 1.2, 0.35, 3.0, false);
+        pushCylBatch(batches.poolTile, 18.05, -0.45, pzm, 1.65, 1.62, 0.20, 20, 1.4);
+        pushCylBatch(batches.poolTile, 18.05, -0.25, pzm, 1.05, 1.02, 0.22, 20, 1.4);
       });
 
       // 天花板 (Level 0 吸音板 + 東側泳池周邊天花 + 中央 Level 188 天井開口 + 西側管道暗道低頂)
@@ -4892,68 +5202,114 @@
       pushBoxWorldUV(batches.poolTile, 32, H, -36, 36, H + 0.4, 36, 2.0);
       pushBoxWorldUV(batches.poolTile, 18, H, -36, 32, H + 0.4, -12, 2.0);
       pushBoxWorldUV(batches.poolTile, 18, H,  12, 32, H + 0.4,  36, 2.0);
-      // Level 188 中庭天井高聳外牆窗格 (y = 4.2..13.8, x: 18..32, z: -12..12) + 高空天井蓋頂
+      // Level 188 中庭天井高聳外牆窗格 (y = 4.2..13.8, x: 18..32, z: -12..12) + 4角建築圓柱
       pushBoxWorldUV(batches.level188Grid, 17.6, H, -12.4, 18.0, 14.0, 12.4, 4.0);
       pushBoxWorldUV(batches.level188Grid, 32.0, H, -12.4, 32.4, 14.0, 12.4, 4.0);
       pushBoxWorldUV(batches.level188Grid, 18.0, H, -12.4, 32.0, 14.0, -12.0, 4.0);
       pushBoxWorldUV(batches.level188Grid, 18.0, H,  12.0, 32.0, 14.0,  12.4, 4.0);
+      [[18, -12], [32, -12], [18, 12], [32, 12]].forEach(([cx, cz]) => {
+        pushCylBatch(batches.level188Grid, cx, H, cz, 0.72, 0.72, 9.8, 16, 3.0);
+      });
       pushBoxWorldUV(batches.tunnel, -36, 3.3, -36, -14, 3.8, 36, 2.0);
 
       // --- 區域 1：中央 Level 0 黃色大廳 (X: -14..14, Z: -12..12) ---
+      // 雙側弧端圓頭矮護牆 + 建築級雙圓柱拱廊 (完全取代舊方形柱塊)
       addStatic('yellowWall', -6, 0, -4.5, 3.5, 1.35, 1.0, true, '#ca8a04');
       addStatic('yellowWall',  6, 0, -4.5, 3.5, 1.35, 1.0, true, '#ca8a04');
-      addStatic('yellowWall', -4.5, 0, 5.5, 1.1, H, 1.1, true, '#ca8a04');
-      addStatic('yellowWall',  4.5, 0, 5.5, 1.1, H, 1.1, true, '#ca8a04');
+      [-7.75, -4.25, 4.25, 7.75].forEach(bx => addWallBullnose('yellowWall', bx, 0, -4.5, 0.50, 1.35, 2.4));
+      addRoundCol('yellowWall', -4.5, 0, 5.5, 0.58, H, true, '#ca8a04', 2.4, 22);
+      addRoundCol('yellowWall',  4.5, 0, 5.5, 0.58, H, true, '#ca8a04', 2.4, 22);
+      pushArchBatch(batches.yellowWall, 0, 5.5, 0, 3.92, 1.65, H, 0.90, 18, 2.4);
 
-      // 北區破門牆
+      // 北區破門牆 + 圓柱門框與弧形羅馬拱門門楣
       addStatic('yellowWall', -7.8, 0, -12, 12.4, H, 0.8, true, '#ca8a04');
       addStatic('yellowWall',  7.8, 0, -12, 12.4, H, 0.8, true, '#ca8a04');
+      addWallBullnose('yellowWall', -1.6, 0, -12, 0.42, H);
+      addWallBullnose('yellowWall',  1.6, 0, -12, 0.42, H);
+      pushArchBatch(batches.yellowWall, 0, -12, 0, 1.50, 2.75, H, 0.82, 16, 2.4);
       addDoor(0, -12, 0, 'Level 0 北區暗房');
 
-      // 西側維修隧道門
+      // 西側維修隧道門 + 弧形混凝土拱門楣
       addStatic('yellowWall', -14, 0, -7, 0.8, H, 10, true, '#ca8a04');
       addStatic('yellowWall', -14, 0,  7, 0.8, H, 10, true, '#ca8a04');
+      addWallBullnose('yellowWall', -14, 0, -2.0, 0.42, H);
+      addWallBullnose('yellowWall', -14, 0,  2.0, 0.42, H);
+      pushArchBatch(batches.tunnel, -14, 0, Math.PI / 2, 1.52, 2.72, H, 0.84, 16, 2.0);
       addDoor(-14, 0, Math.PI / 2, 'Level 2 維修管道暗道');
 
-      // 東側泳池房入口門
+      // 東側泳池房入口門 + 瓷磚圓弧拱門楣
       addStatic('poolTile', 14, 0, -7, 0.8, H, 10, true, '#0891b2');
       addStatic('poolTile', 14, 0,  7, 0.8, H, 10, true, '#0891b2');
+      addWallBullnose('poolTile', 14, 0, -2.0, 0.42, H, 1.6);
+      addWallBullnose('poolTile', 14, 0,  2.0, 0.42, H, 1.6);
+      pushArchBatch(batches.poolTile, 14, 0, Math.PI / 2, 1.52, 2.72, H, 0.84, 16, 1.6);
       addDoor(14, 0, Math.PI / 2, 'Level 37 泳池房');
 
-      // --- 區域 2：北區 Level 0 檔案迷宮 (X: -14..14, Z: -12..-35) ---
+      // --- 區域 2：北區 Level 0 檔案迷宮 (X: -14..14, Z: -12..-35) + 牆端圓柱收口 ---
       addStatic('yellowWall', -14, 0, -24, 0.8, H, 24, true, '#ca8a04');
       addStatic('yellowWall',  14, 0, -24, 0.8, H, 24, true, '#ca8a04');
       addStatic('yellowWall', -5, 0, -19, 6, H, 0.8, true, '#ca8a04');
+      addWallBullnose('yellowWall', -8.0, 0, -19, 0.40, H);
+      addWallBullnose('yellowWall', -2.0, 0, -19, 0.40, H);
       addStatic('yellowWall',  5, 0, -24, 0.8, H, 7, true, '#ca8a04');
+      addWallBullnose('yellowWall',  5, 0, -27.5, 0.40, H);
+      addWallBullnose('yellowWall',  5, 0, -20.5, 0.40, H);
       addStatic('yellowWall', -6, 0, -28, 5.5, H, 0.8, true, '#ca8a04');
+      addWallBullnose('yellowWall', -8.75, 0, -28, 0.40, H);
+      addWallBullnose('yellowWall', -3.25, 0, -28, 0.40, H);
       addStatic('yellowWall',  2, 0, -30, 4.0, 1.3, 1.4, true, '#a16207');
+      addWallBullnose('yellowWall',  0.0, 0, -30, 0.70, 1.3);
+      addWallBullnose('yellowWall',  4.0, 0, -30, 0.70, 1.3);
 
-      // --- 區域 3：東側 Level 37 Poolrooms 泳池瓷磚柱與暗角 (X: 14..35) ---
+      // --- 區域 3：東側 Level 37 Poolrooms 圓柱瓷磚柱列與雙連拱廊 (X: 14..35) ---
       [[-24, 17], [-24, 32], [-12, 21], [-12, 29], [0, 22], [0, 29], [12, 21], [12, 29], [24, 17], [24, 32]].forEach(([pz, px]) => {
-        addStatic('poolTile', px, -0.45, pz, 1.6, H + 0.45, 1.6, true, '#0ea5e9', 1.6);
+        addRoundCol('poolTile', px, -0.45, pz, 0.82, H + 0.45, true, '#0ea5e9', 1.6, 22, 'poolTile');
       });
-      addStatic('poolTile', 25, 0, 0, 5.5, 2.8, 1.4, true, '#0284c7', 1.6);
+      // 中央大跨度 Poolrooms 圓拱通道與兩側瓷磚圓柱（可從拱門下穿行）
+      addRoundCol('poolTile', 22.8, 0, 0, 0.68, H, true, '#0284c7', 1.6, 20, 'poolTile');
+      addRoundCol('poolTile', 27.2, 0, 0, 0.68, H, true, '#0284c7', 1.6, 20, 'poolTile');
+      pushArchBatch(batches.poolTile, 25.0,   0, 0, 1.75, 2.30, H, 1.25, 18, 1.6);
+      pushArchBatch(batches.poolTile, 25.0, -12, 0, 3.20, 2.15, H, 1.20, 18, 1.6);
+      pushArchBatch(batches.poolTile, 25.0,  12, 0, 3.20, 2.15, H, 1.20, 18, 1.6);
+
       // 神秘按鈕基座、三色滑梯發射塔柱、派對長桌碰撞體
       colliders.push({ minX: -3.65, maxX: -2.75, minY: 0, maxY: 1.3, minZ: -2.65, maxZ: -1.75, active: true, radarColor: '#ef4444' });
       colliders.push({ minX: 18.2, maxX: 21.2, minY: 0, maxY: 2.2, minZ: -2.4, maxZ: 2.4, active: true, radarColor: '#06b6d4' });
       colliders.push({ minX: -7.75, maxX: -5.85, minY: 0, maxY: 0.9, minZ: 14.35, maxZ: 15.65, active: true, radarColor: '#ec4899' });
 
-      // --- 區域 4：西側 Level 2 管道暗道 (X: -35..-14) ---
+      // --- 區域 4：西側 Level 2 工業圓柱柱列與半圓拱頂管道廊 (X: -35..-14) ---
       for (let tz = -26; tz <= 26; tz += 13) {
-        addStatic('tunnel', -28, 0, tz, 1.4, 3.3, 1.4, true, '#475569');
-        addStatic('tunnel', -20, 0, tz, 1.4, 3.3, 1.4, true, '#475569');
+        addRoundCol('tunnel', -28, 0, tz, 0.68, 3.3, true, '#475569', 2.0, 18);
+        addRoundCol('tunnel', -20, 0, tz, 0.68, 3.3, true, '#475569', 2.0, 18);
+        pushArchBatch(batches.tunnel, -24, tz, 0, 3.32, 0.95, 3.35, 0.78, 16, 2.0);
       }
 
-      // --- 區域 5：南區 Level 0/1 暗黑隔間迷宮 (Z: 12..35) ---
+      // --- 區域 5：南區 Level 0/1 迷宮（附圓柱收口牆角） (Z: 12..35) ---
       addStatic('yellowWall', -9, 0, 12, 9.5, H, 0.8, true, '#ca8a04');
+      addWallBullnose('yellowWall', -4.25, 0, 12, 0.40, H);
       addStatic('yellowWall',  9, 0, 12, 9.5, H, 0.8, true, '#ca8a04');
+      addWallBullnose('yellowWall',  4.25, 0, 12, 0.40, H);
       addStatic('yellowWall', 0, 0, 18, 12, H, 0.8, true, '#ca8a04');
+      addWallBullnose('yellowWall', -6.0, 0, 18, 0.40, H);
+      addWallBullnose('yellowWall',  6.0, 0, 18, 0.40, H);
       addStatic('yellowWall', -10, 0, 23, 0.8, H, 10, true, '#ca8a04');
+      addWallBullnose('yellowWall', -10, 0, 18.0, 0.40, H);
+      addWallBullnose('yellowWall', -10, 0, 28.0, 0.40, H);
       addStatic('yellowWall',  10, 0, 23, 0.8, H, 10, true, '#ca8a04');
+      addWallBullnose('yellowWall',  10, 0, 18.0, 0.40, H);
+      addWallBullnose('yellowWall',  10, 0, 28.0, 0.40, H);
       addStatic('yellowWall', -4, 0, 26, 8, H, 0.8, true, '#ca8a04');
+      addWallBullnose('yellowWall', -8.0, 0, 26, 0.40, H);
+      addWallBullnose('yellowWall',  0.0, 0, 26, 0.40, H);
       addStatic('yellowWall',  5, 0, 29, 9, H, 0.8, true, '#ca8a04');
+      addWallBullnose('yellowWall',  0.5, 0, 29, 0.40, H);
+      addWallBullnose('yellowWall',  9.5, 0, 29, 0.40, H);
       addStatic('yellowWall', -18, 0, 26, 9, H, 0.8, true, '#475569');
+      addWallBullnose('yellowWall', -22.5, 0, 26, 0.40, H);
+      addWallBullnose('yellowWall', -13.5, 0, 26, 0.40, H);
       addStatic('yellowWall', -18, 0, -24, 9, H, 0.8, true, '#475569');
+      addWallBullnose('yellowWall', -22.5, 0, -24, 0.40, H);
+      addWallBullnose('yellowWall', -13.5, 0, -24, 0.40, H);
 
       // --- 懸疑重複貼圖牆面（成排複製假門廊道＋重複泳池／管道警示圖騰） ---
       addStatic('fakeDoorRepeat',  0,    0, -35.46, 24.0, 2.75, 0.06, false, '#ca8a04', 2.4);
@@ -4967,11 +5323,16 @@
       addStatic('liminalMotif',   14.44, 0.6,  18.0, 0.06, 2.2, 20.0, false, '#0891b2', 2.5);
       addStatic('liminalMotif',  -35.46, 0.5, 0,    0.06, 2.4, 52.0, false, '#475569', 2.8);
 
-      // --- A24 × Level 188 × Oshkosh：False Wall 隱藏夾縫暗室 + Level 188 內凹窗格牆 ---
+      // --- A24 × Level 188 × Oshkosh：False Wall 隱藏夾縫拱門暗室 + Level 188 內凹窗格牆 ---
       addStatic('yellowWall', -10.8, 0, -16.1, 0.45, H, 2.0, true, '#ca8a04');
       addStatic('yellowWall', -10.8, 0, -12.9, 0.45, H, 1.2, true, '#ca8a04');
-      addStatic('yellowWall', -10.8, 2.05, -14.3, 0.45, H - 2.05, 1.6, false, '#ca8a04');
+      addWallBullnose('yellowWall', -10.8, 0, -12.3, 0.225, H);
+      addWallBullnose('yellowWall', -10.8, 0, -15.1, 0.225, H);
+      addWallBullnose('yellowWall', -10.8, 0, -13.5, 0.225, H);
+      pushArchBatch(batches.yellowWall, -10.8, -14.3, Math.PI / 2, 0.80, 1.95, H, 0.46, 12, 2.4);
       addStatic('yellowWall', -12.2, 0, -16.9, 2.6, H, 0.45, true, '#ca8a04');
+      addWallBullnose('yellowWall', -10.8, 0, -16.9, 0.225, H);
+      addWallBullnose('yellowWall', -13.5, 0, -16.9, 0.225, H);
       addStatic('level188Grid', 13.55, 0.05, -26.5, 0.08, 4.1, 10.0, false, '#94a3b8', 3.4);
       addStatic('level188Grid', 35.42, 0.15,   0.0, 0.08, 4.0, 22.0, false, '#94a3b8', 3.8);
       pushBoxWorldUV(batches.ceiling, 17.6, 14.0, -12.4, 32.4, 14.4, 12.4, 3.0);
@@ -5087,6 +5448,9 @@
         const [wx, wz] = rotLocal(cx, cz, yaw, lx, lz);
         staticWrecks.push({ texKey, x: wx, y: ly, z: wz, rx, ry: yaw + lry, rz, sx, sy, sz, tint, em, isSphere, flash, shape: isSphere ? 'sphere' : shape });
       };
+      const pushWreckRound = (texKey, cx, cz, yaw, lx, ly, lz, rx, lry, rz, sx, sy, sz, tint = [1, 1, 1], em = 0, flash = false) => {
+        pushWreckBox(texKey, cx, cz, yaw, lx, ly, lz, rx, lry, rz, sx, sy, sz, tint, em, false, flash, 'round');
+      };
       const pushWreckCyl = (texKey, cx, cz, yaw, lx, ly, lz, rx, lry, rz, sx, sy, sz, tint = [1, 1, 1], em = 0, flash = false) => {
         pushWreckBox(texKey, cx, cz, yaw, lx, ly, lz, rx, lry, rz, sx, sy, sz, tint, em, false, flash, 'cyl');
       };
@@ -5100,21 +5464,21 @@
       };
 
       const addWreckCar = (cx, cz, yaw, bodyTint, tiltZ = 0.09, missingFL = true, siren = false) => {
-        // 下層破損車體 + 生鏽引擎室
-        pushWreckBox('wreckCar', cx, cz, yaw, 0, 0.56, 0, 0, 0, tiltZ, 1.86, 0.58, 4.05, bodyTint);
-        pushWreckBox('wreckCar', cx, cz, yaw, 0, 0.54, -1.42, 0, 0, tiltZ, 1.12, 0.42, 0.92, [0.24, 0.22, 0.20]);
-        // 翹起變形嘅引擎蓋 + 弧形車頂棚與破裂前後檔風玻璃枠
-        pushWreckBox('wreckCar', cx, cz, yaw, 0, 0.96, -1.44, -0.44, 0, tiltZ * 1.3, 1.72, 0.09, 1.18, bodyTint);
-        pushWreckBox('wreckCar', cx, cz, yaw, 0, 1.14, 0.16, 0.04, 0, tiltZ * 1.1, 1.66, 0.58, 1.78, bodyTint);
-        pushWreckBox('white', cx, cz, yaw, 0, 1.12, -0.74, -0.45, 0, tiltZ, 1.50, 0.48, 0.06, [0.10, 0.13, 0.16], 0.02);
-        // 歪斜鬆脫前保險桿 + 真圓頭燈 + 圓筒排氣尾管 + 故障閃爍紅色尾燈
-        pushWreckBox('white', cx, cz, yaw, 0, 0.28, -2.06, 0.08, 0.06, tiltZ + 0.14, 1.88, 0.18, 0.18, [0.20, 0.20, 0.22]);
+        // 下層流線圓角車體 + 生鏽引擎室
+        pushWreckRound('wreckCar', cx, cz, yaw, 0, 0.56, 0, 0, 0, tiltZ, 1.88, 0.60, 4.08, bodyTint);
+        pushWreckRound('wreckCar', cx, cz, yaw, 0, 0.54, -1.42, 0, 0, tiltZ, 1.12, 0.42, 0.92, [0.24, 0.22, 0.20]);
+        // 翹起變形弧面引擎蓋 + 流線斜頂車廂與破裂前檔玻璃
+        pushWreckRound('wreckCar', cx, cz, yaw, 0, 0.96, -1.44, -0.44, 0, tiltZ * 1.3, 1.72, 0.12, 1.18, bodyTint);
+        pushWreckRound('wreckCar', cx, cz, yaw, 0, 1.14, 0.16, 0.04, 0, tiltZ * 1.1, 1.64, 0.60, 1.80, bodyTint);
+        pushWreckRound('white', cx, cz, yaw, 0, 1.12, -0.74, -0.45, 0, tiltZ, 1.48, 0.48, 0.08, [0.10, 0.13, 0.16], 0.02);
+        // 歪斜鬆脫圓角前保險桿 + 真圓頭燈 + 圓筒排氣尾管 + 圓角故障閃爍紅色尾燈
+        pushWreckCyl('white', cx, cz, yaw, 0, 0.28, -2.06, 0.08, Math.PI / 2 + 0.06, tiltZ + 0.14, 0.20, 0.20, 1.88, [0.20, 0.20, 0.22]);
         pushWreckCyl('white', cx, cz, yaw,  0.68, 0.56, -2.04, 0, 0, tiltZ, 0.24, 0.24, 0.09, [0.96, 0.86, 0.52], 0.60, true);
         pushWreckCyl('white', cx, cz, yaw, -0.68, 0.54, -2.03, 0.12, 0, tiltZ, 0.22, 0.22, 0.08, [0.24, 0.26, 0.30]);
         pushWreckCyl('gunMetal', cx, cz, yaw, 0.54, 0.24, 2.08, 0.08, 0.1, tiltZ, 0.11, 0.11, 0.32, [0.55, 0.58, 0.62]);
-        pushWreckBox('white', cx, cz, yaw, -0.66, 0.62, 2.04, 0, 0, tiltZ, 0.32, 0.16, 0.08, [0.95, 0.14, 0.10], 0.65, false, true);
-        // 被撞開彈飛嘅左側車門
-        pushWreckBox('wreckCar', cx, cz, yaw, -1.24, 0.58, -0.18, 0.05, 0.72, 0.14, 0.10, 0.66, 1.16, bodyTint);
+        pushWreckRound('white', cx, cz, yaw, -0.66, 0.62, 2.04, 0, 0, tiltZ, 0.32, 0.16, 0.09, [0.95, 0.14, 0.10], 0.65, true);
+        // 被撞開彈飛嘅圓角左側車門
+        pushWreckRound('wreckCar', cx, cz, yaw, -1.24, 0.58, -0.18, 0.05, 0.72, 0.14, 0.12, 0.66, 1.16, bodyTint);
         // 四輪（真實扁圓柱橡膠車胎 ＋ 銀色輪圈）
         const wheels = [[-0.94, -1.26, missingFL], [0.94, -1.26, false], [-0.94, 1.24, false], [0.94, 1.24, !missingFL]];
         wheels.forEach(([wx, wz, fallen]) => {
@@ -5134,42 +5498,43 @@
       };
 
       const addBrokenBed = (cx, cz, yaw) => {
-        // 斷裂傾斜木床架 + 圓柱脫落床腳 + 弧形膨脹床墊與枕頭
-        pushWreckBox('brokenWood', cx, cz, yaw, 0, 0.54, -1.04, -0.08, 0, 0.06, 1.58, 1.02, 0.12, [1, 0.95, 0.9]);
-        pushWreckBox('brokenWood', cx, cz, yaw, 0, 0.24, 0, 0.04, 0, 0.09, 1.52, 0.24, 2.12, [0.92, 0.88, 0.82]);
+        // 斷裂傾斜圓角木床架 + 圓柱脫落床腳 + 弧形膨脹床墊與雙圓軟枕
+        pushWreckRound('brokenWood', cx, cz, yaw, 0, 0.54, -1.04, -0.08, 0, 0.06, 1.58, 1.02, 0.13, [1, 0.95, 0.9]);
+        pushWreckRound('brokenWood', cx, cz, yaw, 0, 0.24, 0, 0.04, 0, 0.09, 1.52, 0.24, 2.12, [0.92, 0.88, 0.82]);
         pushWreckCyl('brokenWood', cx, cz, yaw, -0.82, 0.07, 1.24, 0.05, 0.65, 1.4, 0.11, 0.11, 0.44, [0.9, 0.85, 0.8]);
-        pushWreckBox('fabric', cx, cz, yaw, 0.06, 0.46, 0.08, 0.03, -0.09, 0.10, 1.42, 0.24, 1.98, [0.95, 0.92, 0.82]);
-        pushWreckBox('fabric', cx, cz, yaw, -0.38, 0.60, -0.74, 0.12, 0.35, 0.14, 0.56, 0.14, 0.36, [0.85, 0.84, 0.78], 0, true);
-        pushWreckBox('fabric', cx, cz, yaw, 0.55, 0.14, 0.62, 0.18, 0.55, -0.32, 0.96, 0.12, 0.84, [0.48, 0.38, 0.34]);
+        pushWreckRound('fabric', cx, cz, yaw, 0.06, 0.46, 0.08, 0.03, -0.09, 0.10, 1.42, 0.26, 1.98, [0.95, 0.92, 0.82]);
+        pushWreckBox('fabric', cx, cz, yaw, -0.38, 0.60, -0.74, 0.12, 0.35, 0.14, 0.56, 0.16, 0.38, [0.85, 0.84, 0.78], 0, true);
+        pushWreckBox('fabric', cx, cz, yaw,  0.34, 0.58, -0.68, 0.08, -0.22, 0.08, 0.52, 0.15, 0.36, [0.82, 0.80, 0.75], 0, true);
+        pushWreckRound('fabric', cx, cz, yaw, 0.55, 0.14, 0.62, 0.18, 0.55, -0.32, 0.96, 0.13, 0.84, [0.48, 0.38, 0.34]);
         addSolidFootprint(cx, cz, yaw, 0.82, 1.08, 0.92, '#92400e');
       };
 
       const addBrokenSofa = (cx, cz, yaw, tint = [0.76, 0.68, 0.58]) => {
-        // 翻倒斜傾沙發主體 + 圓捲筒扶手與圓角坐墊 + 圓柱木斷腳
-        pushWreckBox('fabric', cx, cz, yaw, 0, 0.44, 0, 0.36, 0, -0.22, 2.04, 0.54, 0.92, tint);
-        pushWreckBox('fabric', cx, cz, yaw, 0, 0.76, -0.38, 0.48, 0, -0.22, 2.02, 0.56, 0.26, tint);
-        pushWreckCyl('fabric', cx, cz, yaw, -0.94, 0.60, 0.02, 0.36, 0, -0.22, 0.26, 0.28, 0.92, tint);
-        pushWreckCyl('fabric', cx, cz, yaw,  0.94, 0.52, 0.02, 0.36, 0, -0.22, 0.26, 0.28, 0.92, tint);
+        // 翻倒斜傾圓潤軟墊沙發 + 圓捲筒扶手 + 圓柱木斷腳
+        pushWreckRound('fabric', cx, cz, yaw, 0, 0.44, 0, 0.36, 0, -0.22, 2.04, 0.54, 0.92, tint);
+        pushWreckRound('fabric', cx, cz, yaw, 0, 0.76, -0.38, 0.48, 0, -0.22, 2.02, 0.56, 0.28, tint);
+        pushWreckCyl('fabric', cx, cz, yaw, -0.94, 0.60, 0.02, 0.36, 0, -0.22, 0.28, 0.30, 0.92, tint);
+        pushWreckCyl('fabric', cx, cz, yaw,  0.94, 0.52, 0.02, 0.36, 0, -0.22, 0.28, 0.30, 0.92, tint);
         pushWreckCyl('brokenWood', cx, cz, yaw, -0.82, 0.16, 0.36, Math.PI / 2 + 0.36, 0, -0.22, 0.11, 0.11, 0.28, [0.85, 0.8, 0.75]);
         pushWreckBox('fabric', cx, cz, yaw, 0.65, 0.12, 0.82, 0.04, 0.42, 0.08, 0.78, 0.20, 0.68, [tint[0] * 0.9, tint[1] * 0.9, tint[2] * 0.88], 0, true);
         addSolidFootprint(cx, cz, yaw, 1.08, 0.56, 0.95, '#78350f');
       };
 
       const addBrokenTableTV = (cx, cz, yaw) => {
-        // 圓柱折腳歪斜桌面 + 立體 CRT 顯像管電視
-        pushWreckBox('brokenWood', cx, cz, yaw, 0, 0.46, 0, 0.16, 0, 0.22, 1.18, 0.09, 0.76, [1, 0.95, 0.9]);
+        // 圓柱折腳圓邊歪斜桌面 + 圓弧 CRT 顯像管電視
+        pushWreckRound('brokenWood', cx, cz, yaw, 0, 0.46, 0, 0.16, 0, 0.22, 1.18, 0.095, 0.76, [1, 0.95, 0.9]);
         pushWreckCyl('brokenWood', cx, cz, yaw, -0.46, 0.26, -0.26, Math.PI / 2 + 0.16, 0, 0.22, 0.09, 0.09, 0.52, [0.9, 0.86, 0.8]);
         pushWreckCyl('brokenWood', cx, cz, yaw, 0.52, 0.06, 0.58, 0.05, 0.8, 0, 0.09, 0.09, 0.54, [0.9, 0.86, 0.8]);
-        pushWreckBox('white', cx, cz, yaw, -0.06, 0.70, -0.04, 0.12, 0.28, 0.24, 0.52, 0.42, 0.40, [0.22, 0.22, 0.25]);
-        pushWreckCyl('white', cx, cz, yaw, -0.06, 0.70, -0.25, 0.12, 0.28, 0.24, 0.28, 0.26, 0.18, [0.16, 0.17, 0.20]);
-        pushWreckBox('tvStatic', cx, cz, yaw, -0.01, 0.70, 0.17, 0.12, 0.28, 0.24, 0.40, 0.30, 0.03, [1, 1, 1], 0.36, false, true);
+        pushWreckRound('white', cx, cz, yaw, -0.06, 0.70, -0.04, 0.12, 0.28, 0.24, 0.54, 0.44, 0.42, [0.22, 0.22, 0.25]);
+        pushWreckCyl('white', cx, cz, yaw, -0.06, 0.70, -0.25, 0.12, 0.28, 0.24, 0.30, 0.28, 0.18, [0.16, 0.17, 0.20]);
+        pushWreckBox('tvStatic', cx, cz, yaw, -0.01, 0.70, 0.18, 0.12, 0.28, 0.24, 0.40, 0.30, 0.03, [1, 1, 1], 0.36, false, true);
         addSolidFootprint(cx, cz, yaw, 0.64, 0.44, 0.92, '#713f12');
       };
 
       const addBrokenBookshelf = (cx, cz, yaw) => {
-        pushWreckBox('brokenWood', cx, cz, yaw, 0, 0.88, 0, 0.08, 0, -0.20, 1.24, 1.76, 0.42, [0.85, 0.78, 0.72]);
-        pushWreckBox('brokenWood', cx, cz, yaw, 0, 0.62, 0.05, 0.08, 0, -0.28, 1.14, 0.07, 0.38, [1, 0.92, 0.85]);
-        pushWreckBox('brokenWood', cx, cz, yaw, 0.12, 1.18, 0.05, 0.08, 0, -0.14, 1.14, 0.07, 0.38, [1, 0.92, 0.85]);
+        pushWreckRound('brokenWood', cx, cz, yaw, 0, 0.88, 0, 0.08, 0, -0.20, 1.24, 1.76, 0.42, [0.85, 0.78, 0.72]);
+        pushWreckRound('brokenWood', cx, cz, yaw, 0, 0.62, 0.05, 0.08, 0, -0.28, 1.14, 0.08, 0.38, [1, 0.92, 0.85]);
+        pushWreckRound('brokenWood', cx, cz, yaw, 0.12, 1.18, 0.05, 0.08, 0, -0.14, 1.14, 0.08, 0.38, [1, 0.92, 0.85]);
         addSolidFootprint(cx, cz, yaw, 0.70, 0.34, 1.75, '#78350f');
       };
 
@@ -5189,9 +5554,11 @@
       addBrokenTableTV(-4.8, 22.0, 0.28);
 
       // 5b. A24 《Backrooms (experience)》 × HobbyTown Oshkosh 超現實異常物件 (vxzJfXtx9HA)
-      // Oshkosh 錯位斜角黃牆隔間與可見濕地毯水漬
+      // Oshkosh 錯位斜角黃牆隔間（兩側圓柱收邊）與柔邊濕地毯水漬
       [[-7.2, -25.8, 0.36], [-4.9, -24.2, -0.34]].forEach(([ox, oz, oyaw]) => {
-        pushWreckBox('yellowWall', ox, oz, oyaw, 0, 2.1, 0, 0, 0, 0, 2.7, 4.2, 0.38, [1, 0.98, 0.86]);
+        pushWreckRound('yellowWall', ox, oz, oyaw, 0, 2.1, 0, 0, 0, 0, 2.7, 4.2, 0.38, [1, 0.98, 0.86]);
+        pushWreckCyl('yellowWall', ox, oz, oyaw, -1.35, 2.1, 0, Math.PI / 2, 0, 0, 0.38, 0.38, 4.2, [1, 0.98, 0.86]);
+        pushWreckCyl('yellowWall', ox, oz, oyaw,  1.35, 2.1, 0, Math.PI / 2, 0, 0, 0.38, 0.38, 4.2, [1, 0.98, 0.86]);
         addSolidFootprint(ox, oz, oyaw, 1.35, 0.22, 4.2, '#ca8a04');
       });
       wetCarpetZones.forEach((wz, idx) => {
@@ -5222,11 +5589,11 @@
         pushWreckCyl('shipWood', 9.0, -34.8, 0.2, 0, 0.26, 0, Math.PI / 2 + 0.72, (k * Math.PI) / 4, 0, 0.055, 0.055, 1.24, [0.95, 0.86, 0.72]);
       }
 
-      // 半融合進黃牆裡的圓腿木質餐椅 (x = 4.62, z = -22.2，半張椅身嵌進 x=5 隔牆)
-      pushWreckBox('shipWood', 4.60, -22.2, 0, 0, 0.48, 0, 0, 0, 0, 0.56, 0.07, 0.52, [0.92, 0.84, 0.74]);
+      // 半融合進黃牆裡的圓腿弧邊木質餐椅 (x = 4.62, z = -22.2，半張椅身嵌進 x=5 隔牆)
+      pushWreckRound('shipWood', 4.60, -22.2, 0, 0, 0.48, 0, 0, 0, 0, 0.56, 0.08, 0.52, [0.92, 0.84, 0.74]);
       pushWreckCyl('shipWood', 4.60, -22.2, 0, -0.22, 0.24, -0.20, Math.PI / 2, 0, 0, 0.065, 0.065, 0.48, [0.90, 0.82, 0.72]);
       pushWreckCyl('shipWood', 4.60, -22.2, 0, -0.22, 0.24,  0.20, Math.PI / 2, 0, 0, 0.065, 0.065, 0.48, [0.90, 0.82, 0.72]);
-      pushWreckBox('shipWood', 4.60, -22.2, 0, -0.24, 0.84, 0, 0, 0, -0.10, 0.07, 0.68, 0.50, [0.94, 0.85, 0.75]);
+      pushWreckRound('shipWood', 4.60, -22.2, 0, -0.24, 0.84, 0, 0, 0, -0.10, 0.08, 0.68, 0.50, [0.94, 0.85, 0.75]);
 
       // 水平鏡像顛倒紅色 STOP 標誌牌（圓底座 + 圓鋼管立柱）(x = -1.9, z = -8.6)
       pushWreckCyl('gunMetal', -1.9, -8.6, 0, 0, 0.07, 0, Math.PI / 2, 0, 0, 0.38, 0.38, 0.14, [0.35, 0.38, 0.42]);
@@ -5234,21 +5601,23 @@
       pushWreckBox('stopSignInv', -1.9, -8.6, 0, 0, 2.06, 0.055, 0, 0, 0, 0.84, 0.84, 0.04, [1, 1, 1], 0.14);
       addSolidFootprint(-1.9, -8.6, 0, 0.20, 0.20, 2.4, '#ef4444');
 
-      // 「ENTIRE STORE SALE! (Cap'n Clark's)」復古特賣海報 + 雙面鏡像 EXIT 玻璃門燈箱
+      // 「ENTIRE STORE SALE! (Cap'n Clark's)」復古特賣海報 + 雙面鏡像 EXIT 圓角玻璃門燈箱
       [
         [-7.8, -11.52, 0], [7.8, -11.52, 0],
         [-6.0,  11.52, Math.PI], [6.0, 11.52, Math.PI]
       ].forEach(([px, pz, pyaw]) => {
         pushWreckBox('salePoster', px, pz, pyaw, 0, 2.95, 0, 0, 0, 0, 1.35, 1.45, 0.04, [1, 1, 1], 0.08);
       });
-      pushWreckBox('exitSignTex', 13.48,  0.0,  Math.PI / 2, 0, 3.35, 0, 0, 0, 0, 1.25, 0.42, 0.12, [1, 1, 1], 0.78);
-      pushWreckBox('exitSignTex',  0.0, 11.52, Math.PI,     0, 3.35, 0, 0, 0, 0, 1.25, 0.42, 0.12, [1, 1, 1], 0.78);
+      pushWreckRound('exitSignTex', 13.48,  0.0,  Math.PI / 2, 0, 3.35, 0, 0, 0, 0, 1.25, 0.42, 0.14, [1, 1, 1], 0.78);
+      pushWreckRound('exitSignTex',  0.0, 11.52, Math.PI,     0, 3.35, 0, 0, 0, 0, 1.25, 0.42, 0.14, [1, 1, 1], 0.78);
 
-      // False-Wall 隱藏夾縫暗室：Beau Vallon Beach 熱帶沙灘壁紙 + 沙灘摺椅 + Sony PVM CRT 監視器
+      // False-Wall 隱藏夾縫暗室：Beau Vallon Beach 熱帶沙灘壁紙 + 弧管沙灘摺椅 + 圓角 Sony PVM CRT 監視器
       pushWreckBox('beachMural', -13.52, -14.2, Math.PI / 2, 0, 1.55, 0, 0, 0, 0, 2.55, 2.30, 0.05, [1, 1, 1], 0.36);
-      pushWreckBox('white', -12.5, -13.3, 0.65, 0, 0.24, 0, -0.15, 0, 0, 0.64, 0.06, 0.54, [0.18, 0.76, 0.92], 0.08);
-      pushWreckBox('white', -12.5, -13.3, 0.65, 0, 0.50, -0.24, 0.28, 0, 0, 0.64, 0.58, 0.06, [0.95, 0.96, 0.98], 0.06);
-      pushWreckBox('white',    -12.85, -15.3, 0.42, 0, 0.28, 0,    0, 0, 0, 0.56, 0.54, 0.52, [0.18, 0.20, 0.22]);
+      pushWreckRound('white', -12.5, -13.3, 0.65, 0, 0.24, 0, -0.15, 0, 0, 0.64, 0.075, 0.54, [0.18, 0.76, 0.92], 0.08);
+      pushWreckRound('white', -12.5, -13.3, 0.65, 0, 0.50, -0.24, 0.28, 0, 0, 0.64, 0.58, 0.075, [0.95, 0.96, 0.98], 0.06);
+      pushWreckCyl('gunMetal', -12.5, -13.3, 0.65, -0.32, 0.14, 0, Math.PI / 2, 0, 0, 0.04, 0.04, 0.32, [0.85, 0.88, 0.92]);
+      pushWreckCyl('gunMetal', -12.5, -13.3, 0.65,  0.32, 0.14, 0, Math.PI / 2, 0, 0, 0.04, 0.04, 0.32, [0.85, 0.88, 0.92]);
+      pushWreckRound('white',    -12.85, -15.3, 0.42, 0, 0.28, 0,    0, 0, 0, 0.58, 0.54, 0.52, [0.18, 0.20, 0.22]);
       pushWreckBox('tvStatic', -12.85, -15.3, 0.42, 0, 0.30, 0.27, 0, 0, 0, 0.44, 0.36, 0.03, [0.75, 1.0, 0.85], 0.52, false, true);
       addSolidFootprint(-12.85, -15.3, 0.42, 0.30, 0.30, 0.58, '#38bdf8');
 
@@ -5263,10 +5632,10 @@
       });
       addSolidFootprint(-10.8, -1.2, 0, 0.68, 0.68, 2.6, '#16a34a');
 
-      // 5c. ROEaPaSSQRc 高壓配電箱、圓柱鍍鋅電纜鋼管、Level 2 立體蒸氣大圓管＋紅閥門、A/B門與樞紐標誌
+      // 5c. ROEaPaSSQRc 圓角高壓配電箱、圓柱鍍鋅電纜鋼管、Level 2 立體蒸氣大圓管＋紅閥門、A/B門與樞紐標誌
       if (typeof elecPanels !== 'undefined') {
         elecPanels.forEach(ep => {
-          pushWreckBox('elecPanel', ep.x, ep.z, ep.yaw, 0, 1.48, 0, 0, 0, 0, 0.86, 1.15, 0.24, [1, 1, 1], 0.08);
+          pushWreckRound('elecPanel', ep.x, ep.z, ep.yaw, 0, 1.48, 0, 0, 0, 0, 0.88, 1.16, 0.26, [1, 1, 1], 0.08);
           pushWreckCyl('gunMetal', ep.x, ep.z, ep.yaw, -0.18, 3.05, -0.02, Math.PI / 2, 0, 0, 0.068, 0.068, 2.15, [0.65, 0.68, 0.74]);
           pushWreckCyl('gunMetal', ep.x, ep.z, ep.yaw,  0.18, 3.05, -0.02, Math.PI / 2, 0, 0, 0.068, 0.068, 2.15, [0.65, 0.68, 0.74]);
           addSolidFootprint(ep.x, ep.z, ep.yaw, 0.46, 0.16, 2.1, '#ef4444');
@@ -5287,32 +5656,32 @@
           }
         }
       });
-      // A門 (北門往 Level 1/141)、B門 (西門往 Level 2 樞紐) 與「樞紐 THE HUB -> 地鐵 Level 11」指標牌
-      pushWreckBox('doorSignA',     0.0,    -11.52, 0,           0, 3.36, 0, 0, 0, 0, 1.32, 0.48, 0.06, [1, 1, 1], 0.32);
-      pushWreckBox('doorSignB',    -13.52,   0.0,  -Math.PI / 2, 0, 3.36, 0, 0, 0, 0, 1.32, 0.48, 0.06, [1, 1, 1], 0.32);
-      pushWreckBox('hubSubwaySign', -14.54,  -1.8,  Math.PI / 2, 0, 2.72, 0, 0, 0, 0, 1.18, 0.72, 0.06, [1, 1, 1], 0.28);
+      // A門 (北門往 Level 1/141)、B門 (西門往 Level 2 樞紐) 與「樞紐 THE HUB -> 地鐵 Level 11」圓角燈牌
+      pushWreckRound('doorSignA',     0.0,    -11.52, 0,           0, 3.36, 0, 0, 0, 0, 1.32, 0.48, 0.08, [1, 1, 1], 0.32);
+      pushWreckRound('doorSignB',    -13.52,   0.0,  -Math.PI / 2, 0, 3.36, 0, 0, 0, 0, 1.32, 0.48, 0.08, [1, 1, 1], 0.32);
+      pushWreckRound('hubSubwaySign', -14.54,  -1.8,  Math.PI / 2, 0, 2.72, 0, 0, 0, 0, 1.18, 0.72, 0.08, [1, 1, 1], 0.28);
 
-      // 5d. Wikipedia 《The Backrooms》原址檔案牌 + 2003 立體圓輪遙控越野車 + Level 94 窗景
+      // 5d. Wikipedia 《The Backrooms》原址檔案牌 + 2003 流線圓角遙控越野車 + Level 94 圓框窗景
       if (typeof wikiOriginEvent !== 'undefined') {
         const { x: ox, z: oz, rcX, rcZ } = wikiOriginEvent;
         pushWreckBox('dscArchive', ox, oz, 0, 0, 1.82, 0, 0, 0, 0, 1.36, 1.36, 0.07, [1, 1, 1], 0.26);
-        pushWreckBox('shipWood',   ox, oz, 0, 0, 1.02, 0.14, 0, 0, 0, 1.24, 0.08, 0.28, [0.75, 0.62, 0.42]);
+        pushWreckRound('shipWood', ox, oz, 0, 0, 1.02, 0.14, 0, 0, 0, 1.24, 0.09, 0.28, [0.75, 0.62, 0.42]);
         pushWreckBox('dscArchive', 4.6, -11.55, 0, 0, 1.86, 0, 0, 0, 0, 0.96, 0.96, 0.05, [1, 1, 1], 0.22);
-        // 2003 Revolution Raceway 棋盤墊與流線錐鼻＋圓柱車胎迷你遙控車 (RC Buggy)
+        // 2003 Revolution Raceway 棋盤墊與流線圓弧車殼＋圓柱車胎迷你遙控車 (RC Buggy)
         pushWreckBox('rcTrackMat', rcX, rcZ, 0.24, 0, 0.015, 0, 0, 0, 0, 1.32, 0.018, 0.92, [1, 1, 1], 0.08);
-        pushWreckBox('white',  rcX, rcZ, -0.38, 0, 0.11,  0.04, 0, 0, 0, 0.28, 0.08, 0.36, [0.88, 0.22, 0.18], 0.08);
-        pushWreckCone('white', rcX, rcZ, -0.38, 0, 0.11, -0.22, 0, 0, 0, 0.26, 0.08, 0.20, [0.92, 0.24, 0.18], 0.08);
-        pushWreckBox('white',  rcX, rcZ, -0.38, 0, 0.19, -0.02, 0, 0, 0, 0.20, 0.07, 0.22, [0.96, 0.80, 0.18], 0.12, true);
-        pushWreckBox('white',  rcX, rcZ, -0.38, 0, 0.22,  0.22, 0.15, 0, 0, 0.28, 0.02, 0.08, [0.16, 0.18, 0.22]);
+        pushWreckRound('white', rcX, rcZ, -0.38, 0, 0.11,  0.04, 0, 0, 0, 0.28, 0.08, 0.36, [0.88, 0.22, 0.18], 0.08);
+        pushWreckCone('white',  rcX, rcZ, -0.38, 0, 0.11, -0.22, 0, 0, 0, 0.26, 0.08, 0.20, [0.92, 0.24, 0.18], 0.08);
+        pushWreckBox('white',   rcX, rcZ, -0.38, 0, 0.19, -0.02, 0, 0, 0, 0.20, 0.07, 0.22, [0.96, 0.80, 0.18], 0.12, true);
+        pushWreckRound('white', rcX, rcZ, -0.38, 0, 0.22,  0.22, 0.15, 0, 0, 0.28, 0.025, 0.08, [0.16, 0.18, 0.22]);
         [[-0.17, -0.15], [0.17, -0.15], [-0.17, 0.15], [0.17, 0.15]].forEach(([wx, wz]) => {
           pushWreckCyl('gunPolymer', rcX, rcZ, -0.38, wx, 0.075, wz, 0, Math.PI / 2, 0, 0.145, 0.145, 0.07, [0.18, 0.20, 0.24]);
           pushWreckCyl('white',      rcX, rcZ, -0.38, wx, 0.075, wz, 0, Math.PI / 2, 0, 0.075, 0.075, 0.075, [0.82, 0.85, 0.90]);
         });
         pushWreckCyl('gunMetal', rcX, rcZ, -0.38, -0.08, 0.36, 0.16, Math.PI / 2 - 0.12, 0, 0, 0.012, 0.012, 0.34, [0.35, 0.38, 0.42]);
       }
-      // Level 94 ("Motion" 草原與黑白城堡) 夢核透視窗框壁畫（南區 z = 18 走廊入口北側牆面）
-      pushWreckBox('white',        2.4, 17.56, Math.PI, 0, 1.92, -0.02, 0, 0, 0, 2.16, 1.56, 0.05, [0.12, 0.14, 0.18]);
-      pushWreckBox('level94Mural', 2.4, 17.54, Math.PI, 0, 1.92,  0.00, 0, 0, 0, 1.96, 1.38, 0.04, [1, 1, 1], 0.44);
+      // Level 94 ("Motion" 草原與黑白城堡) 夢核圓框壁畫（南區 z = 18 走廊入口北側牆面）
+      pushWreckRound('white',        2.4, 17.56, Math.PI, 0, 1.92, -0.02, 0, 0, 0, 2.16, 1.56, 0.06, [0.12, 0.14, 0.18]);
+      pushWreckBox('level94Mural',   2.4, 17.54, Math.PI, 0, 1.92,  0.00, 0, 0, 0, 1.96, 1.38, 0.04, [1, 1, 1], 0.44);
 
       // 6. 大量靜止喺各區域（尤其泳池正中央水池群聚）嘅黃色防毒衣主角複製品 (ReturnToRender / Time-Loop 主角群)
       frozenHazmats.length = 0;
@@ -5360,14 +5729,14 @@
     // 8. MINECRAFT × BACKROOMS MONSTERS + AMBUSH POP-OUTS + VOXEL BLOOD
     // =========================================================================
     const MOB_SPECS = {
-      zombie:    { label: 'MC 喪屍',          hp: 105, speed: 3.4, dmg: 14, reward: 150, grabbable: true,  range: 1.75, scale: 1.0,  face: 'zombieFace',    body: 'zombieBody',    tint: [0.22, 0.24, 0.56] },
-      skeleton:  { label: 'MC 骷髏射手',      hp: 95,  speed: 3.1, dmg: 13, reward: 180, grabbable: true,  range: 24.0, scale: 1.0,  face: 'skeletonFace',  body: 'skeletonBody',  tint: [0.80, 0.80, 0.80] },
-      creeper:   { label: 'MC 苦力怕',        hp: 90,  speed: 3.8, dmg: 38, reward: 220, grabbable: true,  range: 3.8,  scale: 0.96, face: 'creeperFace',   body: 'creeperBody',   tint: [0.30, 0.65, 0.30] },
-      enderman:  { label: 'MC 終界使者',      hp: 180, speed: 4.5, dmg: 22, reward: 320, grabbable: false, range: 2.1,  scale: 1.25, face: 'endermanFace',  body: 'white',         tint: [0.07, 0.06, 0.09] },
-      spider:    { label: 'MC 暗影蜘蛛',      hp: 80,  speed: 5.2, dmg: 11, reward: 170, grabbable: false, range: 1.7,  scale: 0.95, face: 'spiderFace',    body: 'white',         tint: [0.11, 0.09, 0.12] },
-      smiler:    { label: '後室 Smiler',      hp: 210, speed: 4.1, dmg: 20, reward: 350, grabbable: true,  range: 1.85, scale: 1.15, face: 'smilerFace',    body: 'white',         tint: [0.03, 0.03, 0.04] },
-      stillLife: { label: '後室靜物',         hp: 225, speed: 4.35,dmg: 23, reward: 380, grabbable: true,  range: 1.90, scale: 1.12, face: 'stillLifeFace', body: 'stillLifeBody', tint: [0.70, 0.62, 0.53] },
-      partygoer: { label: 'Level Fun 派對狂 =)', hp: 165, speed: 4.55,dmg: 18, reward: 280, grabbable: true,  range: 1.85, scale: 1.08, face: 'partygoerFace', body: 'partygoerBody', tint: [0.92, 0.76, 0.14] }
+      zombie:    { label: 'MC 喪屍',          hp: 105, speed: 3.4, dmg: 8,  reward: 150, grabbable: true,  range: 1.75, scale: 1.0,  face: 'zombieFace',    body: 'zombieBody',    tint: [0.22, 0.24, 0.56] },
+      skeleton:  { label: 'MC 骷髏射手',      hp: 95,  speed: 3.1, dmg: 7,  reward: 180, grabbable: true,  range: 24.0, scale: 1.0,  face: 'skeletonFace',  body: 'skeletonBody',  tint: [0.80, 0.80, 0.80] },
+      creeper:   { label: 'MC 苦力怕',        hp: 90,  speed: 3.8, dmg: 22, reward: 220, grabbable: true,  range: 3.8,  scale: 0.96, face: 'creeperFace',   body: 'creeperBody',   tint: [0.30, 0.65, 0.30] },
+      enderman:  { label: 'MC 終界使者',      hp: 180, speed: 4.5, dmg: 13, reward: 320, grabbable: false, range: 2.1,  scale: 1.25, face: 'endermanFace',  body: 'white',         tint: [0.07, 0.06, 0.09] },
+      spider:    { label: 'MC 暗影蜘蛛',      hp: 80,  speed: 5.2, dmg: 6,  reward: 170, grabbable: false, range: 1.7,  scale: 0.95, face: 'spiderFace',    body: 'white',         tint: [0.11, 0.09, 0.12] },
+      smiler:    { label: '後室 Smiler',      hp: 210, speed: 4.1, dmg: 12, reward: 350, grabbable: true,  range: 1.85, scale: 1.15, face: 'smilerFace',    body: 'white',         tint: [0.03, 0.03, 0.04] },
+      stillLife: { label: '後室靜物',         hp: 225, speed: 4.35,dmg: 14, reward: 380, grabbable: true,  range: 1.90, scale: 1.12, face: 'stillLifeFace', body: 'stillLifeBody', tint: [0.70, 0.62, 0.53] },
+      partygoer: { label: 'Level Fun 派對狂 =)', hp: 165, speed: 4.55,dmg: 10, reward: 280, grabbable: true,  range: 1.85, scale: 1.08, face: 'partygoerFace', body: 'partygoerBody', tint: [0.92, 0.76, 0.14] }
     };
 
     const SPAWN_ZONES = [
@@ -5679,7 +6048,7 @@
     function spawnSupplyPickup(pos) {
       if (Math.random() > 0.48) return;
       const types = [
-        { kind: 'hp', tint: [0.13, 0.85, 0.38], label: '+30 HP 杏仁水' },
+        { kind: 'hp', tint: [0.13, 0.85, 0.38], label: '+120 HP 杏仁水' },
         { kind: 'ammo', tint: [0.96, 0.62, 0.05], label: '+彈藥補給' },
         { kind: 'cash', tint: [0.22, 0.74, 0.97], label: '+$120' }
       ];
@@ -6174,7 +6543,7 @@
 
       if (hurtPlayer && player.alive) {
         const dp = player.pos.distanceTo(pos);
-        if (dp < radius) damagePlayer(Math.round(44 * (1 - dp / radius)), pos);
+        if (dp < radius) damagePlayer(Math.round(24 * (1 - dp / radius)), pos);
       }
 
       const dmgMult = 1 + run.dmgLv * 0.2;
@@ -6776,14 +7145,14 @@
       if (lm.kind === 'crawlspace') {
         a24SetEvent.backpackFound = true;
         run.credits += 220;
-        player.hp = Math.min(100, player.hp + 25);
+        player.hp = Math.min(player.maxHp, player.hp + 100);
         Object.keys(player.ammo).forEach(k => {
           const wSpec = WEAPONS[k];
           if (wSpec && wSpec.res > 0) player.ammo[k].res = Math.min(wSpec.res, player.ammo[k].res + Math.max(1, wSpec.mag));
         });
         sfx.playBriefcaseClick();
         sfx.playKillChime();
-        showKillRewardBanner('🎒 搜查假牆夾縫背包 +$220！', '尋獲探索者補給 (+25 HP・全武器彈藥 / Beau Vallon 暗室)');
+        showKillRewardBanner('🎒 搜查假牆夾縫背包 +$220！', '尋獲探索者補給 (+100 HP・全武器彈藥 / Beau Vallon 暗室)');
         addKillFeed('🎒 發現 [False-Wall 夾縫背包] 補給 +$220');
         updateHUD();
         return true;
@@ -7017,8 +7386,9 @@
 
       const nearestAmbush = enemies.some(e => e.alive && e.ambushDormant && e.pos.distanceTo(player.pos) < 10.5);
       run.heartCD -= rawDt;
-      if ((player.hp < 45 || run.blackoutTimer > 0 || nearestAmbush) && run.heartCD <= 0) {
-        run.heartCD = player.hp < 45 ? 0.85 : 1.35;
+      const lowHp = player.hp < player.maxHp * 0.30;
+      if ((lowHp || run.blackoutTimer > 0 || nearestAmbush) && run.heartCD <= 0) {
+        run.heartCD = lowHp ? 0.85 : 1.35;
         sfx.playHeartbeat();
       }
 
@@ -7028,7 +7398,7 @@
       player.tpsLerp += (_wantTps - (player.tpsLerp || 0)) * Math.min(1, rawDt * 12);
       const hv = document.getElementById('horror-vignette');
       if (hv) {
-        const darkScore = (!player.flashlight ? 0.16 : 0) + (run.blackoutTimer > 0 ? 0.28 : 0) + (player.hp < 45 ? 0.20 : 0);
+        const darkScore = (!player.flashlight ? 0.16 : 0) + (run.blackoutTimer > 0 ? 0.28 : 0) + (lowHp ? 0.20 : 0);
         hv.style.opacity = String(Math.min(0.75, 0.20 + darkScore));
         hv.classList.toggle('stone', player.stoneTimer > 0);
       }
@@ -7289,7 +7659,7 @@
         p.rotY += rawDt * 2.5;
         p.pos.y = p.baseY + Math.sin(elapsedTime * 4) * 0.12;
         if (p.pos.distanceTo(player.pos) < 1.55) {
-          if (p.kind === 'hp') player.hp = Math.min(100, player.hp + 30);
+          if (p.kind === 'hp') player.hp = Math.min(player.maxHp, player.hp + 120);
           else if (p.kind === 'cash') run.credits += 120;
           else Object.keys(WEAPONS).forEach(k => { if (!WEAPONS[k].isMelee) player.ammo[k].res += WEAPONS[k].mag; });
           sfx.playKillChime(); showKillRewardBanner(`拾取補給 ${p.label}`, '');
@@ -7547,17 +7917,17 @@
             // Skeleton 遠程射擊；Still Life 尋門敲門破門；其餘怪物追擊
             const diff = getDiff();
             const moveSpd = e.spec.speed * diff.spdMult * (e.lungeTimer > 0 ? 1.55 : 1.0);
-            const hitDmg = Math.round((e.spec.dmg + run.wave * 2) * diff.dmgMult);
+            const hitDmg = Math.round((e.spec.dmg + Math.max(0, run.wave - 1)) * diff.dmgMult);
             if (e.kind === 'skeleton') {
               e.strafeTimer -= dt; if (e.strafeTimer <= 0) { e.strafeDir *= -1; e.strafeTimer = 1.0 + Math.random(); }
               e.pos.x += Math.cos(e.yaw) * e.strafeDir * 2.5 * diff.spdMult * dt;
               e.pos.z += -Math.sin(e.yaw) * e.strafeDir * 2.5 * diff.spdMult * dt;
               e.fireCD -= dt;
               if (e.fireCD <= 0) {
-                e.fireCD = Math.max(0.55, 1.25 - run.wave * 0.06) + Math.random() * 0.35;
+                e.fireCD = Math.max(0.75, 1.45 - run.wave * 0.05) + Math.random() * 0.35;
                 sfx.playKnife();
                 tracers.push({ a: myEye, b: pEye.clone().add(new Vec3((Math.random()-0.5)*0.4, 0, (Math.random()-0.5)*0.4)), life: 0.09, col: [0.95, 0.95, 0.85] });
-                if (Math.random() < (player.sliding ? 0.16 : 0.38) * Math.max(0.3, 1 - dist / 40)) damagePlayer(hitDmg, e.pos);
+                if (Math.random() < (player.sliding ? 0.14 : 0.32) * Math.max(0.3, 1 - dist / 40)) damagePlayer(hitDmg, e.pos);
               }
             } else if (e.kind === 'stillLife' && e.doorKnockTarget) {
               const kd = e.doorKnockTarget;
@@ -7630,7 +8000,7 @@
                 }
                 e.fireCD -= dt;
                 if (canSee && d2 <= e.spec.range + 0.35 && e.fireCD <= 0) {
-                  e.fireCD = 0.85;
+                  e.fireCD = 1.05;
                   damagePlayer(hitDmg, e.pos);
                 }
               }
@@ -8046,6 +8416,9 @@
     }
     function drawCone(mProj, mView, texture, modelMat, tint = [1, 1, 1], alpha = 1, em = 0, isVm = 0) {
       drawMesh(gfx.unitConeZ, mProj, mView, texture, modelMat, tint, alpha, em, isVm);
+    }
+    function drawRoundBox(mProj, mView, texture, modelMat, tint = [1, 1, 1], alpha = 1, em = 0, isVm = 0) {
+      drawMesh(gfx.unitRoundBox || gfx.unitBox, mProj, mView, texture, modelMat, tint, alpha, em, isVm);
     }
 
     // 高度擬真模組化槍械建構器（同時服務第一人稱 Viewmodel、第三人稱主角及美軍單位）
@@ -8752,19 +9125,19 @@
         drawBox(mProj, mView, tex.mysteryBtnSign, Mat4.fromYXZ(bx, 0.66, bz + 0.24, 0, 0, 0, 0.42, 0.32, 0.03), [1, 1, 1], 1, 0.22);
       }
 
-      // 2. 「Three Mystery Slides & Waterpark 三色謎之滑梯」(Level 37 泳池房 - 圓柱不鏽鋼支柱與管狀護欄)
+      // 2. 「Three Mystery Slides & Waterpark 三色謎之滑梯」(Level 37 泳池房 - 圓潤玻璃纖維滑道＋圓柱不鏽鋼支柱)
       if (typeof MYSTERY_SLIDES !== 'undefined') {
-        // 中央階梯與高架發射平台 (x: 18.2..21.2, z: -2.4..+2.4)
-        drawBox(mProj, mView, tex.poolTile, Mat4.fromYXZ(19.7, 2.15, 0, 0, 0, 0, 3.2, 0.22, 5.2), [0.92, 0.96, 1.0], 1, 0.06);
+        // 中央階梯與高架圓角發射平台 (x: 18.2..21.2, z: -2.4..+2.4)
+        drawRoundBox(mProj, mView, tex.poolTile, Mat4.fromYXZ(19.7, 2.15, 0, 0, 0, 0, 3.2, 0.24, 5.2), [0.92, 0.96, 1.0], 1, 0.06);
         [[18.3, -2.2], [21.1, -2.2], [18.3, 2.2], [21.1, 2.2]].forEach(([lx, lz]) => {
           drawCyl(mProj, mView, tex.gunMetal, Mat4.fromYXZ(lx, 1.05, lz, Math.PI / 2, 0, 0, 0.19, 0.19, 2.1), [0.76, 0.82, 0.88], 1, 0.04);
           drawCyl(mProj, mView, tex.gunMetal, Mat4.fromYXZ(lx, 0.04, lz, Math.PI / 2, 0, 0, 0.32, 0.32, 0.08), [0.55, 0.60, 0.66], 1, 0.02);
         });
         for (let si = 0; si < 6; si++) {
           const sx = 16.5 + si * 0.30, sy = 0.16 + si * 0.36;
-          drawBox(mProj, mView, tex.white, Mat4.fromYXZ(sx, sy, 0, 0, 0, 0, 0.36, 0.12, 1.6), [0.85, 0.88, 0.92], 1, 0.05);
+          drawRoundBox(mProj, mView, tex.white, Mat4.fromYXZ(sx, sy, 0, 0, 0, 0, 0.38, 0.13, 1.6), [0.85, 0.88, 0.92], 1, 0.05);
         }
-        // 三色滑梯主槽體（管狀不鏽鋼/彩膠護欄 + 圓柱拱門）
+        // 三色滑梯主槽體（圓弧曲面導槽＋管狀不鏽鋼/彩膠護欄＋圓柱拱門）
         MYSTERY_SLIDES.forEach(sl => {
           const segs = 7;
           const dz = (sl.z1 - sl.z0) / segs;
@@ -8777,7 +9150,7 @@
             const dy = y1 - y0;
             const pitch = Math.atan2(dy, dz);
             const segLen = Math.hypot(dz, dy) * 1.06;
-            drawBox(mProj, mView, tex.white, Mat4.fromYXZ(sl.x, ym, zm, pitch, 0, 0, 1.05, 0.14, segLen), sl.col, 1, 0.14);
+            drawRoundBox(mProj, mView, tex.white, Mat4.fromYXZ(sl.x, ym, zm, pitch, 0, 0, 1.05, 0.15, segLen), sl.col, 1, 0.14);
             drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(sl.x - 0.52, ym + 0.14, zm, pitch, 0, 0, 0.14, 0.14, segLen), sl.railCol, 1, 0.16);
             drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(sl.x + 0.52, ym + 0.14, zm, pitch, 0, 0, 0.14, 0.14, segLen), sl.railCol, 1, 0.16);
           }
@@ -8787,26 +9160,29 @@
         });
       }
 
-      // 3. 「Elevator Investigation 破損電梯 & 神秘公事包」(Level 0 北區暗房)
+      // 3. 「Elevator Investigation 圓弧鋼框破損電梯 & 神秘公事包」(Level 0 北區暗房)
       if (typeof elevatorEvent !== 'undefined') {
         const ex = elevatorEvent.x, ez = elevatorEvent.z;
         drawBox(mProj, mView, tex.white, Mat4.fromYXZ(ex + 0.05, 1.55, ez, 0, 0, 0, 0.16, 3.1, 2.2), [0.02, 0.02, 0.03], 1, 0);
-        drawBox(mProj, mView, tex.elevatorDoor, Mat4.fromYXZ(ex - 0.10, 1.45, ez - 0.72, 0, 0, 0, 0.10, 2.8, 0.96), [0.85, 0.88, 0.92], 1, 0);
-        drawBox(mProj, mView, tex.elevatorDoor, Mat4.fromYXZ(ex - 0.10, 1.45, ez + 0.76, 0, 0.06, 0, 0.10, 2.8, 0.96), [0.82, 0.85, 0.90], 1, 0);
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(ex - 0.14, 3.05, ez, 0, 0, 0, 0.20, 0.26, 2.3), [0.22, 0.24, 0.26], 1, 0.04);
+        drawRoundBox(mProj, mView, tex.elevatorDoor, Mat4.fromYXZ(ex - 0.10, 1.45, ez - 0.72, 0, 0, 0, 0.12, 2.8, 0.96), [0.85, 0.88, 0.92], 1, 0);
+        drawRoundBox(mProj, mView, tex.elevatorDoor, Mat4.fromYXZ(ex - 0.10, 1.45, ez + 0.76, 0, 0.06, 0, 0.12, 2.8, 0.96), [0.82, 0.85, 0.90], 1, 0);
+        drawCyl(mProj, mView, tex.gunMetal, Mat4.fromYXZ(ex - 0.14, 1.52, ez - 1.20, Math.PI / 2, 0, 0, 0.16, 0.16, 3.04), [0.30, 0.34, 0.38], 1, 0.03);
+        drawCyl(mProj, mView, tex.gunMetal, Mat4.fromYXZ(ex - 0.14, 1.52, ez + 1.20, Math.PI / 2, 0, 0, 0.16, 0.16, 3.04), [0.30, 0.34, 0.38], 1, 0.03);
+        drawRoundBox(mProj, mView, tex.white, Mat4.fromYXZ(ex - 0.14, 3.05, ez, 0, 0, 0, 0.22, 0.26, 2.38), [0.22, 0.24, 0.26], 1, 0.04);
         const indEm = elevatorEvent.resolved ? 0.85 : (Math.sin(elapsedTime * 19) > 0 ? 0.95 : 0.12);
         const indCol = elevatorEvent.resolved ? [0.22, 0.92, 0.45] : [0.96, 0.20, 0.14];
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(ex - 0.25, 3.05, ez, 0, 0, 0, 0.06, 0.12, 0.65), indCol, 1, indEm);
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(ex - 0.12, 1.38, ez + 1.55, 0, 0, 0, 0.18, 0.62, 0.44), [0.32, 0.35, 0.38], 1, 0);
+        drawRoundBox(mProj, mView, tex.white, Mat4.fromYXZ(ex - 0.25, 3.05, ez, 0, 0, 0, 0.07, 0.12, 0.65), indCol, 1, indEm);
+        drawRoundBox(mProj, mView, tex.white, Mat4.fromYXZ(ex - 0.12, 1.38, ez + 1.55, 0, 0, 0, 0.18, 0.62, 0.44), [0.32, 0.35, 0.38], 1, 0);
         drawSphere(mProj, mView, tex.white, Mat4.fromYXZ(ex - 0.22, 1.42, ez + 1.55, 0, 0, 0, 0.09, 0.09, 0.09), elevatorEvent.resolved ? [0.2, 0.95, 0.4] : [1.0, 0.65, 0.1], 1, 0.9);
         if (!elevatorEvent.resolved) {
-          drawBox(mProj, mView, tex.briefcaseTex, Mat4.fromYXZ(elevatorEvent.bx, 0.15, elevatorEvent.bz, 0, 0.45, 0, 0.56, 0.30, 0.40), [1, 1, 1], 1, 0.16);
+          drawRoundBox(mProj, mView, tex.briefcaseTex, Mat4.fromYXZ(elevatorEvent.bx, 0.15, elevatorEvent.bz, 0, 0.45, 0, 0.56, 0.30, 0.40), [1, 1, 1], 1, 0.16);
+          drawCyl(mProj, mView, tex.gunMetal, Mat4.fromYXZ(elevatorEvent.bx, 0.32, elevatorEvent.bz, 0, Math.PI / 2 + 0.45, 0, 0.045, 0.045, 0.20), [0.70, 0.74, 0.78], 1, 0.12);
         }
       }
 
-      // 4. 「Level Fun =)」派對長桌、圓形蛋糕、派對尖帽與彩球角 (南區迷宮入口)
-      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(-6.8, 0.78, 15.0, 0, 0.22, 0, 1.9, 0.10, 1.05), [0.95, 0.92, 0.85], 1, 0.05);
-      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(-6.8, 0.38, 15.0, 0, 0.22, 0, 1.7, 0.72, 0.88), [0.85, 0.22, 0.28], 1, 0.02);
+      // 4. 「Level Fun =)」圓角派對長桌、圓形蛋糕、派對尖帽與彩球角 (南區迷宮入口)
+      drawRoundBox(mProj, mView, tex.white, Mat4.fromYXZ(-6.8, 0.78, 15.0, 0, 0.22, 0, 1.92, 0.11, 1.06), [0.95, 0.92, 0.85], 1, 0.05);
+      drawRoundBox(mProj, mView, tex.white, Mat4.fromYXZ(-6.8, 0.38, 15.0, 0, 0.22, 0, 1.70, 0.72, 0.88), [0.85, 0.22, 0.28], 1, 0.02);
       // 雙層圓形生日蛋糕與圓錐派對帽
       drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(-7.1, 0.92, 14.9, Math.PI / 2, 0, 0, 0.42, 0.42, 0.16), [0.96, 0.72, 0.82], 1, 0.10);
       drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(-7.1, 1.04, 14.9, Math.PI / 2, 0, 0, 0.28, 0.28, 0.10), [0.98, 0.95, 0.86], 1, 0.12);
@@ -8823,7 +9199,7 @@
       if (typeof a24SetEvent !== 'undefined') {
         const { cx, cz, cavemanCD, cavemanRewarded, bx, bz, backpackFound } = a24SetEvent;
         const cYaw = -0.48;
-        drawBox(mProj, mView, tex.shipWood, Mat4.fromYXZ(cx + 0.09, 0.62, cz + 0.22, 0.26, cYaw, 0, 0.20, 1.32, 0.04), [0.82, 0.68, 0.48], 1, 0);
+        drawRoundBox(mProj, mView, tex.shipWood, Mat4.fromYXZ(cx + 0.09, 0.62, cz + 0.22, 0.26, cYaw, 0, 0.20, 1.32, 0.045), [0.82, 0.68, 0.48], 1, 0);
         drawBox(mProj, mView, tex.cavemanTex, Mat4.fromYXZ(cx, 0.92, cz, 0, cYaw, 0, 1.08, 1.84, 0.045), [1, 1, 1], 1, 0.08);
         drawCyl(mProj, mView, tex.gunMetal, Mat4.fromYXZ(cx, 4.14, cz, Math.PI / 2, 0, 0, 0.42, 0.42, 0.14), [0.26, 0.28, 0.32], 1, 0.02);
         const icEm = cavemanCD > 0 ? (0.45 + Math.abs(Math.sin(elapsedTime * 22)) * 0.55) : (cavemanRewarded ? 0.4 : 0.72);
@@ -8831,12 +9207,13 @@
         drawSphere(mProj, mView, tex.white, Mat4.fromYXZ(cx, 4.05, cz, 0, 0, 0, 0.10, 0.06, 0.10), icCol, 1, icEm);
         drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(cx + 0.12, 2.75, cz - 0.05, Math.PI / 2 + 0.04, 0, 0, 0.024, 0.024, 2.65), [0.12, 0.13, 0.15], 1, 0);
 
-        // 6. 「False-Wall 夾縫暗室隱藏背包」(Beau Vallon Beach 牆前可搜刮)
+        // 6. 「False-Wall 夾縫暗室圓潤軍旅背包」(Beau Vallon Beach 牆前可搜刮)
         if (!backpackFound) {
           const bobY = 0.02 * Math.sin(elapsedTime * 2.6);
-          drawBox(mProj, mView, tex.shipWood, Mat4.fromYXZ(bx, 0.22 + bobY, bz, 0.08, 0.35, 0, 0.46, 0.44, 0.28), [0.42, 0.52, 0.34], 1, 0.16);
-          drawBox(mProj, mView, tex.white,    Mat4.fromYXZ(bx + 0.05, 0.18 + bobY, bz + 0.12, 0.08, 0.35, 0, 0.30, 0.22, 0.08), [0.58, 0.46, 0.28], 1, 0.18);
-          drawBox(mProj, mView, tex.white,    Mat4.fromYXZ(bx, 0.45 + bobY, bz, 0.08, 0.35, 0, 0.14, 0.05, 0.05), [0.96, 0.78, 0.18], 1, 0.55);
+          drawRoundBox(mProj, mView, tex.shipWood, Mat4.fromYXZ(bx, 0.21 + bobY, bz, 0.08, 0.35, 0, 0.46, 0.42, 0.28), [0.42, 0.52, 0.34], 1, 0.16);
+          drawSphere(mProj, mView, tex.white,      Mat4.fromYXZ(bx, 0.39 + bobY, bz, 0.08, 0.35, 0, 0.42, 0.20, 0.28), [0.38, 0.48, 0.31], 1, 0.16);
+          drawRoundBox(mProj, mView, tex.white,    Mat4.fromYXZ(bx + 0.05, 0.18 + bobY, bz + 0.12, 0.08, 0.35, 0, 0.30, 0.22, 0.09), [0.58, 0.46, 0.28], 1, 0.18);
+          drawRoundBox(mProj, mView, tex.white,    Mat4.fromYXZ(bx, 0.48 + bobY, bz, 0.08, 0.35, 0, 0.14, 0.05, 0.06), [0.96, 0.78, 0.18], 1, 0.55);
         }
       }
 
@@ -8858,7 +9235,7 @@
       // Level 0 北區通道口半懸吊垂墜故障圓形玻璃光管 (x = 2.6, y = 3.85, z = -7.8)
       const hangFl = Math.sin(elapsedTime * 29) * Math.cos(elapsedTime * 47) > 0.35 ? 0.12 : 0.92;
       drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(1.9, 3.96, -7.8, Math.PI / 2, 0, 0, 0.022, 0.022, 0.38), [0.16, 0.16, 0.18], 1, 0);
-      drawBox(mProj, mView, tex.white, Mat4.fromYXZ(2.6, 3.74, -7.8, 0, 0, 0.22, 1.65, 0.06, 0.14), [0.22, 0.24, 0.28], 1, 0);
+      drawRoundBox(mProj, mView, tex.white, Mat4.fromYXZ(2.6, 3.74, -7.8, 0, 0, 0.22, 1.65, 0.07, 0.16), [0.22, 0.24, 0.28], 1, 0);
       drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(2.6, 3.69, -7.8, -0.22, Math.PI / 2, 0, 0.075, 0.075, 1.56), [0.96 * hangFl + 0.12, 0.88 * hangFl + 0.12, 0.54 * hangFl + 0.08], 1, hangFl);
     }
 
@@ -9075,7 +9452,7 @@
         const dy = L.flicker > 0.78 ? -0.10 : 0;
         const col = [L.r * (0.2 + 0.9 * fb), L.g * (0.2 + 0.9 * fb), L.b * (0.2 + 0.9 * fb)];
         const em = fb > 0.25 ? 0.95 : 0.15;
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(L.x, L.tubeY + 0.08 + dy, L.z, 0, 0, tilt, L.tubeW + 0.12, 0.045, L.tubeD + 0.10), [0.22, 0.24, 0.27], 1, 0);
+        drawRoundBox(mProj, mView, tex.white, Mat4.fromYXZ(L.x, L.tubeY + 0.08 + dy, L.z, 0, 0, tilt, L.tubeW + 0.14, 0.055, L.tubeD + 0.12), [0.22, 0.24, 0.27], 1, 0);
         if (L.tubeW >= L.tubeD) {
           drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(L.x, L.tubeY + 0.03 + dy, L.z - 0.075, -tilt, Math.PI / 2, 0, 0.068, 0.068, L.tubeW), col, 1, em);
           drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(L.x, L.tubeY + 0.03 + dy, L.z + 0.075, -tilt, Math.PI / 2, 0, 0.068, 0.068, L.tubeW), col, 1, em);
@@ -9092,24 +9469,28 @@
         const sx = sh ? Math.sin(elapsedTime * 58) * sh * 0.045 : 0;
         const sz = sh ? Math.cos(elapsedTime * 49) * sh * 0.045 : 0;
         const srx = sh ? Math.sin(elapsedTime * 64) * sh * 0.055 : 0;
-        const m = Mat4.multiply(Mat4.fromYXZ(d.pos.x + sx, d.pos.y, d.pos.z + sz, d.rotX + srx, d.rotY, d.rotZ), Mat4.fromYXZ(0, 1.5, 0, 0, 0, 0, 2.8, 3.0, 0.2));
-        drawBox(mProj, mView, tex.door, m, dtint, 1, 0);
+        const doorRoot = Mat4.fromYXZ(d.pos.x + sx, d.pos.y, d.pos.z + sz, d.rotX + srx, d.rotY, d.rotZ);
+        drawRoundBox(mProj, mView, tex.door, Mat4.multiply(doorRoot, Mat4.fromYXZ(0, 1.5, 0, 0, 0, 0, 2.8, 3.0, 0.22)), dtint, 1, 0);
+        // 立體黃銅雙面球形門把與底座圓環
+        drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(doorRoot, Mat4.fromYXZ(1.02, 1.24, 0, 0, 0, 0, 0.14, 0.14, 0.30)), [0.85, 0.70, 0.26], 1, 0.04);
+        drawSphere(mProj, mView, tex.white,   Mat4.multiply(doorRoot, Mat4.fromYXZ(1.02, 1.24,  0.17, 0, 0, 0, 0.11, 0.11, 0.11)), [0.92, 0.78, 0.30], 1, 0.06);
+        drawSphere(mProj, mView, tex.white,   Mat4.multiply(doorRoot, Mat4.fromYXZ(1.02, 1.24, -0.17, 0, 0, 0, 0.11, 0.11, 0.11)), [0.92, 0.78, 0.30], 1, 0.06);
       });
 
-      // 物理剛體雜物（紙箱、彈力球、重型鐵球、圓腿木椅、爛抽屜櫃、木箱、立體圓柱油桶、10段圓環泳池水泡）
+      // 物理剛體雜物（圓角紙箱、彈力球、重型鐵球、圓腿弧邊木椅、圓角抽屜櫃、木箱、立體圓柱油桶、10段圓環泳池水泡）
       physProps.forEach(p => {
         if (!p.alive) return;
         const m = Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, p.rotX, p.rotY, p.rotZ, p.sx, p.sy, p.sz);
         const hi = (player.targetProp === p && !player.heldProp) ? 1.18 : 1.0;
         const tint = [hi, hi, hi];
-        if (p.kind === 'cardboard') drawBox(mProj, mView, tex.cardboard, m, tint, 1, p.held ? 0.06 : 0);
+        if (p.kind === 'cardboard') drawRoundBox(mProj, mView, tex.cardboard, m, tint, 1, p.held ? 0.06 : 0);
         else if (p.kind === 'sphere') drawSphere(mProj, mView, tex.sphereBeach, m, tint, 1, p.held ? 0.08 : 0.04);
         else if (p.kind === 'heavySphere') drawSphere(mProj, mView, tex.sphereHeavy, m, tint, 1, p.held ? 0.06 : 0);
         else if (p.kind === 'brokenChair') {
           const mB = Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, p.rotX, p.rotY, p.rotZ);
           const em = p.held ? 0.06 : 0;
-          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0, -0.02, 0, 0, 0, 0, 0.52, 0.075, 0.50)), tint, 1, em);
-          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0, 0.28, -0.22, -0.14, 0, 0.12, 0.50, 0.14, 0.065)), tint, 1, em);
+          drawRoundBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0, -0.02, 0, 0, 0, 0, 0.52, 0.08, 0.50)), tint, 1, em);
+          drawRoundBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0, 0.28, -0.22, -0.14, 0, 0.12, 0.50, 0.15, 0.075)), tint, 1, em);
           drawCyl(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(-0.18, 0.12, -0.22, Math.PI / 2 - 0.14, 0, 0, 0.065, 0.065, 0.28)), tint, 1, em);
           drawCyl(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ( 0.18, 0.12, -0.22, Math.PI / 2 - 0.14, 0, 0, 0.065, 0.065, 0.28)), tint, 1, em);
           drawCyl(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(-0.20, -0.19, -0.20, Math.PI / 2, 0, 0.06, 0.075, 0.075, 0.34)), tint, 1, em);
@@ -9118,10 +9499,11 @@
         } else if (p.kind === 'brokenDrawer') {
           const mB = Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, p.rotX, p.rotY, p.rotZ);
           const em = p.held ? 0.06 : 0;
-          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0, 0, 0, 0, 0, 0.04, 0.64, 0.56, 0.48)), tint, 1, em);
-          drawBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0.04, 0.06, 0.22, 0.22, 0.12, -0.08, 0.52, 0.18, 0.24)), [0.85 * hi, 0.82 * hi, 0.78 * hi], 1, em);
+          drawRoundBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0, 0, 0, 0, 0, 0.04, 0.64, 0.56, 0.48)), tint, 1, em);
+          drawRoundBox(mProj, mView, tex.brokenWood, Mat4.multiply(mB, Mat4.fromYXZ(0.04, 0.06, 0.22, 0.22, 0.12, -0.08, 0.52, 0.18, 0.24)), [0.85 * hi, 0.82 * hi, 0.78 * hi], 1, em);
+          drawSphere(mProj, mView, tex.white, Mat4.multiply(mB, Mat4.fromYXZ(0.04, 0.04, 0.35, 0, 0, 0, 0.06, 0.06, 0.06)), [0.88 * hi, 0.74 * hi, 0.28 * hi], 1, em);
         }
-        else if (p.kind === 'wood') drawBox(mProj, mView, tex.crate, m, tint, 1, p.held ? 0.06 : 0);
+        else if (p.kind === 'wood') drawRoundBox(mProj, mView, tex.crate, m, tint, 1, p.held ? 0.06 : 0);
         else if (p.kind === 'barrel') {
           const mB = Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, p.rotX, p.rotY, p.rotZ);
           const em = p.held ? 0.06 : 0;
@@ -9131,7 +9513,12 @@
           });
           drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(mB, Mat4.fromYXZ(p.sx * 0.22, p.sy * 0.505, p.sz * 0.10, Math.PI / 2, 0, 0, 0.12, 0.12, 0.03)), [0.76 * hi, 0.78 * hi, 0.82 * hi], 1, em);
         }
-        else if (p.kind === 'briefcase') drawBox(mProj, mView, tex.briefcaseTex, m, tint, 1, p.held ? 0.10 : 0.04);
+        else if (p.kind === 'briefcase') {
+          const mB = Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, p.rotX, p.rotY, p.rotZ);
+          const em = p.held ? 0.10 : 0.04;
+          drawRoundBox(mProj, mView, tex.briefcaseTex, m, tint, 1, em);
+          drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(mB, Mat4.fromYXZ(0, p.sy * 0.54, 0, 0, Math.PI / 2, 0, 0.05, 0.05, 0.20)), [0.72 * hi, 0.76 * hi, 0.80 * hi], 1, em);
+        }
         else {
           // 泳池 3D 環形浮水圈 (10段圓柱拼接甜圈輪廓)
           const mB = Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, p.rotX, p.rotY, p.rotZ);
@@ -9149,7 +9536,7 @@
         }
       });
 
-      // 破損汽車與廢棄臥室 / 廊道立體家具零件（支援 cyl / cone / sphere / box 幾何）
+      // 破損汽車與廢棄臥室 / 廊道立體家具零件（支援 cyl / cone / sphere / round / box 幾何）
       staticWrecks.forEach((sw, idx) => {
         const m = Mat4.fromYXZ(sw.x, sw.y, sw.z, sw.rx, sw.ry, sw.rz, sw.sx, sw.sy, sw.sz);
         let em = sw.em || 0;
@@ -9160,6 +9547,7 @@
         const tObj = tex[sw.texKey] || tex.white;
         if (sw.shape === 'cyl') drawCyl(mProj, mView, tObj, m, sw.tint, 1, em);
         else if (sw.shape === 'cone') drawCone(mProj, mView, tObj, m, sw.tint, 1, em);
+        else if (sw.shape === 'round') drawRoundBox(mProj, mView, tObj, m, sw.tint, 1, em);
         else if (sw.isSphere || sw.shape === 'sphere') drawSphere(mProj, mView, tObj, m, sw.tint, 1, em);
         else drawBox(mProj, mView, tObj, m, sw.tint, 1, em);
       });
@@ -9176,7 +9564,7 @@
         drawBox(mProj, mView, dt, m, [1, 1, 1], 1, 0);
       });
 
-      // 立體恐怖小丑道具（圓頭紅鼻尖帽人偶／驚嚇盒，非戰鬥怪物故採用全立體雕塑）
+      // 立體恐怖小丑道具（圓頭紅鼻尖帽人偶／圓角驚嚇盒，非戰鬥怪物故採用全立體雕塑）
       clownProps.forEach(c => {
         const dist = Math.hypot(player.pos.x - c.x, player.pos.z - c.z);
         const targetYaw = dist < 16 ? Math.atan2(player.pos.x - c.x, player.pos.z - c.z) : c.yaw;
@@ -9185,7 +9573,7 @@
         const sc = c.scale, yOff = c.kind === 'jack' ? 0.52 : 0.55;
         const cm = Mat4.fromYXZ(c.x, 0, c.z, 0, c.yaw, 0);
         if (c.kind === 'jack') {
-          drawBox(mProj, mView, tex.crate, Mat4.multiply(cm, Mat4.fromYXZ(0, 0.26 * sc, 0, 0, 0, 0, 0.54 * sc, 0.52 * sc, 0.54 * sc)), [0.85, 0.72, 0.65], 1, 0);
+          drawRoundBox(mProj, mView, tex.crate, Mat4.multiply(cm, Mat4.fromYXZ(0, 0.26 * sc, 0, 0, 0, 0, 0.54 * sc, 0.52 * sc, 0.54 * sc)), [0.85, 0.72, 0.65], 1, 0);
           drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(cm, Mat4.fromYXZ(0.32 * sc, 0.28 * sc, 0, 0, Math.PI / 2, 0, 0.05 * sc, 0.05 * sc, 0.16 * sc)), [0.75, 0.75, 0.80], 1, 0);
           drawSphere(mProj, mView, tex.white, Mat4.multiply(cm, Mat4.fromYXZ(0.41 * sc, 0.28 * sc, 0, 0, 0, 0, 0.09 * sc, 0.09 * sc, 0.09 * sc)), [0.92, 0.22, 0.18], 1, 0.05);
           drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(cm, Mat4.fromYXZ(0, 0.58 * sc, 0, Math.PI / 2, 0, 0, 0.14 * sc, 0.14 * sc, 0.24 * sc)), [0.62, 0.64, 0.68], 1, 0);
@@ -9231,16 +9619,28 @@
 
       if (cam.blend > 0.14) drawPlayerCharacter(mProj, mView);
       bloodSplats.forEach(s => {
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(s.x, 0.015, s.z, 0, s.ry, 0, s.sx, 0.02, s.sz), [0.55, 0.07, 0.07], 0.9, 0);
+        drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(s.x, 0.014, s.z, Math.PI / 2, s.ry, 0, s.sx, s.sz, 0.018), [0.55, 0.07, 0.07], 0.88, 0);
       });
       scorchMarks.forEach(s => {
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(s.x, 0.018, s.z, 0, s.ry, 0, s.sx, 0.02, s.sz), [0.09, 0.08, 0.07], 0.85, 0);
+        drawCyl(mProj, mView, tex.white, Mat4.fromYXZ(s.x, 0.017, s.z, Math.PI / 2, s.ry, 0, s.sx, s.sz, 0.018), [0.09, 0.08, 0.07], 0.82, 0);
       });
       enemies.forEach(e => drawMob(mProj, mView, e));
       armyFlags.forEach(fl => drawUsFlag(mProj, mView, fl));
       armyUnits.forEach(s => drawArmySoldier(mProj, mView, s));
       pickups.forEach(p => {
-        drawBox(mProj, mView, tex.white, Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, 0, p.rotY, 0, 0.42, 0.42, 0.42), p.tint, 1, 0.55);
+        const pm = Mat4.fromYXZ(p.pos.x, p.pos.y, p.pos.z, 0, p.rotY, 0);
+        if (p.kind === 'hp') {
+          drawCyl(mProj, mView, tex.white, Mat4.multiply(pm, Mat4.fromYXZ(0, -0.04, 0, Math.PI / 2, 0, 0, 0.24, 0.24, 0.36)), [0.14, 0.86, 0.56], 1, 0.52);
+          drawCyl(mProj, mView, tex.white, Mat4.multiply(pm, Mat4.fromYXZ(0, -0.04, 0, Math.PI / 2, 0, 0, 0.25, 0.25, 0.14)), [0.96, 0.94, 0.84], 1, 0.35);
+          drawCone(mProj, mView, tex.white, Mat4.multiply(pm, Mat4.fromYXZ(0, 0.21, 0, Math.PI / 2, 0, 0, 0.24, 0.24, 0.15)), [0.18, 0.92, 0.62], 1, 0.50);
+          drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(pm, Mat4.fromYXZ(0, 0.30, 0, Math.PI / 2, 0, 0, 0.11, 0.11, 0.08)), [0.88, 0.92, 0.96], 1, 0.35);
+        } else if (p.kind === 'ammo') {
+          drawRoundBox(mProj, mView, tex.white, Mat4.multiply(pm, Mat4.fromYXZ(0, 0, 0, 0, 0, 0, 0.42, 0.30, 0.26)), [0.96, 0.62, 0.08], 1, 0.45);
+          drawCyl(mProj, mView, tex.gunMetal, Mat4.multiply(pm, Mat4.fromYXZ(0, 0.17, 0, 0, Math.PI / 2, 0, 0.12, 0.12, 0.22)), [0.92, 0.78, 0.24], 1, 0.42);
+        } else {
+          drawCyl(mProj, mView, tex.white, Mat4.multiply(pm, Mat4.fromYXZ(0, 0, 0, 0, 0, 0, 0.40, 0.40, 0.08)), [0.22, 0.78, 0.98], 1, 0.62);
+          drawSphere(mProj, mView, tex.white, Mat4.multiply(pm, Mat4.fromYXZ(0, 0, 0, 0, 0, 0, 0.18, 0.18, 0.14)), [0.95, 0.92, 0.42], 1, 0.75);
+        }
       });
       rockets.forEach(r => {
         const rm = Mat4.fromYXZ(r.pos.x, r.pos.y, r.pos.z, r.pitch, r.yaw, 0);
@@ -9636,7 +10036,8 @@
         }
         const zone = getBackroomsLevel(player.pos).zone;
         const distTen = Math.max(0, Math.min(1, 1 - (nearMobDist - 3.5) / 16));
-        const hpTen = player.hp < 50 ? (50 - player.hp) / 65 : 0;
+        const hpRatio = player.hp / player.maxHp;
+        const hpTen = hpRatio < 0.35 ? (0.35 - hpRatio) / 0.45 : 0;
         const tension = Math.min(1, (run.blackoutTimer > 0 ? 0.35 : 0.08) + distTen * 0.55 + Math.min(0.25, activeMobCount * 0.08) + hpTen);
         sfx.updateBGM(rawDt, { active: gameStarted && run.active, paused: isPaused, zone, tension, blackout: run.blackoutTimer > 0 });
       }
@@ -9709,8 +10110,18 @@
     }
 
     function updateHUD() {
-      document.getElementById('hud-hp-val').textContent = Math.max(0, Math.round(player.hp));
-      document.getElementById('hud-hp-bar').style.width = `${Math.max(0, player.hp)}%`;
+      const hpCur = Math.max(0, Math.round(player.hp));
+      const hpPct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
+      const hpValEl = document.getElementById('hud-hp-val');
+      const hpMaxEl = document.getElementById('hud-hp-max');
+      const hpBarEl = document.getElementById('hud-hp-bar');
+      if (hpValEl) hpValEl.textContent = hpCur;
+      if (hpMaxEl) hpMaxEl.textContent = `/ ${player.maxHp}`;
+      if (hpBarEl) {
+        hpBarEl.style.width = `${hpPct}%`;
+        hpBarEl.style.background = hpPct > 50 ? '#22c55e' : (hpPct > 25 ? '#f59e0b' : '#ef4444');
+      }
+      if (hpValEl) hpValEl.style.color = hpPct > 50 ? '#4ade80' : (hpPct > 25 ? '#fbbf24' : '#f87171');
       document.getElementById('hud-armor-val').textContent = Math.max(0, Math.round(player.armor));
       document.getElementById('hud-armor-bar').style.width = `${Math.max(0, (player.armor / player.maxArmor) * 100)}%`;
       document.getElementById('hud-focus-val').textContent = `${Math.round(player.focus)}%`;
@@ -9788,8 +10199,14 @@
       const show = isEditingLayout || (gameStarted && !isPaused && mode !== 'pc');
       document.getElementById('touch-layer').classList.toggle('hidden', !show);
       const ab = document.getElementById('hud-ammo-box');
-      if (mode !== 'pc') { ab.style.bottom = 'auto'; ab.style.top = '58px'; ab.style.right = '10px'; }
-      else { ab.style.top = 'auto'; ab.style.bottom = '12px'; ab.style.right = '12px'; }
+      const vb = document.getElementById('hud-vitals-box');
+      if (mode !== 'pc') {
+        ab.style.bottom = 'auto'; ab.style.top = '58px'; ab.style.right = '10px';
+        if (vb) { vb.style.bottom = '8px'; vb.style.left = '8px'; vb.style.transform = 'scale(0.86)'; vb.style.transformOrigin = 'bottom left'; }
+      } else {
+        ab.style.top = 'auto'; ab.style.bottom = '12px'; ab.style.right = '12px';
+        if (vb) { vb.style.bottom = '12px'; vb.style.left = '12px'; vb.style.transform = 'none'; }
+      }
 
       Object.keys(config.layout).forEach(k => {
         const el = document.getElementById(`ctrl-${k}`); if (!el) return;
@@ -10071,13 +10488,13 @@
       document.getElementById('btn-close-armory').addEventListener('click', resumeGame);
       document.getElementById('btn-close-settings').addEventListener('click', () => { if (gameStarted) resumeGame(); else { document.getElementById('settings-modal').classList.add('hidden'); document.getElementById('start-overlay').classList.remove('hidden'); } });
       document.getElementById('btn-open-editor').addEventListener('click', openLayoutEditor);
-      document.getElementById('btn-reset-arena').addEventListener('click', () => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); gameStarted = true; run.kills = 0; run.streak = 0; run.credits = 350; player.hp = 100; player.armor = getDiff().armorStart; player.alive = true; player.activeSlide = null; player.stoneTimer = 0; player.tpsLerp = config.thirdPerson ? 1 : 0; player.pos.set(0, 0, 2); spawnWave(1); resumeGame(); });
-      document.getElementById('btn-next-wave').addEventListener('click', e => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); player.hp = 100; player.alive = true; player.activeSlide = null; player.stoneTimer = 0; player.tpsLerp = config.thirdPerson ? 1 : 0; player.pos.set(0, 0, 2); spawnWave(parseInt(e.target.dataset.next || '1', 10)); resumeGame(); });
+      document.getElementById('btn-reset-arena').addEventListener('click', () => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); gameStarted = true; run.kills = 0; run.streak = 0; run.credits = 350; player.hp = player.maxHp; player.armor = getDiff().armorStart; player.alive = true; player.activeSlide = null; player.stoneTimer = 0; player.tpsLerp = config.thirdPerson ? 1 : 0; player.pos.set(0, 0, 2); spawnWave(1); resumeGame(); });
+      document.getElementById('btn-next-wave').addEventListener('click', e => { sfx.init(); if (config.difficulty === 'army') sfx.resetAnthem(); player.hp = player.maxHp; player.alive = true; player.activeSlide = null; player.stoneTimer = 0; player.tpsLerp = config.thirdPerson ? 1 : 0; player.pos.set(0, 0, 2); spawnWave(parseInt(e.target.dataset.next || '1', 10)); resumeGame(); });
 
       document.querySelectorAll('.armory-buy').forEach(btn => {
         btn.addEventListener('click', () => {
           const t = btn.dataset.buy;
-          if (t === 'heal' && run.credits >= 150) { run.credits -= 150; player.hp = 100; sfx.playKillChime(); }
+          if (t === 'heal' && run.credits >= 150) { run.credits -= 150; player.hp = player.maxHp; sfx.playKillChime(); }
           else if (t === 'armor' && run.credits >= 150) { run.credits -= 150; player.armor = player.maxArmor; sfx.playKillChime(); }
           else if (t === 'ammo' && run.credits >= 200) { run.credits -= 200; Object.keys(WEAPONS).forEach(k => { if (!WEAPONS[k].isMelee) player.ammo[k].res += (k == 7 ? 3 : WEAPONS[k].mag * 2); }); sfx.playKillChime(); }
           else if (t === 'dmg' && run.credits >= 400) { run.credits -= 400; run.dmgLv++; sfx.playKillChime(); }
