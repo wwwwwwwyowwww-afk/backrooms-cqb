@@ -498,6 +498,7 @@
       font-weight: 900;
       font-size: 12px;
       font-family: inherit;
+      white-space: nowrap;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -654,6 +655,190 @@
     #hud-ammo-mag { font-size: 28px; font-weight: 900; line-height: 1; color: #fff; }
     #hud-ammo-res { font-size: 15px; font-weight: 800; color: #a1a1aa; }
 
+    /* iPad 與手機觸控版專用防重疊排版 */
+    body.is-touch #hud-ammo-box {
+      top: 58px;
+      bottom: auto;
+      right: 10px;
+      padding: 5px 12px;
+    }
+    body.is-touch #kill-feed {
+      top: 124px;
+    }
+    body.is-touch #hud-vitals-box {
+      bottom: 56px;
+      left: 10px;
+      transform: scale(0.86);
+      transform-origin: bottom left;
+    }
+    body.is-mobile .hud-top-right,
+    .mobile-compact-hud .hud-top-right {
+      top: max(6px, env(safe-area-inset-top));
+      left: 6px;
+      right: 6px;
+      gap: 4px;
+      justify-content: space-between;
+    }
+    body.is-mobile .btn-pill {
+      height: 27px;
+      padding: 0 5px;
+      font-size: 10px;
+      border-radius: 7px;
+      flex: 1 1 0;
+      min-width: 0;
+      gap: 2px;
+      letter-spacing: 0;
+    }
+    body.is-mobile #btn-hud-gear {
+      width: 27px;
+      height: 27px;
+      flex: 0 0 27px;
+      border-radius: 7px;
+    }
+    body.is-mobile #btn-hud-gear svg {
+      width: 14px;
+      height: 14px;
+    }
+    body.is-mobile .hud-top-left {
+      top: calc(max(6px, env(safe-area-inset-top)) + 32px);
+      left: 6px;
+    }
+    body.is-mobile .radar-card {
+      padding: 4px;
+      border-radius: 9px;
+    }
+    body.is-mobile #radar-canvas {
+      width: 72px;
+      height: 72px;
+      border-radius: 6px;
+    }
+    body.is-mobile #radar-zone {
+      font-size: 8.5px;
+      margin-top: 2px;
+      max-width: 72px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    body.is-mobile #hud-level-bar {
+      top: calc(max(6px, env(safe-area-inset-top)) + 32px);
+      left: 92px;
+      right: 6px;
+      width: auto;
+      max-width: none;
+      transform: none;
+      height: 22px;
+      padding: 2px 8px 2px 4px;
+      font-size: 10px;
+      gap: 5px;
+      overflow: hidden;
+    }
+    body.is-mobile #hud-level-bar.level-pulse { transform: scale(1.03); }
+    body.is-mobile #hud-level-num { font-size: 9px; padding: 1px 6px; flex-shrink: 0; }
+    body.is-mobile #hud-level-scene { font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    body.is-mobile #hud-level-tone { display: none; }
+    body.is-mobile .hud-top-center {
+      top: calc(max(6px, env(safe-area-inset-top)) + 57px);
+      left: 92px;
+      right: 6px;
+      width: auto;
+      transform: none;
+      height: 21px;
+      padding: 2px 7px;
+      font-size: 9.5px;
+      gap: 4px;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    body.is-mobile .hud-streak-wrap { display: none; }
+    body.is-mobile .vhs-header {
+      top: calc(max(6px, env(safe-area-inset-top)) + 82px);
+      left: 92px;
+      transform: none;
+      font-size: 8.5px;
+      padding: 2px 6px;
+      gap: 4px;
+      max-width: calc(100vw - 216px);
+      overflow: hidden;
+    }
+    body.is-mobile #vhs-status { display: none; }
+    body.is-mobile #hud-ammo-box {
+      top: calc(max(6px, env(safe-area-inset-top)) + 81px);
+      right: 6px;
+      bottom: auto;
+      padding: 3px 8px;
+      border-radius: 8px;
+      min-width: 94px;
+      max-width: 118px;
+    }
+    body.is-mobile #hud-weapon-name { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    body.is-mobile #hud-ammo-mag { font-size: 17px; }
+    body.is-mobile #hud-ammo-res { font-size: 11px; }
+    body.is-mobile #kill-feed {
+      top: calc(max(6px, env(safe-area-inset-top)) + 124px);
+      right: 6px;
+      width: 172px;
+      gap: 3px;
+    }
+    body.is-mobile .kf-item { font-size: 9px; padding: 2px 6px; border-radius: 5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    body.is-mobile #ambush-alert {
+      top: calc(max(6px, env(safe-area-inset-top)) + 138px);
+      font-size: 10.5px;
+      padding: 4px 10px;
+      max-width: 92vw;
+      white-space: nowrap;
+    }
+    body.is-mobile #kill-banner-container {
+      top: calc(max(6px, env(safe-area-inset-top)) + 168px);
+    }
+    body.is-mobile .kill-banner-anim {
+      padding: 5px 12px;
+      font-size: 11.5px;
+    }
+    body.is-mobile #hud-vitals-box {
+      bottom: 58px;
+      left: 6px;
+      width: 146px;
+      transform: none;
+      gap: 4px;
+    }
+    body.is-mobile .vitals-card { padding: 5px 8px; border-radius: 9px; }
+    body.is-mobile .stat-row { font-size: 9.5px; margin-bottom: 2px; }
+    body.is-mobile .stat-val-lg { font-size: 15px; }
+    body.is-mobile .stat-max-sm { font-size: 9.5px; }
+    body.is-mobile .stat-val-sky { font-size: 11px; }
+    body.is-mobile .bar-track { height: 5px; margin-bottom: 4px; }
+    body.is-mobile #context-prompt {
+      bottom: 158px;
+      font-size: 10.5px;
+      padding: 4px 10px;
+      max-width: 90vw;
+    }
+    body.is-mobile #reload-wrap { bottom: 192px; width: 120px; }
+    @media (max-height: 500px) {
+      body.is-mobile #context-prompt { bottom: 48px; max-width: 44vw; }
+      body.is-mobile #reload-wrap { bottom: 82px; width: 112px; }
+    }
+    body.is-mobile .w-sw-btn { padding: 4px 5px; font-size: 9.5px; }
+    @media (max-width: 680px) {
+      .hud-top-right { top: max(6px, env(safe-area-inset-top)); left: 6px; right: 6px; gap: 4px; justify-content: space-between; }
+      .btn-pill { height: 27px; padding: 0 5px; font-size: 10px; border-radius: 7px; flex: 1 1 0; min-width: 0; gap: 2px; }
+      #btn-hud-gear { width: 27px; height: 27px; flex: 0 0 27px; border-radius: 7px; }
+      #btn-hud-gear svg { width: 14px; height: 14px; }
+      .hud-top-left { top: calc(max(6px, env(safe-area-inset-top)) + 32px); left: 6px; }
+      .radar-card { padding: 4px; border-radius: 9px; }
+      #radar-canvas { width: 72px; height: 72px; border-radius: 6px; }
+      #radar-zone { font-size: 8.5px; margin-top: 2px; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #hud-level-bar { top: calc(max(6px, env(safe-area-inset-top)) + 32px); left: 92px; right: 6px; width: auto; max-width: none; transform: none; height: 22px; padding: 2px 8px 2px 4px; font-size: 10px; gap: 5px; overflow: hidden; }
+      #hud-level-num { font-size: 9px; padding: 1px 6px; flex-shrink: 0; }
+      #hud-level-scene { font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #hud-level-tone { display: none; }
+      .hud-top-center { top: calc(max(6px, env(safe-area-inset-top)) + 57px); left: 92px; right: 6px; width: auto; transform: none; height: 21px; padding: 2px 7px; font-size: 9.5px; gap: 4px; justify-content: space-between; overflow: hidden; }
+      .hud-streak-wrap { display: none; }
+      .vhs-header { top: calc(max(6px, env(safe-area-inset-top)) + 82px); left: 92px; transform: none; font-size: 8.5px; padding: 2px 6px; max-width: calc(100vw - 216px); overflow: hidden; }
+      #vhs-status { display: none; }
+    }
+
     /* ======================== TOUCH CONTROLS LAYER ======================== */
     #touch-layer {
       position: fixed;
@@ -717,8 +902,8 @@
     #ctrl-ads { width: 56px; height: 56px; font-size: 12px; }
     #ctrl-jump { width: 54px; height: 54px; font-size: 12px; }
     #ctrl-slide { width: 54px; height: 54px; font-size: 12px; color: #7dd3fc; }
-    #ctrl-reload { width: 50px; height: 50px; font-size: 11px; }
-    #ctrl-slowmo { width: 52px; height: 52px; font-size: 11px; color: #67e8f9; }
+    #ctrl-reload { width: 52px; height: 52px; font-size: 11px; }
+    #ctrl-slowmo { width: 58px; height: 58px; font-size: 11px; color: #67e8f9; }
     #ctrl-shield { width: 58px; height: 58px; font-size: 12px; color: #fca5a5; }
     #ctrl-kick { width: 58px; height: 58px; font-size: 12px; color: #fcd34d; }
     #ctrl-grab { width: 58px; height: 58px; font-size: 12px; color: #86efac; }
@@ -1073,8 +1258,8 @@
       <span>怪物 <span id="hud-enemies" style="color:#f87171;">14</span></span>
       <span class="sep">|</span>
       <span>擊殺 <span id="hud-kills">0</span></span>
-      <span class="sep">|</span>
-      <span>連殺 <span id="hud-streak" style="color:#fde047;">0</span></span>
+      <span class="sep hud-streak-wrap">|</span>
+      <span class="hud-streak-wrap">連殺 <span id="hud-streak" style="color:#fde047;">0</span></span>
       <span class="sep">|</span>
       <span style="color:#4ade80;">$<span id="hud-credits">350</span></span>
     </div>
@@ -1351,34 +1536,37 @@
       grab: '拾獲/放下鍵', cam: '視角切換鍵', weapons: '武器切換列'
     };
 
+    const LAYOUT_VERSION = 3;
     const PRESET_MOBILE = {
-      joystick: { x: 14, y: 64, scale: 0.95, opacity: 0.85, visible: true },
-      fire:     { x: 86, y: 72, scale: 1.0,  opacity: 0.9,  visible: true },
-      fireLeft: { x: 14, y: 40, scale: 0.85, opacity: 0.75, visible: false },
-      ads:      { x: 75, y: 58, scale: 0.9,  opacity: 0.85, visible: true },
-      jump:     { x: 88, y: 50, scale: 0.88, opacity: 0.85, visible: true },
-      slide:    { x: 74, y: 80, scale: 0.88, opacity: 0.85, visible: true },
-      reload:   { x: 64, y: 72, scale: 0.85, opacity: 0.85, visible: true },
-      slowmo:   { x: 64, y: 56, scale: 0.85, opacity: 0.85, visible: true },
-      shield:   { x: 28, y: 76, scale: 0.88, opacity: 0.9,  visible: true },
-      kick:     { x: 28, y: 60, scale: 0.88, opacity: 0.9,  visible: true },
-      grab:     { x: 28, y: 44, scale: 0.88, opacity: 0.9,  visible: true },
-      weapons:  { x: 50, y: 92, scale: 0.88, opacity: 0.9,  visible: true }
+      joystick: { x: 17, y: 72, scale: 0.78, opacity: 0.85, visible: true },
+      fire:     { x: 86, y: 70, scale: 0.92, opacity: 0.90, visible: true },
+      fireLeft: { x: 14, y: 40, scale: 0.82, opacity: 0.75, visible: false },
+      ads:      { x: 71, y: 57, scale: 0.80, opacity: 0.86, visible: true },
+      jump:     { x: 88, y: 53, scale: 0.80, opacity: 0.86, visible: true },
+      slide:    { x: 78, y: 82, scale: 0.80, opacity: 0.86, visible: true },
+      reload:   { x: 65, y: 71, scale: 0.78, opacity: 0.86, visible: true },
+      slowmo:   { x: 55, y: 58, scale: 0.76, opacity: 0.85, visible: true },
+      shield:   { x: 38, y: 74, scale: 0.78, opacity: 0.88, visible: true },
+      kick:     { x: 38, y: 61, scale: 0.78, opacity: 0.88, visible: true },
+      grab:     { x: 19, y: 52, scale: 0.78, opacity: 0.88, visible: true },
+      cam:      { x: 17, y: 40, scale: 0.76, opacity: 0.82, visible: false },
+      weapons:  { x: 50, y: 96, scale: 0.90, opacity: 0.92, visible: true }
     };
 
     const PRESET_IPAD = {
-      joystick: { x: 13, y: 66, scale: 1.15, opacity: 0.85, visible: true },
-      fire:     { x: 88, y: 74, scale: 1.15, opacity: 0.9,  visible: true },
-      fireLeft: { x: 13, y: 38, scale: 1.0,  opacity: 0.8,  visible: true },
-      ads:      { x: 78, y: 60, scale: 1.05, opacity: 0.85, visible: true },
-      jump:     { x: 90, y: 52, scale: 1.0,  opacity: 0.85, visible: true },
-      slide:    { x: 78, y: 80, scale: 1.0,  opacity: 0.85, visible: true },
-      reload:   { x: 69, y: 74, scale: 0.95, opacity: 0.85, visible: true },
-      slowmo:   { x: 69, y: 58, scale: 0.95, opacity: 0.85, visible: true },
-      shield:   { x: 26, y: 78, scale: 1.0,  opacity: 0.9,  visible: true },
-      kick:     { x: 26, y: 62, scale: 1.0,  opacity: 0.9,  visible: true },
-      grab:     { x: 26, y: 46, scale: 1.0,  opacity: 0.9,  visible: true },
-      weapons:  { x: 50, y: 92, scale: 1.05, opacity: 0.9,  visible: true }
+      joystick: { x: 13, y: 66, scale: 1.10, opacity: 0.85, visible: true },
+      fire:     { x: 88, y: 72, scale: 1.10, opacity: 0.90, visible: true },
+      fireLeft: { x: 13, y: 38, scale: 1.0,  opacity: 0.80, visible: true },
+      ads:      { x: 78, y: 58, scale: 1.02, opacity: 0.85, visible: true },
+      jump:     { x: 90, y: 50, scale: 1.0,  opacity: 0.85, visible: true },
+      slide:    { x: 78, y: 79, scale: 1.0,  opacity: 0.85, visible: true },
+      reload:   { x: 69, y: 72, scale: 0.95, opacity: 0.85, visible: true },
+      slowmo:   { x: 69, y: 56, scale: 0.95, opacity: 0.85, visible: true },
+      shield:   { x: 26, y: 77, scale: 1.0,  opacity: 0.90, visible: true },
+      kick:     { x: 26, y: 61, scale: 1.0,  opacity: 0.90, visible: true },
+      grab:     { x: 26, y: 45, scale: 1.0,  opacity: 0.90, visible: true },
+      cam:      { x: 70, y: 15, scale: 0.86, opacity: 0.84, visible: false },
+      weapons:  { x: 50, y: 95, scale: 1.02, opacity: 0.92, visible: true }
     };
 
     function detectDevice() {
@@ -1392,10 +1580,9 @@
       normal: { label: '普通模式', hpMult: 1.0,  spdMult: 1.0,  dmgMult: 1.0,  armorStart: 60,  blackoutInt: 18 },
       army:   { label: '🇺🇸 軍隊模式', hpMult: 1.45, spdMult: 1.15, dmgMult: 0.75, armorStart: 100, blackoutInt: 32, isArmy: true }
     };
-    PRESET_MOBILE.cam = { x: 64, y: 18, scale: 0.84, opacity: 0.82, visible: true };
-    PRESET_IPAD.cam   = { x: 70, y: 15, scale: 0.88, opacity: 0.84, visible: true };
 
     let config = {
+      layoutVersion: LAYOUT_VERSION,
       controlMode: 'auto', mouseSens: 1.0, touchSens: 1.2, sfxVolume: 1.0,
       bgmVolume: 0.85, bgmMuted: false, difficulty: 'normal',
       adsToggle: true, scareIntensity: 'normal', vhsOverlay: true, thirdPerson: false,
@@ -1408,8 +1595,10 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           const defPreset = (parsed.controlMode === 'ipad' || (parsed.controlMode !== 'mobile' && detectDevice() === 'ipad')) ? PRESET_IPAD : PRESET_MOBILE;
-          const mergedLayout = { ...deepCopy(defPreset), ...(parsed.layout || {}) };
-          config = { ...config, ...parsed, difficulty: parsed.difficulty === 'army' ? 'army' : 'normal', layout: mergedLayout };
+          const upgradeLayout = !parsed.layoutVersion || parsed.layoutVersion < LAYOUT_VERSION;
+          const mergedLayout = upgradeLayout ? deepCopy(defPreset) : { ...deepCopy(defPreset), ...(parsed.layout || {}) };
+          config = { ...config, ...parsed, layoutVersion: LAYOUT_VERSION, difficulty: parsed.difficulty === 'army' ? 'army' : 'normal', layout: mergedLayout };
+          if (upgradeLayout) saveConfig();
         }
       } catch (e) {}
     }
@@ -10198,14 +10387,23 @@
       const mode = getMode();
       const show = isEditingLayout || (gameStarted && !isPaused && mode !== 'pc');
       document.getElementById('touch-layer').classList.toggle('hidden', !show);
+      if (typeof document !== 'undefined' && document.body && document.body.classList) {
+        document.body.classList.toggle('is-touch', mode !== 'pc');
+        document.body.classList.toggle('is-mobile', mode === 'mobile');
+        document.body.classList.toggle('is-ipad', mode === 'ipad');
+      }
       const ab = document.getElementById('hud-ammo-box');
       const vb = document.getElementById('hud-vitals-box');
-      if (mode !== 'pc') {
-        ab.style.bottom = 'auto'; ab.style.top = '58px'; ab.style.right = '10px';
-        if (vb) { vb.style.bottom = '8px'; vb.style.left = '8px'; vb.style.transform = 'scale(0.86)'; vb.style.transformOrigin = 'bottom left'; }
-      } else {
-        ab.style.top = 'auto'; ab.style.bottom = '12px'; ab.style.right = '12px';
-        if (vb) { vb.style.bottom = '12px'; vb.style.left = '12px'; vb.style.transform = 'none'; }
+      if (ab) { ab.style.top = ''; ab.style.bottom = ''; ab.style.right = ''; }
+      if (vb) {
+        vb.style.top = ''; vb.style.bottom = ''; vb.style.left = ''; vb.style.transform = ''; vb.style.transformOrigin = '';
+        if (mode === 'mobile' && window.innerHeight < 500) {
+          vb.style.top = 'calc(max(6px, env(safe-area-inset-top)) + 132px)';
+          vb.style.bottom = 'auto';
+          vb.style.left = '6px';
+          vb.style.transform = 'scale(0.78)';
+          vb.style.transformOrigin = 'top left';
+        }
       }
 
       Object.keys(config.layout).forEach(k => {
